@@ -11,17 +11,17 @@ public final class PlaySimulation {
     private long ticks;
 
     public void advance(long elapsedNanos, int directionX, int directionY) {
-        clock.advance(elapsedNanos, () -> step(directionX, directionY));
+        var direction = WalkDirection.fromAxes(directionX, directionY);
+        clock.advance(elapsedNanos, () -> step(direction));
     }
 
     /** Advances exactly one simulation tick, independent of the draw clock. */
     public void step(int directionX, int directionY) {
-        if (Math.abs((long) directionX) > 1 || Math.abs((long) directionY) > 1) {
-            throw new IllegalArgumentException("Movement directions must be -1, 0, or 1");
-        }
-        double length = Math.hypot(directionX, directionY);
-        double stride = length == 0 ? 0 : SPEED_PER_TICK / length;
-        move(directionX * stride, directionY * stride);
+        step(WalkDirection.fromAxes(directionX, directionY));
+    }
+
+    private void step(WalkDirection direction) {
+        move(direction.unitX() * SPEED_PER_TICK, direction.unitY() * SPEED_PER_TICK);
     }
 
     private void move(double dx, double dy) {
