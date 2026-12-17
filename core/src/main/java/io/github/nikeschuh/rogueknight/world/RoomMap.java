@@ -12,6 +12,8 @@ import java.util.Map;
 
 /** Validates and exposes a loaded Tiled room in libGDX's y-up pixel coordinates. */
 public final class RoomMap {
+    public static final int PLAYER_SIZE = 16;
+
     public record Box(float x, float y, float width, float height) {}
     public record Spawn(float x, float y) {}
 
@@ -76,4 +78,21 @@ public final class RoomMap {
     public List<Box> collision() { return collision; }
     public Map<String, Spawn> spawns() { return spawns; }
     public Spawn player() { return spawns.get("player"); }
+
+    /** Tests the whole swept footprint along a straight axis-aligned path. */
+    public boolean hasClearPassage(Spawn from, Spawn to, float size) {
+        if (!(size > 0) || (from.x() != to.x() && from.y() != to.y())) {
+            throw new IllegalArgumentException("Expected a positive footprint and an axis-aligned passage");
+        }
+        float half = size / 2;
+        float left = Math.min(from.x(), to.x()) - half;
+        float right = Math.max(from.x(), to.x()) + half;
+        float bottom = Math.min(from.y(), to.y()) - half;
+        float top = Math.max(from.y(), to.y()) + half;
+        for (var solid : collision) {
+            if (left < solid.x() + solid.width() && right > solid.x()
+                && bottom < solid.y() + solid.height() && top > solid.y()) return false;
+        }
+        return true;
+    }
 }

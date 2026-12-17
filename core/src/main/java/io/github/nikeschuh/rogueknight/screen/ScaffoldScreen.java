@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
+import io.github.nikeschuh.rogueknight.world.RoomMap;
 
 /** Temporary screen content; every visit owns its own graphics resources. */
 public final class ScaffoldScreen extends ScreenAdapter {
@@ -45,7 +46,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public void show() {
         batch = new SpriteBatch();
         font = new BitmapFont();
-        if (play != null) mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
+        if (play != null) {
+            mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
+            if (logLifecycle) verifyDoorway(assets.room());
+        }
         lastFrameNanos = System.nanoTime();
     }
 
@@ -138,13 +142,28 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             batch.begin();
-            batch.draw(assets.preview(), Math.round(actorX) - 8, Math.round(actorY) - 8, 16, 16);
+            int size = RoomMap.PLAYER_SIZE;
+            batch.draw(assets.preview(), Math.round(actorX) - size / 2, Math.round(actorY) - size / 2, size, size);
             batch.end();
             mapRenderer.render(room.overActors());
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         }
+    }
+
+    private void verifyDoorway(RoomMap room) {
+        var inside = room.player();
+        var outside = room.spawns().get("entry-outside");
+        if (outside == null || !room.hasClearPassage(inside, outside, RoomMap.PLAYER_SIZE)) {
+            throw new IllegalStateException("Ashwick doorway does not fit Rowan's footprint");
+        }
+        var besideLeaf = new RoomMap.Spawn(outside.x() + 24, outside.y());
+        var insideBesideLeaf = new RoomMap.Spawn(inside.x() + 24, inside.y());
+        if (room.hasClearPassage(insideBesideLeaf, besideLeaf, RoomMap.PLAYER_SIZE)) {
+            throw new IllegalStateException("Doorway check should detect the open leaf's collision footprint");
+        }
+        Gdx.app.log("Room", "Verified 16px player passage through the Tiled doorway; the open door leaf blocks the offset route.");
     }
 
     @Override

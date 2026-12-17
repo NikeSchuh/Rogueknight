@@ -30,6 +30,15 @@ final class RoomMapTest {
         assertEquals("maps/test.tmx: missing player spawn named 'player' in layer 'spawns'", error.getMessage());
     }
 
+    @Test
+    void clearanceChecksTheWholeFootprintRatherThanOnlyEndpoints() {
+        var map = fixture();
+        addSpawn(map, "player");
+        var room = new RoomMap("maps/test.tmx", map);
+        assertTrue(room.hasClearPassage(new RoomMap.Spawn(56, 20), new RoomMap.Spawn(56, 60), RoomMap.PLAYER_SIZE));
+        assertFalse(room.hasClearPassage(new RoomMap.Spawn(50, 20), new RoomMap.Spawn(50, 60), RoomMap.PLAYER_SIZE));
+    }
+
     private static TiledMap fixture() {
         var map = new TiledMap();
         for (var name : new String[]{"ground", "walls", "overheads"}) {
