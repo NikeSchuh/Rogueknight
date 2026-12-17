@@ -18,6 +18,7 @@ import io.github.nikeschuh.rogueknight.world.RegionAssetGroup;
 import io.github.nikeschuh.rogueknight.world.RegionCatalog;
 import io.github.nikeschuh.rogueknight.world.RegionLoader;
 import io.github.nikeschuh.rogueknight.world.RoomTravel;
+import io.github.nikeschuh.rogueknight.world.ThreatTiers;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog;
 import io.github.nikeschuh.rogueknight.world.EncounterSpawns;
@@ -214,6 +215,11 @@ public final class GameAssets implements Disposable {
                 }
             });
         }
+    }
+
+    public ThreatTiers.Tier activeThreat() {
+        var region = regionLoader.profile().orElseThrow(() -> new IllegalStateException("No active region"));
+        return ThreatTiers.authored().require(region.difficultyTier());
     }
 
     public ContentCatalog content() { return content; }

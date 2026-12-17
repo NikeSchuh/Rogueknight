@@ -1,9 +1,12 @@
 package io.github.nikeschuh.rogueknight.equipment.inventory;
 
+import io.github.nikeschuh.rogueknight.combat.CombatAttributes;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Values;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.equipment.ItemInstance;
 import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentSlot;
+import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout;
+import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout.Baseline;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -21,7 +24,7 @@ public final class Inventory {
     public static final int MAX_GROUND_ITEMS = 256;
 
     public enum Pickup { STORED, FULL, NOT_FOUND }
-    public enum Transfer { MOVED, EMPTY, INVALID_CATEGORY, REQUIREMENTS, FULL }
+    public enum Transfer { MOVED, EMPTY, INVALID_CATEGORY, REQUIREMENTS, DEPENDENT_REQUIREMENTS, FULL }
 
     public record Placement(ContentId room, double x, double y) {
         public Placement {
@@ -93,32 +96,62 @@ public final class Inventory {
     }
 
     /** Equipping into an occupied position swaps its old item into the original bag index. */
-    public Transfer equip(int from, EquipmentSlot slot, Values attributes) {
+    public Transfer equip(int from, EquipmentSlot slot, Values intrinsic) {
+        return equip(from, slot, new Baseline(intrinsic));
+    }
+
+    public Transfer equip(int from, EquipmentSlot slot, Baseline intrinsic) {
         checkSlot(from);
         Objects.requireNonNull(slot, "equipment slot");
-        Objects.requireNonNull(attributes, "attributes");
+        Objects.requireNonNull(intrinsic, "intrinsic attributes");
         var item = bag[from];
         if (item == null) return Transfer.EMPTY;
         if (!slot.accepts(item.properties().slot())) return Transfer.INVALID_CATEGORY;
-        if (!item.properties().meetsRequirements(attributes)) return Transfer.REQUIREMENTS;
-        bag[from] = equipped.put(slot, item);
+
+        var projected = new EnumMap<>(equipped);
+        var displaced = projected.put(slot, item);
+        var supported = EquipmentLoadout.supported(projected, intrinsic);
+        if (!supported.contains(slot)) return Transfer.REQUIREMENTS;
+        if (losesSupport(slot, intrinsic, supported)) return Transfer.DEPENDENT_REQUIREMENTS;
+
+        equipped.put(slot, item);
+        bag[from] = displaced;
         changed.run();
         return Transfer.MOVED;
     }
 
-    /** Removing gear never drops it implicitly, even when the bag is full. */
-    public Transfer unequip(EquipmentSlot slot) {
+    /** Removing gear never drops it or other dependent gear implicitly. */
+    public Transfer unequip(EquipmentSlot slot, Values intrinsic) {
+        return unequip(slot, new Baseline(intrinsic));
+    }
+
+    public Transfer unequip(EquipmentSlot slot, Baseline intrinsic) {
+        Objects.requireNonNull(intrinsic, "intrinsic attributes");
         var item = equipped.get(Objects.requireNonNull(slot, "equipment slot"));
         if (item == null) return Transfer.EMPTY;
-        for (int i = 0; i < CAPACITY; i++) {
-            if (bag[i] == null) {
-                bag[i] = item;
-                equipped.remove(slot);
-                changed.run();
-                return Transfer.MOVED;
-            }
+        int target = 0;
+        while (target < CAPACITY && bag[target] != null) target++;
+        if (target == CAPACITY) return Transfer.FULL;
+
+        var projected = new EnumMap<>(equipped);
+        projected.remove(slot);
+        if (losesSupport(slot, intrinsic, EquipmentLoadout.supported(projected, intrinsic))) {
+            return Transfer.DEPENDENT_REQUIREMENTS;
         }
-        return Transfer.FULL;
+
+        equipped.remove(slot);
+        bag[target] = item;
+        changed.run();
+        return Transfer.MOVED;
+    }
+
+    private boolean losesSupport(EquipmentSlot changing, Baseline intrinsic, java.util.Set<EquipmentSlot> projected) {
+        return EquipmentLoadout.supported(equipped, intrinsic).stream()
+            .anyMatch(slot -> slot != changing && !projected.contains(slot));
+    }
+
+    public void syncEquipmentBonuses(CombatAttributes attributes) {
+        EquipmentLoadout.apply(attributes, equipped);
     }
 
     /** Known gameplay dialogue conditions consume template IDs, not unique instance IDs. */

@@ -4,5 +4,7 @@
   "content/facts.json",
   "content/dialogue/world-flags.json",
   "content/dialogue/hearth-thread.json",
-  "content/dialogue/bedside.json"
+  "content/dialogue/bedside.json",
+  "content/dialogue/morning.json",
+  "content/dialogue/cottage-inspections.json"
 ]

@@ -38,6 +38,7 @@ public final class RoomMap {
     private final List<InteractionTargeting.Target> evidenceMarkers = new ArrayList<>();
     private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
     private final Map<String, DoorLink> doors = new LinkedHashMap<>();
+    private final java.util.Set<String> scriptedExits = new java.util.HashSet<>();
     private final Map<String, ContentId> witnessRecoveries = new LinkedHashMap<>();
     private final Map<String, ContentId> propOutcomes = new LinkedHashMap<>();
     private final Map<String, String> barredPrompts = new LinkedHashMap<>();
@@ -109,6 +110,15 @@ public final class RoomMap {
         spawns = Map.copyOf(names);
         encounterMarkers = List.copyOf(markers);
         interactables = loadInteractables(file);
+        // An opening checkpoint can reference a safe bed without drawing a shrine prop.
+        String checkpoint = map.getProperties().get("openingCheckpoint", String.class);
+        if (checkpoint != null) {
+            var bed = spawns.get(checkpoint);
+            if (bed == null || !FootCollision.forRoom(this).canStand(bed.x(), bed.y())
+                || shrineSpawns.putIfAbsent(io.github.nikeschuh.rogueknight.save.SaveSlots.OPENING_SHRINE, bed) != null) {
+                throw new IllegalArgumentException(file + ": openingCheckpoint must name a unique clear spawn");
+            }
+        }
     }
 
     private static ContentId outcome(MapProperties properties) {
@@ -190,6 +200,10 @@ public final class RoomMap {
                 }
                 dialogueMarkers.add(targets.get(id));
             }
+            if (Boolean.TRUE.equals(object.getProperties().get("minimapExit", Boolean.class))) {
+                if (dialogue == null) throw new IllegalArgumentException(file + ": scripted exit '" + id + "' needs dialogue");
+                scriptedExits.add(id);
+            }
             var destination = object.getProperties().get("destinationRoom", String.class);
             var arrival = object.getProperties().get("destinationSpawn", String.class);
             var reverse = object.getProperties().get("arrivalDoor", String.class);
@@ -258,6 +272,7 @@ public final class RoomMap {
     public TiledMap map() { return map; }
     public String title() { return map.getProperties().get("title", "Rogueknight", String.class); }
     public Map<String, DoorLink> doors() { return Map.copyOf(doors); }
+    public boolean minimapExit(String id) { return doors.containsKey(id) || scriptedExits.contains(id); }
     public float width() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getWidth() * layer.getTileWidth(); }
     public float height() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getHeight() * layer.getTileHeight(); }
     public FootstepSurface surfaceAt(double x, double y) {

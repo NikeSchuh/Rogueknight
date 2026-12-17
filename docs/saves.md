@@ -1,11 +1,11 @@
 # Rogueknight save snapshot
 
 The UTF-8 JSON codec is independent of disk storage and the current game scene.
-The current snapshot version is 4. v0–v3 saves load through migrations.
+The current snapshot version is 5. v0–v4 saves load through migrations.
 
 | Field | Persistent contents |
 | --- | --- |
-| `version` | Schema version, an integer; the writer uses version 4. |
+| `version` | Schema version, an integer; the writer uses version 5. |
 | `seed` | Signed 64-bit run seed in decimal-string form to avoid JSON number precision loss. |
 | `shrine` | Last activated shrine's stable room and shrine IDs. |
 | `player` | Room-local foot coordinates, facing, base attributes, HP, focus, stamina, and flask charges. |
@@ -242,9 +242,21 @@ bag item first, then confirm a compatible slot to equip or swap. Confirm an
 equipped slot with no bag item selected to take it off; a full bag leaves it
 equipped. The seven positions are Helmet, Chest, Boots, Leggings, Weapon,
 Ring 1 and Ring 2. Two distinct rings of the same kind can be equipped,
-but the same instance cannot be present twice. Stats are checked at equip
-time; applying gear modifiers to combat is not part of this step.
+but the same instance cannot be present twice. Stats are checked against the gear that would remain after the change.
 
 Version 4 adds equipped instances to the inventory payload; versions 0–3
 upgrade without changing stored items. Legacy equipment references remain
 available to existing dialogue checks.
+
+
+## Equipment transactions (T165)
+
+Swapping into an occupied equipment slot sends the old item back to the exact
+bag cell the new item came from. This works with a full bag. Taking gear off
+without a free cell fails without moving anything. Equipment bonuses apply
+only once a piece qualifies; a piece cannot satisfy its own requirements.
+Removing or replacing a ring is refused if the remaining gear depends on its
+bonus. A refused operation changes neither the bag nor equipped items.
+
+Version 5 recognizes optional resolved attribute bonuses on items. Earlier
+items have no bonuses and are migrated without rerolling anything.

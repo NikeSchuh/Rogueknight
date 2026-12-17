@@ -5,6 +5,7 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Actor-owned base attributes and their current equipment/passive contributions. */
 public final class CombatAttributes {
@@ -61,9 +62,17 @@ public final class CombatAttributes {
     }
 
     public int value(Attribute attribute) {
-        long total = base.value(attribute);
-        for (var bonus : modifiers.values()) total += bonus.getOrDefault(attribute, 0);
+        long total = rawValueExcluding(attribute, Set.of());
         return (int) Math.min(Integer.MAX_VALUE, Math.max(0, total));
+    }
+
+    /** Sum before clamping, so projected modifiers use exactly the same math as the final stats. */
+    public long rawValueExcluding(Attribute attribute, Set<Source> excluded) {
+        long total = base.value(attribute);
+        for (var entry : modifiers.entrySet()) {
+            if (!excluded.contains(entry.getKey())) total += entry.getValue().getOrDefault(attribute, 0);
+        }
+        return total;
     }
 
     public Values effective() {

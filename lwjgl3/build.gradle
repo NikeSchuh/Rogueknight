@@ -207,3 +207,11 @@ tasks.register('previewCottage', JavaExec) {
     args '--preview-cottage'
     if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
 }
+
+tasks.register('verifyMinimapClipping', JavaExec) {
+    group = 'verification'
+    description = 'Verify minimap pixel clipping and scissor restoration at two desktop window sizes.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.ui.MinimapClippingCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+}

@@ -50,7 +50,8 @@ final class BedsideDialogueTest {
             assertEquals(id("dialogue/bedside/" + ANSWERS.get(selectedIndex)), original.currentNode());
             assertEquals(id("speaker/elin"), original.page().portrait());
             assertTrue(answers.add(original.page().line()), "Each answer needs a distinct response");
-            assertFalse(original.confirm(0), "The response is the last line of the route");
+            assertTrue(original.confirm(0), "The response leads to Elin’s morning plans");
+            assertEquals(id("dialogue/morning/plans"), original.currentNode());
 
             var snapshot = run.autosaveSnapshot(fresh, 10);
             var restored = new RunProgress(SaveCodec.decode(SaveCodec.encode(snapshot)));
@@ -63,7 +64,8 @@ final class BedsideDialogueTest {
             assertEquals(List.of("Replay: " + choiceNode.replies().get(selectedIndex).text()), replay.page().replies());
             assertTrue(replay.confirm(0));
             assertEquals(id("dialogue/bedside/" + ANSWERS.get(selectedIndex)), replay.currentNode());
-            assertFalse(replay.confirm(0));
+            assertTrue(replay.confirm(0));
+            assertEquals(id("dialogue/morning/plans"), replay.currentNode());
             assertFalse(restored.autosave().pending(), "The spent reply produces no additional effects on replay");
             assertEquals(snapshot.worldFlags(), restored.worldFlags());
             assertEquals(snapshot.discoveredFacts(), restored.discoveries());
@@ -76,7 +78,7 @@ final class BedsideDialogueTest {
         try (var out = new PrintStream(report, true, StandardCharsets.UTF_8)) {
             assertEquals(0, DialoguePreview.run(new String[] { "--start=" + START.value() }, out),
                 () -> report.toString(StandardCharsets.UTF_8));
-            assertTrue(report.toString(StandardCharsets.UTF_8).contains("13 states, 3 endings, 0 overflow warning(s)"));
+            assertTrue(report.toString(StandardCharsets.UTF_8).contains("25 states, 6 endings, 0 overflow warning(s)"));
         }
     }
 

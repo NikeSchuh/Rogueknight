@@ -53,12 +53,21 @@ public final class RegionCatalog {
         var route = CampaignRoute.loadDefault();
         var manifest = readBundled(MANIFEST);
         route.verifyPlayablePredecessor(MANIFEST, manifest);
-        return read(RESOURCE, readBundled(RESOURCE), MANIFEST, manifest, route,
+        var result = read(RESOURCE, readBundled(RESOURCE), MANIFEST, manifest, route,
             id -> {
                 try { LightingPresets.authored().require(id); return true; }
                 catch (IllegalArgumentException unknown) { return false; }
             }, id -> content.encounter(id).isPresent(),
             path -> RegionCatalog.class.getResource("/" + path) != null);
+        var threat = ThreatTiers.authored();
+        for (var profile : result.regions.values()) {
+            int expected = threat.forRegion(profile.id()).level();
+            if (profile.difficultyTier() != expected) {
+                throw invalid(RESOURCE + " (" + profile.id() + ").difficultyTier",
+                    "expected campaign threat tier " + expected);
+            }
+        }
+        return result;
     }
 
     static RegionCatalog read(String source, String json, String manifestSource, String manifest,
@@ -99,7 +108,7 @@ public final class RegionCatalog {
             var ambience = ambient.isNull() ? Optional.<String>empty()
                 : Optional.of(asset(ambient, "audio/", "\\.(ogg|wav|mp3)", where + ".ambience", assetExists));
             int tier = number(record.get("difficultyTier"), where + ".difficultyTier");
-            if (tier < 1 || tier > 100) throw invalid(where + ".difficultyTier", "expected a tier from 1 to 100");
+            if (tier < 1 || tier > ThreatTiers.COUNT) throw invalid(where + ".difficultyTier", "expected a tier from 1 to " + ThreatTiers.COUNT);
 
             var maps = new ArrayList<MapSpec>();
             var actual = new LinkedHashSet<ContentId>();

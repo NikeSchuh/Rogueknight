@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tiers": [
+    {"level": 1, "region": "rogueknight:region/briarwatch", "healthPercent": 100, "damagePercent": 100, "encounterBudget": 400},
+    {"level": 2, "region": "rogueknight:region/drowned-fen", "healthPercent": 108, "damagePercent": 106, "encounterBudget": 420},
+    {"level": 3, "region": "rogueknight:region/emberworks", "healthPercent": 116, "damagePercent": 112, "encounterBudget": 440},
+    {"level": 4, "region": "rogueknight:region/hollowwood", "healthPercent": 124, "damagePercent": 118, "encounterBudget": 460},
+    {"level": 5, "region": "rogueknight:region/rimecauseway", "healthPercent": 132, "damagePercent": 124, "encounterBudget": 480},
+    {"level": 6, "region": "rogueknight:region/sunken-choir", "healthPercent": 140, "damagePercent": 130, "encounterBudget": 500},
+    {"level": 7, "region": "rogueknight:region/brass-meridian", "healthPercent": 148, "damagePercent": 136, "encounterBudget": 520},
+    {"level": 8, "region": "rogueknight:region/carrion-heights", "healthPercent": 156, "damagePercent": 142, "encounterBudget": 540},
+    {"level": 9, "region": "rogueknight:region/glassmere", "healthPercent": 164, "damagePercent": 148, "encounterBudget": 560},
+    {"level": 10, "region": "rogueknight:region/black-reliquary", "healthPercent": 172, "damagePercent": 154, "encounterBudget": 580}
+  ]
+}

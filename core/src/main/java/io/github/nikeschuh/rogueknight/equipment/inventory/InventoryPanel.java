@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Align;
+import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout.Baseline;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Values;
 import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentSlot;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
@@ -36,7 +37,12 @@ public final class InventoryPanel {
     }
 
     public Result update(ActionInput input, int width, int height, Inventory bag, Inventory.Placement location,
-                         Values attributes) {
+                         Values intrinsic) {
+        return update(input, width, height, bag, location, new Baseline(intrinsic));
+    }
+
+    public Result update(ActionInput input, int width, int height, Inventory bag, Inventory.Placement location,
+                         Baseline attributes) {
         if (!input.active() || input.focus() != ActionInput.Focus.INVENTORY) return Result.OPEN;
         if (input.takeMenuBack() || input.takePress(Action.INVENTORY)) return Result.CLOSE;
         if (input.takePress(Action.INVENTORY_TAB)) {
@@ -47,7 +53,7 @@ public final class InventoryPanel {
         if (input.takePress(Action.WALK_RIGHT)) step(1);
         if (input.takePress(Action.WALK_UP)) step(-COLUMNS);
         if (input.takePress(Action.WALK_DOWN)) step(COLUMNS);
-        if (input.takePress(Action.DELETE_SLOT)) return gear ? takeOff(bag) : drop(bag, location);
+        if (input.takePress(Action.DELETE_SLOT)) return gear ? takeOff(bag, attributes) : drop(bag, location);
         var pointer = input.takeMenuClick().orElse(null);
         if (pointer != null) {
             var layout = Layout.of(width, height);
@@ -60,7 +66,7 @@ public final class InventoryPanel {
             if (y >= layout.height() - 34 && y < layout.height() - 8 && x >= 0
                 && x < layout.width() - MARGIN * 2) {
                 if (x >= layout.cellWidth()) return Result.CLOSE;
-                return gear ? takeOff(bag) : drop(bag, location);
+                return gear ? takeOff(bag, attributes) : drop(bag, location);
             }
             int dy = y - ROW_TOP;
             if (x < 0 || dy < 0 || layout.rowHeight() <= GAP || x / layout.cellWidth() >= COLUMNS
@@ -73,7 +79,7 @@ public final class InventoryPanel {
             else selected = index;
         } else if (!input.takePress(Action.CONFIRM)) return Result.OPEN;
 
-        if (gear) return source < 0 ? takeOff(bag) : equip(bag, attributes);
+        if (gear) return source < 0 ? takeOff(bag, attributes) : equip(bag, attributes);
         if (source < 0) {
             if (bag.at(selected).isEmpty()) return Result.OPEN;
             source = selected;
@@ -97,7 +103,7 @@ public final class InventoryPanel {
         else selected = Math.floorMod(selected + delta, Inventory.CAPACITY);
     }
 
-    private Result equip(Inventory bag, Values attributes) {
+    private Result equip(Inventory bag, Baseline attributes) {
         var slot = GEAR[gearSelection];
         var result = bag.equip(source, slot, attributes);
         return switch (result) {
@@ -114,6 +120,10 @@ public final class InventoryPanel {
                 status = "Rowan does not meet the item requirements.";
                 yield Result.BLOCKED;
             }
+            case DEPENDENT_REQUIREMENTS -> {
+                status = "Other gear needs these stat bonuses.";
+                yield Result.BLOCKED;
+            }
             default -> {
                 source = -1;
                 status = "That bag slot is empty.";
@@ -122,14 +132,18 @@ public final class InventoryPanel {
         };
     }
 
-    private Result takeOff(Inventory bag) {
-        return switch (bag.unequip(GEAR[gearSelection])) {
+    private Result takeOff(Inventory bag, Baseline attributes) {
+        return switch (bag.unequip(GEAR[gearSelection], attributes)) {
             case MOVED -> {
                 status = "Returned to the bag.";
                 yield Result.CHANGED;
             }
             case FULL -> {
                 status = "Bag full. Item remains equipped.";
+                yield Result.BLOCKED;
+            }
+            case DEPENDENT_REQUIREMENTS -> {
+                status = "Other gear needs these stat bonuses.";
                 yield Result.BLOCKED;
             }
             default -> Result.OPEN;

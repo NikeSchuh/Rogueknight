@@ -114,6 +114,8 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.portrait.elin.warm` | `ui/portraits/elin-warm.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
 | `art.portrait.elin.alert` | `ui/portraits/elin-alert.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
 
+| `art.prop.cottage-wedding-ribbon` | `CottageInspections` pixel rectangles | Original T133 in-repo procedural art. | No external source art. | Native world pixels; nearest-sampled solid pixel. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist

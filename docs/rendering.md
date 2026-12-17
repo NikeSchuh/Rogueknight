@@ -100,3 +100,11 @@ independently of those optional effects.
 and link failures, resource deletion, Low/Full switching and recreation of the
 desktop context. The development launcher accepts `--fail-world-shader` to
 reject the fog shader and show the automatic fallback in the actual game.
+
+## Exploration minimap (T149)
+
+The upper-right panel shows visited floor tiles and neighboring wall edges.
+Orange crosses mark known shrines; aqua squares mark usable exits whose
+interaction prompt has been seen. The ivory arrow follows Rowan's facing.
+Large rooms pan around Rowan and the drawing is clipped to the inner frame.
+The panel hides while a menu, conversation or cinematic owns input.

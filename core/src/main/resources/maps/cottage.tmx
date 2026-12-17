@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="20" height="12" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="21">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="20" height="12" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="24">
  <properties>
+  <property name="openingCheckpoint" value="player" />
   <property name="title" value="Rowan and Elin's Cottage" />
   <property name="enemyCap" value="0" type="int" />
   <property name="lightingPreset" value="rogueknight:lighting/indoor-amber" />
@@ -150,6 +151,25 @@
    <properties>
     <property name="prompt" value="Talk to Elin" />
     <property name="dialogueNode" value="rogueknight:dialogue/bedside/wake" />
+   </properties>
+  </object>
+  <object id="21" name="cottage-hearth-inspection" x="43" y="144" width="12" height="8">
+   <properties>
+    <property name="prompt" value="Inspect hearth" />
+    <property name="dialogueNode" value="rogueknight:dialogue/cottage/hearth" />
+   </properties>
+  </object>
+  <object id="22" name="cottage-wedding-ribbon" x="189" y="128" width="12" height="8">
+   <properties>
+    <property name="prompt" value="Inspect wedding ribbon" />
+    <property name="dialogueNode" value="rogueknight:dialogue/cottage/wedding-ribbon" />
+   </properties>
+  </object>
+  <object id="23" name="cottage-door-inspection" x="270" y="146" width="20" height="12">
+   <properties>
+    <property name="prompt" value="Inspect cottage door" />
+    <property name="dialogueNode" value="rogueknight:dialogue/cottage/door" />
+    <property name="minimapExit" type="bool" value="true" />
    </properties>
   </object>
  </objectgroup>

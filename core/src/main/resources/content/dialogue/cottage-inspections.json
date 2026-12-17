@@ -1,0 +1,34 @@
+[
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/cottage/hearth",
+    "name": "The cottage hearth",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "The ash is warm yet. Elin hath laid a fresh log.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/cottage/wedding-ribbon",
+    "name": "The wedding ribbon",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "Faded at the fold, yet the knot we tied still holds.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/cottage/door",
+    "name": "The cottage door",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "The latch is warm with dawn. Beyond lies the road to Ashwick.",
+    "choiceId": "rogueknight:choice/cottage-departure",
+    "replies": [
+      {
+        "id": "leave",
+        "text": "Leave for Ashwick",
+        "target": "end"
+      }
+    ],
+    "fallback": "end"
+  }
+]

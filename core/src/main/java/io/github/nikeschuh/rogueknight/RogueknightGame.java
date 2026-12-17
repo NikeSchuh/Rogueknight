@@ -20,6 +20,7 @@ import io.github.nikeschuh.rogueknight.input.KeyBindings;
 import io.github.nikeschuh.rogueknight.display.DisplayOptions;
 import io.github.nikeschuh.rogueknight.display.GdxDisplay;
 import io.github.nikeschuh.rogueknight.content.ContentLoader;
+import io.github.nikeschuh.rogueknight.cinematic.Prologue;
 import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
 import io.github.nikeschuh.rogueknight.save.SaveNotice;
@@ -59,6 +60,7 @@ public final class RogueknightGame extends ApplicationAdapter {
     private List<SaveSlots.Summary> slotRows = List.of();
     private SaveNotice saveNotice = SaveNotice.EMPTY;
     private SaveSnapshot activeSave;
+    private Prologue prologue;
     private ScaffoldScreen playScreen;
     private final TitleMenu titleMenu = new TitleMenu();
     private SaveStore.Revision confirmedRevision;
@@ -131,6 +133,15 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     @Override
     public void render() {
+        if (prologue != null) {
+            prologue.render(Gdx.graphics.getDeltaTime());
+            if (prologue.finished()) {
+                closePrologue();
+                enterPlay();
+            }
+            input.clearPresses();
+            return;
+        }
         if (displayOptions.tick()) {
             displaySelection = 0;
             input.suppressUntilRelease();
@@ -446,7 +457,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         input.suppressUntilRelease();
         try {
             if (change.action() == SlotAction.OVERWRITE) {
-                startSlot(change.slot(), slots.overwrite(change.slot(), newRun(), revision));
+                createSlot(change.slot(), revision);
             } else {
                 slots.delete(change.slot(), revision);
                 refreshTitleSlots();
@@ -476,20 +487,52 @@ public final class RogueknightGame extends ApplicationAdapter {
         Gdx.app.error("Save", "Confirmed slot operation failed", failure);
     }
 
-    private SaveSnapshot newRun() {
-        var spawn = assets.room().player();
-        return SaveSlots.newRun(seeds.getAsLong(), RoomTravel.ENTRY, spawn.x(), spawn.y());
+    private void createSlot(int slot, SaveStore.Revision overwrite) throws IOException {
+        // Prepare and validate the opening before replacing an existing save.
+        final Prologue opening;
+        try {
+            opening = new Prologue(assets.rooms().get(RoomTravel.COTTAGE), seeds.getAsLong(),
+                audioProbe::cinematicGain, access.textScale());
+        } catch (RuntimeException failure) {
+            throw new IOException("Could not prepare the opening scene", failure);
+        }
+        try {
+            var snapshot = overwrite == null ? slots.createNew(slot, opening.bedside())
+                : slots.overwrite(slot, opening.bedside(), overwrite);
+            selectSlot(slot, snapshot);
+        } catch (IOException | RuntimeException | Error failure) {
+            try { opening.close(); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+        prologue = opening;
+        input.focus(Focus.CINEMATIC);
+        if (!input.active()) prologue.pause();
     }
 
-    private void startSlot(int slot, SaveSnapshot snapshot) {
+    private void selectSlot(int slot, SaveSnapshot snapshot) {
         activeSlot = slot;
         activeSave = snapshot;
         nextAutosaveAttempt = 0;
         input.suppressUntilRelease();
         pauseMenu.enter(PauseMenu.Page.CLOSED);
+    }
+
+    private void startSlot(int slot, SaveSnapshot snapshot) {
+        selectSlot(slot, snapshot);
+        enterPlay();
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void enterPlay() {
         input.focus(Focus.GAMEPLAY);
         screens.goTo(Route.PLAY);
-        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void closePrologue() {
+        var outgoing = prologue;
+        prologue = null;
+        if (outgoing != null) outgoing.close();
     }
 
     private void openTitlePage(Page page, int selected) {
@@ -740,16 +783,14 @@ public final class RogueknightGame extends ApplicationAdapter {
             return;
         }
         try {
-            SaveSnapshot selected;
             if (creating) {
-                selected = slots.createNew(slot, newRun());
-            } else {
-                selected = slots.load(slot).orElseThrow(() -> new IOException("Slot no longer exists")).snapshot();
-                if (!playable(selected.player())) {
-                    saveNotice = SaveNotice.UNAVAILABLE_LOCATION;
-                    audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
-                    return;
-                }
+                createSlot(slot, null);
+                return;
+            }
+            var selected = slots.load(slot).orElseThrow(() -> new IOException("Slot no longer exists")).snapshot();
+            if (!playable(selected.player())) {
+                saveNotice = SaveNotice.UNAVAILABLE_LOCATION;
+                return;
             }
             startSlot(slot, selected);
         } catch (IOException failure) {
@@ -833,6 +874,10 @@ public final class RogueknightGame extends ApplicationAdapter {
     public void windowFocused(boolean focused) {
         input.windowFocused(focused);
         if (focused && Gdx.input != null) input.resyncPhysical(Gdx.input::isKeyPressed, Gdx.input::isButtonPressed);
+        if (prologue != null) {
+            if (input.active()) prologue.resume();
+            else prologue.pause();
+        }
         if (!focused && !smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
     }
 
@@ -840,6 +885,7 @@ public final class RogueknightGame extends ApplicationAdapter {
     public void pause() {
         if (!smokeTest) flushAutosave(true);
         input.lifecycleRunning(false);
+        if (prologue != null) prologue.pause();
         if (!smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
         screens.pause();
     }
@@ -847,6 +893,7 @@ public final class RogueknightGame extends ApplicationAdapter {
     @Override
     public void resume() {
         input.lifecycleRunning(true);
+        if (prologue != null && input.active()) prologue.resume();
         screens.resume();
     }
 
@@ -857,7 +904,8 @@ public final class RogueknightGame extends ApplicationAdapter {
         input.clear();
         if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
         try {
-            screens.close();
+            try { closePrologue(); }
+            finally { screens.close(); }
         } finally {
             if (audioProbe != null) audioProbe.dispose();
             if (assets != null) assets.dispose();

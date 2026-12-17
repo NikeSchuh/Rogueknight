@@ -27,6 +27,7 @@ import io.github.nikeschuh.rogueknight.combat.SwordArc.Direction;
 import io.github.nikeschuh.rogueknight.world.EnemyNavigation;
 import io.github.nikeschuh.rogueknight.world.FootCollision;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.world.ThreatTiers.Tier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,17 +59,21 @@ final class EnemyCombatant {
     private GroundWarningRenderer warning;
 
     EnemyCombatant(RoomMap room) {
-        this(room, room.spawns().get("bellguard"), PREVIEW_ID, "Ashwick Bellguard", 72, true);
+        this(room, room.spawns().get("bellguard"), PREVIEW_ID, "Ashwick Bellguard", 72, true, 12);
     }
 
-    EnemyCombatant(RoomMap room, RoomMap.Spawn spawn, long id, String name, int hp, boolean preview) {
+    EnemyCombatant(RoomMap room, RoomMap.Spawn spawn, long id, String name, int baseHealth, Tier threat) {
+        this(room, spawn, id, name, threat.scaleHealth(baseHealth), false, threat.scaleDamage(5));
+    }
+
+    private EnemyCombatant(RoomMap room, RoomMap.Spawn spawn, long id, String name, int hp, boolean preview, double baseDamage) {
         this.id = id;
         this.name = name;
         health = new ResourcePool(hp);
         phases = preview ? new BossPhases(id, hp, List.of(60)) : null;
         var home = new Point(spawn.x(), spawn.y());
         var ranges = preview ? new Ranges(118, 72, 128) : new Ranges(82, 50, 110);
-        damage = new Profile(preview ? 12 : 5, Map.of());
+        damage = new Profile(baseDamage, Map.of());
         brain = new EnemyBrain(new EnemyPerception(home, ranges), new Timing(TELEGRAPH_TICKS, 5, 20), 30);
         collision = FootCollision.forRoom(room);
         navigation = new EnemyNavigation(collision, 1);

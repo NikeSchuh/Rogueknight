@@ -99,7 +99,7 @@ final class EquipmentSlotsTest {
         var initial = new Snapshot(bag, List.of(), Map.of(EquipmentSlot.RING_1, ring));
         var saves = new AtomicInteger();
         var inventory = new Inventory(initial, saves::incrementAndGet);
-        assertEquals(Transfer.FULL, inventory.unequip(EquipmentSlot.RING_1));
+        assertEquals(Transfer.FULL, inventory.unequip(EquipmentSlot.RING_1, STATS));
         assertEquals(initial, inventory.snapshot());
         assertEquals(0, saves.get());
         var replacement = bag.get(7);
@@ -107,13 +107,13 @@ final class EquipmentSlotsTest {
         assertSame(replacement, inventory.equippedAt(EquipmentSlot.RING_1).orElseThrow());
         assertSame(ring, inventory.at(7).orElseThrow());
         assertTrue(inventory.drop(4, FEET));
-        assertEquals(Transfer.MOVED, inventory.unequip(EquipmentSlot.RING_1));
+        assertEquals(Transfer.MOVED, inventory.unequip(EquipmentSlot.RING_1, STATS));
         assertSame(replacement, inventory.at(4).orElseThrow());
         assertTrue(inventory.equippedAt(EquipmentSlot.RING_1).isEmpty());
         assertEquals(3, saves.get());
     }
 
-    @Test void v4PreservesInstancesAndLegacyTemplateIdsAndMigratesOldV3() {
+    @Test void currentSavePreservesInstancesAndLegacyTemplateIdsAndMigratesOldV3() {
         var base = SaveSlots.newRun(12, ROOM, 128, 128);
         var ring = item(321, Slot.RING);
         var sword = item(322, Slot.MAIN_HAND);
@@ -128,7 +128,7 @@ final class EquipmentSlotsTest {
         assertThrows(IllegalArgumentException.class, () -> SaveCodec.decode(SaveCodec.encode(decoded).replace(
             "\"rogueknight:slot/ring-2\"", "\"rogueknight:slot/not-valid\"")));
         var old = withInventory(base, new Snapshot(inventory.slots(), inventory.ground()));
-        var migrated = SaveCodec.decodeWithVersion(SaveCodec.encode(old).replace("\"version\":4", "\"version\":3"));
+        var migrated = SaveCodec.decodeWithVersion(SaveCodec.encode(old).replace("\"version\":" + SaveSnapshot.CURRENT_VERSION, "\"version\":3"));
         assertEquals(3, migrated.originalVersion());
         assertEquals(SaveSnapshot.CURRENT_VERSION, migrated.snapshot().version());
         assertEquals(old.inventory(), migrated.snapshot().inventory());
@@ -165,7 +165,7 @@ final class EquipmentSlotsTest {
     private static InventoryPanel.Result press(ActionInput input, InventoryPanel panel, Inventory inventory, int key) {
         input.keyDown(key);
         input.keyUp(key);
-        return panel.update(input, 1280, 720, inventory, FEET, STATS);
+        return panel.update(input, 1280, 720, inventory, FEET, new EquipmentLoadout.Baseline(STATS));
     }
 
     private static SaveSnapshot withInventory(SaveSnapshot base, Snapshot inventory) {

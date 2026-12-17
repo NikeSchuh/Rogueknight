@@ -27,18 +27,25 @@ final class ItemJson {
     }
 
     static ItemProperties properties(JsonValue object) {
-        fields(object, "properties", Set.of("name", "rarity", "level", "slot", "requirements"), Set.of("damage"));
+        fields(object, "properties", Set.of("name", "rarity", "level", "slot", "requirements"), Set.of("damage", "bonuses"));
         var requirements = new EnumMap<Attribute, Integer>(Attribute.class);
         for (var field : object(object.get("requirements"), "requirements")) {
             var key = enumValue(Attribute.class, field.name(), "requirement attribute");
             putAttribute(requirements, key, integer(field, "requirement for " + key));
+        }
+        var bonuses = new EnumMap<Attribute, Integer>(Attribute.class);
+        if (object.has("bonuses")) {
+            for (var field : object(object.get("bonuses"), "bonuses")) {
+                var key = enumValue(Attribute.class, field.name(), "bonus attribute");
+                putAttribute(bonuses, key, integer(field, "bonus for " + key));
+            }
         }
         var damage = object.get("damage");
         return new ItemProperties(string(object.get("name"), "name"),
             enumValue(Rarity.class, string(object.get("rarity"), "rarity"), "rarity"),
             integer(object.get("level"), "level"),
             enumValue(Slot.class, string(object.get("slot"), "slot"), "slot"),
-            requirements, damage == null ? Optional.empty() : Optional.of(profile(damage)));
+            requirements, damage == null ? Optional.empty() : Optional.of(profile(damage)), bonuses);
     }
 
     private static Profile profile(JsonValue node) {

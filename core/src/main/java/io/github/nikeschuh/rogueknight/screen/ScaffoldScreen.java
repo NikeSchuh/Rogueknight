@@ -6,7 +6,10 @@ import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.ui.ObjectiveTrackerView;
+import io.github.nikeschuh.rogueknight.ui.MinimapView;
+import io.github.nikeschuh.rogueknight.world.MinimapModel;
 import io.github.nikeschuh.rogueknight.story.StoryObjectives;
+import io.github.nikeschuh.rogueknight.story.CottageInspections;
 import io.github.nikeschuh.rogueknight.story.WitnessSeals;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
@@ -45,6 +48,7 @@ import io.github.nikeschuh.rogueknight.ui.StarterRackMenu;
 import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
 import io.github.nikeschuh.rogueknight.equipment.inventory.InventoryPanel;
 import io.github.nikeschuh.rogueknight.equipment.inventory.WorldLoot;
+import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
@@ -120,6 +124,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final GameAssets assets;
     private PlaySimulation play;
     private MapExploration exploration;
+    private MinimapModel minimap;
     private final long runSeed;
     private final PlayDebugView debug;
     private final AudioProbe audioProbe;
@@ -267,6 +272,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             var savedPlayer = initial.player();
             travel = new RoomTravel(assets.rooms(), savedPlayer.roomId(), option -> runProgress.outcomes().test(option));
             attributes = new CombatAttributes(savedPlayer.baseAttributes());
+            runProgress.inventory().syncEquipmentBonuses(attributes);
             resources = new CombatResources(DerivedCombatStats.from(attributes.effective()));
             resources.health().drain(Math.max(0, resources.health().capacity() - savedPlayer.health()));
             resources.focus().drain(Math.max(0, resources.focus().capacity() - savedPlayer.focus()));
@@ -416,7 +422,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 if (!poise.isEmpty()) font.draw(batch, poise, width - 190, height - 90);
                 if (defeats.kills(1) > 0) font.draw(batch, "Kills: " + defeats.kills(1), width - 190, height - 110);
             }
-            if (training != null) training.hud(batch, font, combatPixel, width, height);
+            if (training != null) training.hud(batch, font, combatPixel, width, height - MinimapView.TRAINING_HUD_SHIFT);
             if (debugVisible && scoutSample != null) {
                 String sense = switch (scoutSample.signal()) {
                     case SIGHT -> "Sight";
@@ -436,6 +442,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
             }
             if (input.active() && input.focus() == Focus.GAMEPLAY) {
                 ObjectiveTrackerView.ribbon(batch, assets.uiSkin(), width, height, StoryObjectives.main(runProgress, travel.currentRoom()));
+                MinimapView.draw(batch, combatPixel, minimap, travel::propAvailable, width, height,
+                    play.drawX(), play.drawY(), rowan.pose().facing());
             }
             if (debugVisible) debug.hud(batch, font, height, travel.currentRoom().toString(), runSeed,
                 completedRoomTicks + play.ticks(), lastTickNanos);
@@ -493,6 +501,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     input.bindings(), assets.abilityIcons());
                 batch.end();
             }
+        }
+        if (play != null && CottageInspections.departureConfirmed(travel.currentRoom(), runProgress)) {
+            var checkpoint = CottageInspections.ASHWICK_CHECKPOINT;
+            runProgress.activateShrine(checkpoint);
+            pendingArrival = travel.respawn(checkpoint);
+            runProgress.visitStoryRoom(pendingArrival.room());
         }
         if (pendingArrival != null) {
             loadRoom(pendingArrival.spawn());
@@ -552,13 +566,16 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (inventoryPanel != null) {
             var point = new Inventory.Placement(travel.currentRoom(), play.x(), play.y());
             var result = inventoryPanel.update(input, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(),
-                runProgress.inventory(), point, attributes.effective());
+                runProgress.inventory(), point, EquipmentLoadout.intrinsic(attributes));
             if (result == InventoryPanel.Result.CLOSE) {
                 inventoryPanel = null;
                 input.focus(Focus.GAMEPLAY);
                 audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
-            } else if (result == InventoryPanel.Result.CHANGED) audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
-            else if (result == InventoryPanel.Result.BLOCKED) failedAction();
+            } else if (result == InventoryPanel.Result.CHANGED) {
+                runProgress.inventory().syncEquipmentBonuses(attributes);
+                resources.syncCapacity(DerivedCombatStats.from(attributes.effective()));
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            } else if (result == InventoryPanel.Result.BLOCKED) failedAction();
             return;
         }
         if (!rowan.fallenOrFalling() && input.takePress(Action.INVENTORY)) {
@@ -728,6 +745,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 attributes.put(HUD_TEST_STATS, Map.of(Attribute.VITALITY, 4, Attribute.FAITH, 5));
                 lastAction = "HUD test stats equipped";
             }
+            runProgress.inventory().syncEquipmentBonuses(attributes);
         }
         resources.syncCapacity(DerivedCombatStats.from(attributes.effective()));
         var events = rowan.step(direction, play.walked());
@@ -1066,8 +1084,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     WitnessSeals.CAMPAIGN.earned(runProgress, room.witnessRecovery(prop.id()))));
             EvidenceView.draw(batch, combatPixel, room.evidenceMarkers().stream()
                 .filter(marker -> travel.propAvailable(marker.id())).toList());
-            EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers().stream()
-                .filter(marker -> travel.propAvailable(marker.id())).toList());
+            if (!RoomTravel.COTTAGE.equals(travel.currentRoom())) {
+                EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers().stream()
+                    .filter(marker -> travel.propAvailable(marker.id())).toList());
+            }
             slottedCombat.draw(batch, combatPixel, assets.pixelEffects(), lighting != null, access.reducedFlashes());
             if (floorZone != null) floorZone.draw(batch, combatPixel, access.reducedFlashes());
             if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel, access.reducedFlashes());
@@ -1089,6 +1109,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 companion = new RoomDepthRenderer.Companion("elin", assets.elin().idle(face, play.ticks()), elin.x(), elin.y());
             }
             depthRenderer.draw(batch, actorSprite, actorX, actorY, delta, flash(1), companion);
+            if (RoomTravel.COTTAGE.equals(travel.currentRoom())) {
+                room.interactables().stream()
+                    .filter(target -> CottageInspections.RIBBON_MARKER.equals(target.id())).findFirst()
+                    .ifPresent(marker -> CottageInspections.drawWeddingRibbon(batch, combatPixel, marker));
+            }
             if (debugVisible) combatArtPreview.drawAnchors(batch, combatPixel, assets.combatArt(), actorX, actorY);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
@@ -1214,6 +1239,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
             }
         }
         selectedTarget = InteractionTargeting.select(candidates, x, y, facingX, facingY).orElse(null);
+        if (selectedTarget != null && travel.propAvailable(selectedTarget.id())) {
+            minimap.observeExit(selectedTarget.id());
+        }
         if (input.takePress(Action.INTERACT)) {
             if (selectedTarget == null) {
                 failedAction();
@@ -1540,6 +1568,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         var room = travel.room();
         exploration = new MapExploration(travel.currentRoom(), room, runProgress);
+        minimap = new MinimapModel(travel.currentRoom(), room, runProgress);
         observeExploration(spawn.x(), spawn.y());
         scenes.enterRoom(MapSceneTriggers.read(room.source(), travel.currentRoom(), room.map()));
         if (mapRenderer != null) mapRenderer.dispose();
@@ -1570,7 +1599,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var roomId = travel.currentRoom();
         var roomIds = assets.rooms().keySet().stream().map(Object::toString).sorted().toList();
         long roomOffset = (long) roomIds.indexOf(roomId.toString()) << 32;
-        var placements = EncounterSpawns.plan(room, roomId, spawn, runSeed, assets.content(), runProgress.outcomes());
+        var threat = assets.activeThreat();
+        var placements = EncounterSpawns.plan(room, roomId, spawn, runSeed, assets.content(), runProgress.outcomes(), threat);
         for (var placement : placements) {
             long id = 1000L + roomOffset + placement.markerIndex();
             var flag = new ContentId("rogueknight:flag/defeated/" + roomId.value().replace(':', '/')
@@ -1579,13 +1609,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
             encounterTypes.put(id, placement.enemy().id());
             if (!defeats.defeated(id)) {
                 encounterEnemies.add(new EnemyCombatant(room, placement.marker().feet(), id,
-                    placement.enemy().name(), placement.enemy().maxHealth(), false));
+                    placement.enemy().name(), placement.enemy().maxHealth(), threat));
             }
         }
         encounterActive = !encounterEnemies.isEmpty();
         if (encounterActive) Gdx.app.log("Encounter", roomId + " seed " + runSeed + ": "
             + placements.stream().map(p -> p.marker().name() + "=" + p.enemy().id()
-                + " (" + p.enemy().maxHealth() + " HP)").toList());
+                + " (" + threat.scaleHealth(p.enemy().maxHealth()) + " HP)").toList());
         projectilePreview = debug == null ? null : new ProjectilePreview();
         pendingProjectile = null;
         floorZone = null;
@@ -1665,6 +1695,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public String resumeShrineLabel() {
         var shrine = runProgress.shrine();
         var arrival = travel.resolveShrine(shrine);
+        if (RoomTravel.COTTAGE.equals(arrival.room())) return "the bedside";
         return "the shrine in " + assets.rooms().get(arrival.room()).title();
     }
 
@@ -1689,7 +1720,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public AutosaveQueue autosave() { return runProgress.autosave(); }
 
     public SaveSnapshot autosaveSnapshot(SaveSnapshot anchor) {
-        return runProgress.autosaveSnapshot(anchor, completedRoomTicks + play.ticks());
+        long ticks = completedRoomTicks + play.ticks();
+        if (CottageInspections.departureConfirmed(anchor.player().roomId(), runProgress)) {
+            var checkpoint = CottageInspections.ASHWICK_CHECKPOINT;
+            var arrival = travel.resolveShrine(checkpoint);
+            return runProgress.snapshotAtShrine(CottageInspections.entryPlayer(anchor.player(), arrival.spawn()), ticks, checkpoint);
+        }
+        return runProgress.autosaveSnapshot(anchor, ticks);
     }
 
     public SaveSnapshot.Shrine takeShrineRequest() {

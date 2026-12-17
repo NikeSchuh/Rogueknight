@@ -30,6 +30,13 @@ public final class ItemCodec {
                 if (p.requirements().containsKey(stat)) json.set(label(stat), p.requirements().get(stat));
             }
             json.pop();
+            if (!p.bonuses().isEmpty()) {
+                json.object("bonuses");
+                for (var stat : Attribute.values()) {
+                    if (p.bonuses().containsKey(stat)) json.set(label(stat), p.bonuses().get(stat));
+                }
+                json.pop();
+            }
             if (p.damage().isPresent()) {
                 var damage = p.damage().orElseThrow();
                 json.object("damage").set("channel", label(damage.channel())).set("base", damage.base()).object("coefficients");

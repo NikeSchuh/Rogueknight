@@ -103,7 +103,7 @@
     "name": "Elin answers the fear",
     "speaker": "rogueknight:speaker/elin",
     "text": "A hand can hold mine, but it cannot speak for me. I am here by my own choosing.",
-    "fallback": "end"
+    "fallback": "rogueknight:dialogue/morning/plans"
   },
   {
     "type": "dialogue-node",
@@ -111,7 +111,7 @@
     "name": "Elin lets the dream pass",
     "speaker": "rogueknight:speaker/elin",
     "text": "Then let it pass. Warm thy hands. We need not name every shadow.",
-    "fallback": "end"
+    "fallback": "rogueknight:dialogue/morning/plans"
   },
   {
     "type": "dialogue-node",
@@ -119,6 +119,6 @@
     "name": "Elin listens for the bell",
     "speaker": "rogueknight:speaker/elin",
     "text": "I heard none. Two strokes, thou sayest? Remember the one that did not come.",
-    "fallback": "end"
+    "fallback": "rogueknight:dialogue/morning/plans"
   }
 ]

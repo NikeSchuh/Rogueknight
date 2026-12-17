@@ -46,7 +46,8 @@ public final class DialoguePortraits {
             return PREFIX + (WORRIED.contains(tail) ? "rowan-worried" : "rowan-calm");
         }
         if ("rogueknight:speaker/elin".equals(speaker.value())) {
-            return PREFIX + (ALERT.contains(tail) ? "elin-alert" : "elin-warm");
+            boolean planning = node != null && node.value().equals("rogueknight:dialogue/morning/choose");
+            return PREFIX + (ALERT.contains(tail) || planning ? "elin-alert" : "elin-warm");
         }
         return null;
     }

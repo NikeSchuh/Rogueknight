@@ -11,7 +11,8 @@ import java.util.List;
 public final class StoryObjectives {
     public enum Main {
         COTTAGE_ELIN("Speak to Elin", "Elin is waiting beside the bed."),
-        COTTAGE_MORNING("The cottage at dawn", "You have spoken to Elin. This preview ends at the cottage."),
+        COTTAGE_KIT("Plan with Elin", "Ask Elin what she should bring for her investigation."),
+        COTTAGE_MORNING("Leave the cottage", "Use the sunlit door when you are ready."),
         REACH_COURTYARD("Reach Ashwick Courtyard", "Take the main door at the south end of Ashwick Entry."),
         CLEAR_WATCH("Clear the Ashwick watch", "Defeat the watch in Ashwick Courtyard to secure Elin's trail."),
         ASHWICK_CLEAR("Ashwick route clear", "You cleared the watch. The next chapter is not open in this build.");
@@ -28,6 +29,7 @@ public final class StoryObjectives {
         public View { optional = List.copyOf(optional); }
     }
 
+    private static final ContentId KIT = new ContentId("rogueknight:choice/elin-investigation-kit");
     private static final ContentId BEDSIDE = new ContentId("rogueknight:choice/bedside-dream");
     private static final ContentId WATCH_SEAL = new ContentId("rogueknight:fact/ashwick-defaced-watch-seal");
     private static final ContentId ELIN_MEMORY = new ContentId("rogueknight:flag/elin-explained-thread");
@@ -35,7 +37,10 @@ public final class StoryObjectives {
     private StoryObjectives() {}
 
     public static Main main(RunProgress run, ContentId room) {
-        if (RoomTravel.COTTAGE.equals(room)) return run.flag(BEDSIDE) ? Main.COTTAGE_MORNING : Main.COTTAGE_ELIN;
+        if (RoomTravel.COTTAGE.equals(room)) {
+            if (!run.flag(BEDSIDE)) return Main.COTTAGE_ELIN;
+            return run.flag(KIT) ? Main.COTTAGE_MORNING : Main.COTTAGE_KIT;
+        }
         return main(run);
     }
 

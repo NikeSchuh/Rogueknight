@@ -36,8 +36,19 @@ public final class EncounterSpawns {
 
     public static List<Placement> plan(RoomMap room, ContentId roomId, RoomMap.Spawn arrival,
                                        long seed, ContentCatalog content, Predicate<ContentId> outcome) {
+        return plan(room, roomId, arrival, seed, content, outcome, room.enemyCap());
+    }
+
+    public static List<Placement> plan(RoomMap room, ContentId roomId, RoomMap.Spawn arrival,
+                                       long seed, ContentCatalog content, Predicate<ContentId> outcome,
+                                       ThreatTiers.Tier threat) {
+        return plan(room, roomId, arrival, seed, content, outcome, threat.encounterLimit(room.enemyCap()));
+    }
+
+    private static List<Placement> plan(RoomMap room, ContentId roomId, RoomMap.Spawn arrival,
+                                        long seed, ContentCatalog content, Predicate<ContentId> outcome, int limit) {
         validate(room, content);
-        if (room.enemyCap() == 0) return List.of();
+        if (limit == 0) return List.of();
         var random = new RunRandom(seed ^ roomId.toString().hashCode());
         var collision = FootCollision.forRoom(room);
         var ordered = room.encounterMarkers().stream().sorted(Comparator.comparing(Marker::name)).toList();
@@ -58,7 +69,7 @@ public final class EncounterSpawns {
             shuffle(members, random);
             int member = 0;
             for (int index : indices) {
-                if (placements.size() == room.enemyCap()) return List.copyOf(placements);
+                if (placements.size() == limit) return List.copyOf(placements);
                 if (member == members.size()) break;
                 var marker = ordered.get(index);
                 if (placements.stream().anyMatch(existing -> overlaps(existing.marker().feet(), marker.feet()))) continue;

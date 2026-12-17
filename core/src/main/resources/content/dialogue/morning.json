@@ -1,0 +1,47 @@
+[
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/morning/plans",
+    "name": "Elin plans to investigate",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "I shall see who keeps the old watch-road. I will not go there empty-handed.",
+    "fallback": "rogueknight:dialogue/morning/choose"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/morning/choose",
+    "name": "Elin weighs her tools",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "A handbell will carry through the mist. Chalk will mark my turns without a sound.",
+    "fallback": "end",
+    "choiceId": "rogueknight:choice/elin-investigation-kit",
+    "replies": [
+      {
+        "id": "handbell",
+        "text": "Take the handbell.",
+        "target": "rogueknight:dialogue/morning/handbell-elin"
+      },
+      {
+        "id": "chalk",
+        "text": "Take the chalk.",
+        "target": "rogueknight:dialogue/morning/chalk-elin"
+      }
+    ]
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/morning/handbell-elin",
+    "name": "Elin takes the handbell",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "The bell, then. If the mist parts us, listen for me.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/morning/chalk-elin",
+    "name": "Elin takes the chalk",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Chalk it is. One mark for the path out, two for the way home.",
+    "fallback": "end"
+  }
+]

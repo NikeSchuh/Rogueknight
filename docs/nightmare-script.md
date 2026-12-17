@@ -11,7 +11,7 @@ A six-shot, eleven-second prologue storyboard at 60 ticks/second. This is Rowan'
 | 5. Second stroke | 474–546 / 7.90–9.10 s | Hard cut to an iron bell. Second toll at tick 474; the bell cuts off at tick 543, leaving 50 ms of silence before the wake. | None |
 | 6. Waking | 546–660 / 9.10–11.00 s | Smash cut to their house. Rowan jolts awake, sits up, then stands at the bedside anchor from tick 586. The third stroke never sounds. | Rowan: A dream. Yet the hearth is cold. |
 
-At tick 546 playback has reached the wake story cue. Natural end and early skip use the same timeline completion receipt, with no facts or campaign flags that could make the dream a real abduction. The nightmare uses the registered hearth plate and shadow, Elin and Veyr’s authored clips, and an original three-cue mix. It remains a standalone cutscene fixture; starting it with a new run is not part of this script.
+New Game plays this timeline. At tick 546 it reaches the wake cue. Natural playback and skipping both enter the same saved cottage snapshot, and the dream adds no facts or campaign flags. Continue opens the saved position directly. The standalone verifier uses the same hearth, actor clips and three-cue mix.
 
 Run `./gradlew :lwjgl3:verifyNightmare` (Windows: `gradlew.bat :lwjgl3:verifyNightmare`)
 to watch the authored sequence and verify playback in the cutscene renderer.
