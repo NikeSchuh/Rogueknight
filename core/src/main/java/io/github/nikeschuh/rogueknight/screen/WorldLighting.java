@@ -7,22 +7,29 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.graphics.glutils.GLFrameBuffer.FrameBufferBuilder;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import io.github.nikeschuh.rogueknight.world.LightOcclusion.Prepared;
 import io.github.nikeschuh.rogueknight.world.PointLight;
 
 /** Additive illumination in world-pixel space, sampled only by the world composite. */
 final class WorldLighting implements Disposable {
-    private final FrameBuffer buffer = new FrameBuffer(Pixmap.Format.RGBA8888,
-        WorldViewport.WIDTH, WorldViewport.HEIGHT, false);
+    private static final int SHADOW_BIT = 1;
+    private final FrameBuffer buffer = new FrameBufferBuilder(WorldViewport.WIDTH, WorldViewport.HEIGHT)
+        .addBasicColorTextureAttachment(Pixmap.Format.RGBA8888)
+        .addBasicStencilRenderBuffer()
+        .build();
+    private final ShapeRenderer shadowMesh = new ShapeRenderer();
     private final Texture falloff = createFalloff();
     private final ShaderProgram shader = createShader();
     private final Color previous = new Color();
     private Texture sampled;
 
-    void render(SpriteBatch batch, Iterable<PointLight> lights) {
+    void render(SpriteBatch batch, Iterable<Prepared> lights, double left, double bottom) {
         int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
         int srcAlpha = batch.getBlendSrcFuncAlpha(), dstAlpha = batch.getBlendDstFuncAlpha();
         previous.set(batch.getColor());
@@ -32,22 +39,66 @@ final class WorldLighting implements Disposable {
             ScreenUtils.clear(0, 0, 0, 0);
             batch.enableBlending();
             batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
-            batch.begin();
-            try {
-                for (PointLight light : lights) {
-                    float strength = light.intensity();
-                    batch.setColor(light.red() * strength, light.green() * strength, light.blue() * strength, 1);
-                    float radius = light.radius();
-                    batch.draw(falloff, light.x() - radius, light.y() - radius, radius * 2, radius * 2);
+            shadowMesh.setProjectionMatrix(batch.getProjectionMatrix());
+            for (var prepared : lights) {
+                var light = prepared.light();
+                if (!visible(light, left, bottom)) continue;
+                if (!prepared.shadow().isEmpty()) maskShadow(prepared);
+                try {
+                    drawLight(batch, light);
+                } finally {
+                    Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
                 }
-            } finally {
-                batch.end();
             }
         } finally {
+            Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+            Gdx.gl.glStencilMask(0xff);
             batch.setColor(previous);
             batch.setBlendFunctionSeparate(src, dst, srcAlpha, dstAlpha);
             if (!blending) batch.disableBlending();
             buffer.end();
+        }
+    }
+
+    private static boolean visible(PointLight light, double left, double bottom) {
+        double radius = light.radius();
+        return light.x() + radius > left && light.x() - radius < left + WorldViewport.WIDTH
+            && light.y() + radius > bottom && light.y() - radius < bottom + WorldViewport.HEIGHT;
+    }
+
+    private void maskShadow(Prepared prepared) {
+        var gl = Gdx.gl;
+        gl.glEnable(GL20.GL_STENCIL_TEST);
+        gl.glStencilMask(SHADOW_BIT);
+        gl.glClearStencil(0);
+        gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
+        gl.glStencilFunc(GL20.GL_ALWAYS, SHADOW_BIT, SHADOW_BIT);
+        gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_REPLACE);
+        gl.glColorMask(false, false, false, false);
+        try {
+            shadowMesh.begin(ShapeRenderer.ShapeType.Filled);
+            try {
+                for (var t : prepared.shadow()) shadowMesh.triangle(t.ax(), t.ay(), t.bx(), t.by(), t.cx(), t.cy());
+            } finally {
+                shadowMesh.end();
+            }
+        } finally {
+            gl.glColorMask(true, true, true, true);
+        }
+        // This light alone ignores the masked pixels. Previously accumulated RGB is unchanged.
+        gl.glStencilFunc(GL20.GL_EQUAL, 0, SHADOW_BIT);
+        gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_KEEP);
+    }
+
+    private void drawLight(SpriteBatch batch, PointLight light) {
+        float strength = light.intensity();
+        float radius = light.radius();
+        batch.setColor(light.red() * strength, light.green() * strength, light.blue() * strength, 1);
+        batch.begin();
+        try {
+            batch.draw(falloff, light.x() - radius, light.y() - radius, radius * 2, radius * 2);
+        } finally {
+            batch.end();
         }
     }
 
@@ -104,6 +155,7 @@ final class WorldLighting implements Disposable {
         try {
             shader.dispose();
             falloff.dispose();
+            shadowMesh.dispose();
         } finally {
             buffer.dispose();
         }

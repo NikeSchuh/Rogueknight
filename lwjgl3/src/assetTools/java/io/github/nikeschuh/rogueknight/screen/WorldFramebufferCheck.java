@@ -13,7 +13,9 @@ import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import org.lwjgl.opengl.GL30;
+import io.github.nikeschuh.rogueknight.world.LightOcclusion;
 import io.github.nikeschuh.rogueknight.world.PointLight;
+import io.github.nikeschuh.rogueknight.world.RoomMap;
 
 import java.util.List;
 
@@ -105,9 +107,9 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
             }
             batch.setProjectionMatrix(new Matrix4().setToOrtho2D(0, 0, 640, 360));
             var originalShader = batch.getShader();
-            lights.render(batch, List.of(
-                new PointLight(200, 104, 96, 1, .25f, .05f, .5f),
-                new PointLight(280, 104, 96, .05f, .32f, 1, .50f)));
+            var emitters = List.of(new PointLight(200, 104, 96, 1, .25f, .05f, .5f),
+                new PointLight(280, 104, 96, .05f, .32f, 1, .50f));
+            lights.render(batch, LightOcclusion.prepare(emitters, List.of()), 0, 0);
             world.present(batch, bounds, lights);
             int warm = sample(bounds, scale, 200, 104);
             int cool = sample(bounds, scale, 280, 104);
@@ -119,6 +121,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
                 "Overlapping lights are not additive");
             require(red(ambient) >= 75 && red(ambient) <= 83 && blue(ambient) >= 88 && blue(ambient) <= 96,
                 "Ambient darkness changed, or the light buffer is upside down");
+            verifyPillar(bounds, scale, lights, emitters, ambient);
             require(batch.getShader() == originalShader, "World shader leaked into native UI drawing");
 
             var white = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -140,6 +143,38 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         }
     }
 
+    private void verifyPillar(WorldViewport.Bounds bounds, int scale, WorldLighting lights,
+                              List<PointLight> emitters, int ambient) {
+        var pillar = List.of(new RoomMap.Box(220, 96, 10, 16));
+        var warmOnly = LightOcclusion.prepare(List.of(emitters.get(0)), pillar);
+        var twoLights = LightOcclusion.prepare(emitters, pillar);
+        int[] previous = null;
+        for (int[] camera : new int[][]{{0, 0}, {36, -11}, {-24, 17}}) {
+            int left = camera[0], bottom = camera[1];
+            var projection = new Matrix4().setToOrtho2D(left, bottom, 640, 360);
+            batch.setProjectionMatrix(projection);
+            lights.render(batch, warmOnly, left, bottom);
+            world.present(batch, bounds, lights);
+            int behind = sample(bounds, scale, 244 - left, 104 - bottom);
+            int beside = sample(bounds, scale, 244 - left, 133 - bottom);
+            require(behind == ambient, "Pillar leaked light into its shadow");
+            require(red(beside) > red(ambient) + 30, "The pillar masked the floor outside its shadow");
+
+            batch.setProjectionMatrix(projection);
+            lights.render(batch, twoLights, left, bottom);
+            world.present(batch, bounds, lights);
+            int filledFromOtherSide = sample(bounds, scale, 244 - left, 104 - bottom);
+            require(blue(filledFromOtherSide) > blue(ambient) + 40
+                && red(filledFromOtherSide) <= red(ambient) + 5, "Pillar shadow incorrectly blocked the second light");
+            if (previous != null) {
+                require(behind == previous[0] && beside == previous[1] && filledFromOtherSide == previous[2],
+                    "World-space shadow shifted with the camera");
+            }
+            previous = new int[]{behind, beside, filledFromOtherSide};
+        }
+        require(!Gdx.gl.glIsEnabled(GL20.GL_STENCIL_TEST), "World stencil mask leaked into the UI");
+    }
+
     private static int sample(WorldViewport.Bounds bounds, int scale, int x, int y) {
         return pixel(bounds.x() + scale * x, bounds.y() + scale * y);
     }
@@ -152,7 +187,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         batch.dispose();
         require(!GL30.glIsFramebuffer(framebuffer) && !Gdx.gl.glIsTexture(color), "World GL resources leaked");
         Gdx.app.log("Framebuffer", "Verified 640×360 rendering, upright nearest presentation, two resizes, and GL disposal.");
-        Gdx.app.log("Lighting", "Verified warm/cool contrast, additive overlap, ambient floor, and untinted native UI at 2× and 1×.");
+        Gdx.app.log("Lighting", "Verified additive color, fixed pillar shadow through camera shifts, independent emitters, and untinted UI at 2× and 1×.");
     }
 
     private static int pixel(int x, int y) {

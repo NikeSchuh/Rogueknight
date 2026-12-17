@@ -890,7 +890,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             worldFramebuffer.end();
         }
-        worldLighting.render(batch, room.pointLights());
+        worldLighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
         worldFramebuffer.present(batch, bounds, worldLighting);
     }
 

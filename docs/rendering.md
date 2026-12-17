@@ -32,7 +32,20 @@ rectangles. The rectangle center is the emitter position, `radius` is measured i
 world pixels, `tint` is a six-digit RGB string, and `intensity` is 0–1.
 `spellWisp=true` also draws a small blue world sprite. Ashwick Entry shows an
 amber brazier west of spawn, two upper wall sconces, and a blue spell wisp east of
-spawn. Light overlap adds; this pass does not cast shadows or occlude behind walls.
+spawn. Light overlap adds, even when one light is in the shadow of another.
+
+The room's static rectangle collision layer also marks solid light blockers. At
+load time, each light projects only the light-facing edges of rectangles inside
+its radius. Its shadow wedges are clipped to the light's bounds and kept in world
+coordinates. During the light pass an independent stencil mask cuts out those
+wedges for each visible emitter without affecting the other lights or ambient
+exposure. A light placed inside or on a collider is suppressed; place sconces on
+the open side of the wall. Actors, sprites without collision, and interactable
+state are not occluders. Rowan and the camera can move without moving the shadow.
 
 `:lwjgl3:verifyWorldFramebuffer` also compares warm, cool, overlap and ambient
-pixels and checks that a window-resolution UI pixel is unaffected.
+pixels, checks that a window-resolution UI pixel is unaffected, and compares
+the same world-space pixels at three camera positions. Only the blocked light
+disappears behind the test pillar; a second emitter still reaches the same spot.
+In Ashwick Entry, circle the southwest pillar west of the brazier to see the
+shadow stay fixed to the floor.

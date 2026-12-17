@@ -24,6 +24,7 @@ public final class RoomMap {
     private final String source;
     private final List<RoomLights.Source> lights;
     private final List<PointLight> pointLights;
+    private final List<LightOcclusion.Prepared> occludedLights;
     private final boolean hasSpellWisps;
     private final List<EncounterSpawns.Marker> encounterMarkers;
     private final int enemyCap;
@@ -67,6 +68,7 @@ public final class RoomMap {
             boxes.add(new Box(b.x, b.y, b.width, b.height));
         }
         collision = List.copyOf(boxes);
+        occludedLights = LightOcclusion.prepare(pointLights, collision);
         var names = new LinkedHashMap<String, Spawn>();
         var markers = new ArrayList<EncounterSpawns.Marker>();
         for (var object : objectLayer(file, "spawns").getObjects()) {
@@ -119,6 +121,7 @@ public final class RoomMap {
     public String source() { return source; }
     public List<RoomLights.Source> lights() { return lights; }
     public List<PointLight> pointLights() { return pointLights; }
+    public List<LightOcclusion.Prepared> occludedLights() { return occludedLights; }
     public boolean hasSpellWisps() { return hasSpellWisps; }
     public List<EncounterSpawns.Marker> encounterMarkers() { return encounterMarkers; }
     public int enemyCap() { return enemyCap; }
