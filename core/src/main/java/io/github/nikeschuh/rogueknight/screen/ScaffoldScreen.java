@@ -16,6 +16,7 @@ import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.world.FootCollision;
 
 /** Temporary screen content; every visit owns its own graphics resources. */
 public final class ScaffoldScreen extends ScreenAdapter {
@@ -39,7 +40,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         this.assets = assets;
         this.input = input;
         this.paused = paused;
-        play = route == Route.PLAY ? new PlaySimulation() : null;
+        play = route == Route.PLAY ? startRoom(assets.room()) : null;
     }
 
     @Override
@@ -48,7 +49,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font = new BitmapFont();
         if (play != null) {
             mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
-            if (logLifecycle) verifyDoorway(assets.room());
+            if (logLifecycle) {
+                verifyDoorway(assets.room());
+                verifyCollisions(assets.room());
+            }
         }
         lastFrameNanos = System.nanoTime();
     }
@@ -128,8 +132,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (bounds.width() == 0) return;
 
         var room = assets.room();
-        double actorX = room.player().x() + play.drawX();
-        double actorY = room.player().y() + play.drawY();
+        double actorX = play.drawX();
+        double actorY = play.drawY();
         worldView.follow(actorX, actorY);
         HdpiUtils.glViewport(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
@@ -143,13 +147,38 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.render(room.underActors());
             batch.begin();
             int size = RoomMap.PLAYER_SIZE;
-            batch.draw(assets.preview(), Math.round(actorX) - size / 2, Math.round(actorY) - size / 2, size, size);
+            batch.draw(assets.preview(), Math.round(actorX) - size / 2, Math.round(actorY) - FootCollision.HEIGHT / 2, size, size);
             batch.end();
             mapRenderer.render(room.overActors());
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         }
+    }
+
+    private PlaySimulation startRoom(RoomMap room) {
+        var spawn = room.player();
+        return new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y());
+    }
+
+    private void verifyCollisions(RoomMap room) {
+        var collision = FootCollision.forRoom(room);
+        // West face of the northwest pillar in the authored Ashwick room.
+        var pillar = new PlaySimulation(collision, 104, 216);
+        pillar.step(1, 1);
+        if (pillar.x() != 104 || pillar.y() <= 216) {
+            throw new IllegalStateException("Player did not slide along the Ashwick pillar");
+        }
+        for (int i = 0; i < 24; i++) pillar.step(1, 1);
+        if (pillar.x() <= 104) throw new IllegalStateException("Player did not clear the pillar corner");
+
+        var outside = room.spawns().get("entry-outside");
+        var edge = new PlaySimulation(collision, outside.x(), outside.y());
+        for (int i = 0; i < 60; i++) edge.step(0, -1);
+        if (edge.y() != FootCollision.HEIGHT / 2.0) {
+            throw new IllegalStateException("Player crossed the Ashwick map edge");
+        }
+        Gdx.app.log("Room", "Verified foot-box sliding at the Ashwick pillar and blocking at the map edge.");
     }
 
     private void verifyDoorway(RoomMap room) {

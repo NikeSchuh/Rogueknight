@@ -73,6 +73,8 @@ public final class RoomMap {
     }
 
     public TiledMap map() { return map; }
+    public float width() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getWidth() * layer.getTileWidth(); }
+    public float height() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getHeight() * layer.getTileHeight(); }
     public int[] underActors() { return new int[]{ground, walls}; }
     public int[] overActors() { return new int[]{overheads}; }
     public List<Box> collision() { return collision; }

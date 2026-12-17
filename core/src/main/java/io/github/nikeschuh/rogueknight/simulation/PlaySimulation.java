@@ -1,14 +1,30 @@
 package io.github.nikeschuh.rogueknight.simulation;
 
+import io.github.nikeschuh.rogueknight.world.FootCollision;
+
 /** Bare movement used by the play scaffold, independent of input and rendering APIs. */
 public final class PlaySimulation {
     private static final double SPEED_PER_TICK = 96.0 / FixedStepClock.TICKS_PER_SECOND;
     private final FixedStepClock clock = new FixedStepClock();
+    private final FootCollision collision;
     private double x;
     private double y;
     private double previousX;
     private double previousY;
     private long ticks;
+
+    public PlaySimulation() {
+        this(null, 0, 0);
+    }
+
+    public PlaySimulation(FootCollision collision, double x, double y) {
+        if (collision != null && !collision.canStand(x, y)) {
+            throw new IllegalArgumentException("Player footprint does not fit at spawn (" + x + ", " + y + ")");
+        }
+        this.collision = collision;
+        previousX = this.x = x;
+        previousY = this.y = y;
+    }
 
     public void advance(long elapsedNanos, int directionX, int directionY) {
         var direction = WalkDirection.fromAxes(directionX, directionY);
@@ -27,8 +43,14 @@ public final class PlaySimulation {
     private void move(double dx, double dy) {
         previousX = x;
         previousY = y;
-        x += dx;
-        y += dy;
+        if (collision == null) {
+            x += dx;
+            y += dy;
+        } else {
+            var resolved = collision.move(x, y, dx, dy);
+            x = resolved.x();
+            y = resolved.y();
+        }
         ticks++;
     }
 
