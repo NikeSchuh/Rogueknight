@@ -39,6 +39,8 @@ public final class DialogueConversation {
         replies = available(replay);
     }
 
+    public ContentId currentNode() { return node.id(); }
+
     public DialoguePanelState.Page page() {
         var speaker = catalog.speaker(node.speaker()).orElseThrow();
         var labels = replies.isEmpty()

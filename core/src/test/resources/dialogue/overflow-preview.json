@@ -1,0 +1,22 @@
+[
+  {
+    "type": "dialogue-speaker",
+    "id": "test:speaker/guide",
+    "name": "The Especially Long-Named Guide with Too Many Titles for the Panel Header"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "test:dialogue/overflow",
+    "name": "Overflow",
+    "speaker": "test:speaker/guide",
+    "text": "A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room. A very long line repeats itself in the room.",
+    "fallback": "end",
+    "replies": [
+      {
+        "id": "too-wide",
+        "text": "An intentionally overlong reply does not fit in the reserved option row. An intentionally overlong reply does not fit in the reserved option row. An intentionally overlong reply does not fit in the reserved option row. ",
+        "target": "end"
+      }
+    ]
+  }
+]

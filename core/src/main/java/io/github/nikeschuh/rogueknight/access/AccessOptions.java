@@ -45,6 +45,10 @@ public final class AccessOptions {
     public String label(Option option) {
         return option.names == null ? value(option) + "%" : option.names[indexes[option.ordinal()]];
     }
+    public static float maximumTextScale() {
+        return java.util.Arrays.stream(Option.TEXT_SCALE.values).max().orElseThrow() / 100f;
+    }
+
     public float textScale() { return value(Option.TEXT_SCALE) / 100f; }
     public int charsPerSecond() { return value(Option.TEXT_SPEED); }
     public float cameraShake() { return value(Option.SHAKE) / 100f; }

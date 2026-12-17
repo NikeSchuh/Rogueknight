@@ -24,7 +24,8 @@ public final class DesktopLauncher {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Rogueknight");
         config.setWindowedMode(960, 540);
-        config.setWindowSizeLimits(640, 420, -1, -1);
+        config.setWindowSizeLimits(io.github.nikeschuh.rogueknight.ui.DialoguePanel.MIN_DESKTOP_WIDTH,
+            io.github.nikeschuh.rogueknight.ui.DialoguePanel.MIN_DESKTOP_HEIGHT, -1, -1);
         config.useVsync(true);
         if (Arrays.asList(args).contains("--audio-smoke")) {
             new Lwjgl3Application(new AudioBusCheck(), config);

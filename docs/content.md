@@ -119,3 +119,26 @@ records. "decision_made" can reference a catalog reply outcome or a
 Conditions demanding both values of a flag or two outcomes of one choice
 are rejected. Diagnostics identify the content file, record, and field or
 cycle involved.
+
+## Headless dialogue preview
+
+Run from the repository root:
+
+    gradlew.bat :core:previewDialogue
+    gradlew.bat :core:previewDialogue --args="--fact=rogueknight:fact/ashwick-brazier --outcome=rogueknight:choice/ashwick-brazier/bank"
+
+On Linux/macOS, substitute "./gradlew" for "gradlew.bat". With no seeds, the
+hearth-thread preview takes the ordinary fallback. The second command explores
+every reply unlocked by the fact and the committed choice. Use repeatable
+"--flag=namespace:flag/id", "--fact=namespace:fact/id", "--outcome=namespace:choice/choice/option",
+"--equip=slot-id=item-id", or "--no-equip=slot-id" to model another save.
+"--start=node-id" selects a different starting node. Repeat "--file=path.json"
+to load a standalone draft graph and its supporting content instead of the
+bundled catalog.
+
+The command forks an in-memory run for each visible reply, applies real choice
+effects in each branch, and prints visited speaker lines and endings. It does
+not open a window or touch saves. It uses the game's bitmap font metadata,
+maximum accessibility scale and minimum desktop viewport to report overflow by
+node and field, including wrapped line height and truncated reply width. Text
+overflow returns exit code 1; invalid arguments or content return 2.

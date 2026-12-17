@@ -39,3 +39,12 @@ tasks.register('compareCombatStats', JavaExec) {
     mainClass = 'io.github.nikeschuh.rogueknight.combat.CombatStatsFixture'
     systemProperty 'java.awt.headless', 'true'
 }
+
+tasks.register('previewDialogue', JavaExec) {
+    group = 'verification'
+    description = 'Walk a seeded dialogue graph and detect overflow at maximum text scale.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.dialogue.DialoguePreview'
+    workingDir = rootProject.projectDir
+    systemProperty 'java.awt.headless', 'true'
+}
