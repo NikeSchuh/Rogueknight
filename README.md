@@ -9,8 +9,11 @@ Install JDK 17 and set `JAVA_HOME` to it. The included Gradle 8.14.3 wrapper ver
 | Task | Windows | macOS / Linux |
 | --- | --- | --- |
 | Build | `gradlew.bat build` | `./gradlew build` |
+| Core JVM tests | `gradlew.bat :core:test` | `./gradlew :core:test` |
 | Run | `gradlew.bat :lwjgl3:run` | `./gradlew :lwjgl3:run` |
 | Render one frame and exit | `gradlew.bat :lwjgl3:run --args=--smoke` | `./gradlew :lwjgl3:run --args=--smoke` |
+
+Core JVM tests run without a display or a libGDX graphics context. Keep simulation logic independent of the desktop launcher so it can be tested here.
 
 The smoke test needs a graphical session with OpenGL. The current build is a startup screen, not a playable combat prototype.
 
