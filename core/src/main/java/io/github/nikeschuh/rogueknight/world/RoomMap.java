@@ -22,6 +22,9 @@ public final class RoomMap {
 
     private final TiledMap map;
     private final String source;
+    private final List<RoomLights.Source> lights;
+    private final List<PointLight> pointLights;
+    private final boolean hasSpellWisps;
     private final List<EncounterSpawns.Marker> encounterMarkers;
     private final int enemyCap;
     private final int safeArrivalRadius;
@@ -46,6 +49,9 @@ public final class RoomMap {
     public RoomMap(String file, TiledMap map) {
         this.map = map;
         source = file;
+        lights = RoomLights.read(file, map);
+        pointLights = lights.stream().map(RoomLights.Source::light).toList();
+        hasSpellWisps = lights.stream().anyMatch(RoomLights.Source::spellWisp);
         enemyCap = nonnegativeInt(file, "enemyCap", 4);
         safeArrivalRadius = nonnegativeInt(file, "safeArrivalRadius", 64);
         ground = tileLayer(file, "ground");
@@ -111,6 +117,9 @@ public final class RoomMap {
     }
 
     public String source() { return source; }
+    public List<RoomLights.Source> lights() { return lights; }
+    public List<PointLight> pointLights() { return pointLights; }
+    public boolean hasSpellWisps() { return hasSpellWisps; }
     public List<EncounterSpawns.Marker> encounterMarkers() { return encounterMarkers; }
     public int enemyCap() { return enemyCap; }
     public int safeArrivalRadius() { return safeArrivalRadius; }

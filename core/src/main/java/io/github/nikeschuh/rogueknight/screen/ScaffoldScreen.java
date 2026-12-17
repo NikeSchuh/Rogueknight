@@ -128,6 +128,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
     private WorldFramebuffer worldFramebuffer;
+    private WorldLighting worldLighting;
     private final ActionInput input;
     private final PauseMenu pauseMenu;
     private final VolumeOptions volumeOptions;
@@ -230,6 +231,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font = new BitmapFont();
         if (route == Route.PLAY) {
             worldFramebuffer = new WorldFramebuffer();
+            worldLighting = new WorldLighting();
             var initial = startingSave == null
                 ? SaveSlots.newRun(runSeed, RoomTravel.ENTRY, assets.room().player().x(), assets.room().player().y())
                 : startingSave;
@@ -858,6 +860,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
+            drawSpellWisps(room);
             OutcomeDoorView.draw(batch, combatPixel, travel);
             room.interactables().stream().filter(prop -> room.witnessRecovery(prop.id()) != null && travel.propAvailable(prop.id()))
                 .forEach(prop -> EvidenceView.drawWitnessLantern(batch, combatPixel, prop,
@@ -887,7 +890,25 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             worldFramebuffer.end();
         }
-        worldFramebuffer.present(batch, bounds);
+        worldLighting.render(batch, room.pointLights());
+        worldFramebuffer.present(batch, bounds, worldLighting);
+    }
+
+    private void drawSpellWisps(RoomMap room) {
+        if (!room.hasSpellWisps()) return;
+        batch.begin();
+        for (var source : room.lights()) {
+            if (!source.spellWisp()) continue;
+            float x = source.light().x(), y = source.light().y();
+            batch.setColor(.30f, .66f, .96f, 1);
+            batch.draw(combatPixel, x - 4, y - 1, 8, 2);
+            batch.draw(combatPixel, x - 1, y - 4, 2, 8);
+            batch.setColor(.70f, .90f, 1, 1);
+            batch.draw(combatPixel, x - 2, y - 2, 4, 4);
+            batch.setColor(1, 1, 1, 1);
+            batch.draw(combatPixel, x - 1, y - 1, 2, 2);
+        }
+        batch.end();
     }
 
     private boolean flash(long actor) { return !access.reducedFlashes() && hitFeedback.flashes(actor, play.ticks()); }
@@ -1317,13 +1338,22 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             font = null;
             try {
-                if (worldFramebuffer != null) worldFramebuffer.dispose();
+                if (worldLighting != null) worldLighting.dispose();
             } finally {
-                worldFramebuffer = null;
-                if (batch != null) batch.dispose();
-                batch = null;
+                worldLighting = null;
+                disposeFramebufferAndBatch();
             }
         }
         if (logLifecycle) Gdx.app.log("Rogueknight", "Disposed " + route + " screen resources.");
+    }
+
+    private void disposeFramebufferAndBatch() {
+        try {
+            if (worldFramebuffer != null) worldFramebuffer.dispose();
+        } finally {
+            worldFramebuffer = null;
+            if (batch != null) batch.dispose();
+            batch = null;
+        }
     }
 }

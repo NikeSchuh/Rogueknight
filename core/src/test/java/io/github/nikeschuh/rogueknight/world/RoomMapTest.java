@@ -39,6 +39,40 @@ final class RoomMapTest {
         assertFalse(room.hasClearPassage(new RoomMap.Spawn(50, 20), new RoomMap.Spawn(50, 60), RoomMap.PLAYER_SIZE));
     }
 
+    @Test
+    void lightsLoadAtMarkerCentersAndDefaultToNone() {
+        var map = fixture();
+        addSpawn(map, "player");
+        assertTrue(new RoomMap("maps/test.tmx", map).lights().isEmpty());
+        addLight(map, "spark", 64f);
+        var room = new RoomMap("maps/test.tmx", map);
+        assertEquals(new PointLight(24, 34, 64, 0, 0, 1, .8f), room.pointLights().get(0));
+        assertEquals("spark", room.lights().get(0).id());
+        assertTrue(room.hasSpellWisps());
+    }
+
+    @Test
+    void malformedLightReportsFileAndMarker() {
+        var map = fixture();
+        addSpawn(map, "player");
+        addLight(map, "broken", 0f);
+        var error = assertThrows(IllegalArgumentException.class, () -> new RoomMap("maps/test.tmx", map));
+        assertTrue(error.getMessage().contains("maps/test.tmx: invalid light 'broken'"));
+    }
+
+    private static void addLight(TiledMap map, String id, float radius) {
+        var layer = new MapLayer();
+        layer.setName("lights");
+        var marker = new RectangleMapObject(20, 30, 8, 8);
+        marker.setName(id);
+        marker.getProperties().put("radius", radius);
+        marker.getProperties().put("intensity", .8f);
+        marker.getProperties().put("tint", "0000ff");
+        marker.getProperties().put("spellWisp", true);
+        layer.getObjects().add(marker);
+        map.getLayers().add(layer);
+    }
+
     private static TiledMap fixture() {
         var map = new TiledMap();
         for (var name : new String[]{"ground", "walls", "overheads"}) {

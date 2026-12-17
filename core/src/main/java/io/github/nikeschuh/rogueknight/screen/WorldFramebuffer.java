@@ -24,6 +24,10 @@ final class WorldFramebuffer implements Disposable {
     void end() { buffer.end(); }
 
     void present(SpriteBatch batch, WorldViewport.Bounds bounds) {
+        present(batch, bounds, null);
+    }
+
+    void present(SpriteBatch batch, WorldViewport.Bounds bounds, WorldLighting lights) {
         if (bounds.width() <= 0 || bounds.height() <= 0) return;
         Texture color = buffer.getColorBufferTexture();
         // A managed framebuffer can get a new color texture after GL context loss.
@@ -38,11 +42,15 @@ final class WorldFramebuffer implements Disposable {
         boolean wasBlending = batch.isBlendingEnabled();
         batch.setColor(Color.WHITE);
         batch.disableBlending();
+        var previousShader = batch.getShader();
+        if (lights != null) batch.setShader(lights.shader());
         batch.begin();
         try {
+            if (lights != null) lights.bindForComposite();
             batch.draw(image, bounds.x(), bounds.y(), bounds.width(), bounds.height());
         } finally {
             batch.end();
+            if (lights != null) batch.setShader(previousShader);
             if (wasBlending) batch.enableBlending();
             batch.setColor(previousColor);
         }

@@ -5,11 +5,17 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import org.lwjgl.opengl.GL30;
+import io.github.nikeschuh.rogueknight.world.PointLight;
+
+import java.util.List;
 
 /** Exercises the actual GPU framebuffer and composite at multiple window sizes. */
 public final class WorldFramebufferCheck extends ApplicationAdapter {
@@ -80,6 +86,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
             require(pixel(160, 160) == BLUE, "World missing after below-1× resize");
         }
         if (step > 0) require(pixel(0, 0) == BLACK, "Letterbox was overwritten");
+        if (step <= 1) verifyLighting(bounds, bounds.width() / 640);
         if (++step < SIZES.length) {
             require(Gdx.graphics.setWindowedMode(SIZES[step][0], SIZES[step][1]), "Window resize failed");
         } else {
@@ -87,11 +94,65 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         }
     }
 
+    private void verifyLighting(WorldViewport.Bounds bounds, int scale) {
+        var lights = new WorldLighting();
+        try {
+            world.begin();
+            try {
+                ScreenUtils.clear(.60f, .60f, .60f, 1);
+            } finally {
+                world.end();
+            }
+            batch.setProjectionMatrix(new Matrix4().setToOrtho2D(0, 0, 640, 360));
+            var originalShader = batch.getShader();
+            lights.render(batch, List.of(
+                new PointLight(200, 104, 96, 1, .25f, .05f, .5f),
+                new PointLight(280, 104, 96, .05f, .32f, 1, .50f)));
+            world.present(batch, bounds, lights);
+            int warm = sample(bounds, scale, 200, 104);
+            int cool = sample(bounds, scale, 280, 104);
+            int overlap = sample(bounds, scale, 240, 104);
+            int ambient = sample(bounds, scale, 240, 256);
+            require(red(warm) > blue(warm) + 35, "Warm emitter did not favor red");
+            require(blue(cool) > red(cool) + 35, "Cool emitter did not favor blue");
+            require(red(overlap) > red(ambient) + 30 && blue(overlap) > blue(ambient) + 30,
+                "Overlapping lights are not additive");
+            require(red(ambient) >= 75 && red(ambient) <= 83 && blue(ambient) >= 88 && blue(ambient) <= 96,
+                "Ambient darkness changed, or the light buffer is upside down");
+            require(batch.getShader() == originalShader, "World shader leaked into native UI drawing");
+
+            var white = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+            white.drawPixel(0, 0, 0xffffffff);
+            var pixel = new Texture(white);
+            white.dispose();
+            try {
+                batch.setProjectionMatrix(new Matrix4().setToOrtho2D(0, 0,
+                    Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight()));
+                batch.begin();
+                batch.draw(pixel, 10, 10, 1, 1);
+                batch.end();
+                require(pixel(10, 10) == 0xffffffff, "Native UI sample was tinted by world lighting");
+            } finally {
+                pixel.dispose();
+            }
+        } finally {
+            lights.dispose();
+        }
+    }
+
+    private static int sample(WorldViewport.Bounds bounds, int scale, int x, int y) {
+        return pixel(bounds.x() + scale * x, bounds.y() + scale * y);
+    }
+
+    private static int red(int rgba) { return rgba >>> 24; }
+    private static int blue(int rgba) { return rgba >>> 8 & 255; }
+
     @Override public void dispose() {
         world.dispose();
         batch.dispose();
         require(!GL30.glIsFramebuffer(framebuffer) && !Gdx.gl.glIsTexture(color), "World GL resources leaked");
         Gdx.app.log("Framebuffer", "Verified 640×360 rendering, upright nearest presentation, two resizes, and GL disposal.");
+        Gdx.app.log("Lighting", "Verified warm/cool contrast, additive overlap, ambient floor, and untinted native UI at 2× and 1×.");
     }
 
     private static int pixel(int x, int y) {
