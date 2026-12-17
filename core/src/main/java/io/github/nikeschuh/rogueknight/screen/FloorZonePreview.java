@@ -62,7 +62,7 @@ final class FloorZonePreview {
         if (flashTicks == 0) renderer.drawCue(batch, pixel, zone.ticksUntilCue(), INTERVAL);
     }
 
-    void draw(SpriteBatch batch, Texture pixel) {
-        renderer.drawFill(batch, pixel, zone.ticksUntilCue(), INTERVAL, flashTicks > 0);
+    void draw(SpriteBatch batch, Texture pixel, boolean reduced) {
+        renderer.drawFill(batch, pixel, zone.ticksUntilCue(), INTERVAL, flashTicks > 0, reduced);
     }
 }

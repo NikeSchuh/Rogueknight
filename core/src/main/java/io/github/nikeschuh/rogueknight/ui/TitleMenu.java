@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.OptionalInt;
 
 public final class TitleMenu {
-    public enum Page { MAIN, NEW_GAME, LOAD_GAME, OPTIONS, AUDIO, DISPLAY, CONTROLS }
+    public enum Page { MAIN, NEW_GAME, LOAD_GAME, OPTIONS, AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY }
     public enum Command {
         NEW_GAME("New Game"), CONTINUE("Continue"), LOAD_GAME("Load Game"), OPTIONS("Options"), QUIT("Quit");
 
@@ -42,22 +42,22 @@ public final class TitleMenu {
         return switch (page) {
             case MAIN -> Command.values().length;
             case NEW_GAME, LOAD_GAME -> 3;
-            case OPTIONS -> 6;
-            case AUDIO, DISPLAY, CONTROLS -> 0;
+            case OPTIONS -> 7;
+            case AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY -> 0;
         };
     }
 
     public void move(int direction) { selected = Math.floorMod(selected + direction, rowCount()); }
 
     public void back() {
-        if (page == Page.AUDIO || page == Page.DISPLAY || page == Page.CONTROLS) {
-            open(Page.OPTIONS, page == Page.AUDIO ? 2 : page == Page.DISPLAY ? 3 : 4); return;
+        if (page == Page.AUDIO || page == Page.DISPLAY || page == Page.CONTROLS || page == Page.ACCESSIBILITY) {
+            open(Page.OPTIONS, page == Page.AUDIO ? 2 : page == Page.DISPLAY ? 3 : page == Page.CONTROLS ? 4 : 5); return;
         }
         open(Page.MAIN, switch (page) {
             case NEW_GAME -> Command.NEW_GAME.ordinal();
             case LOAD_GAME -> Command.LOAD_GAME.ordinal();
             case OPTIONS -> Command.OPTIONS.ordinal();
-            case MAIN, AUDIO, DISPLAY, CONTROLS -> selected;
+            case MAIN, AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY -> selected;
         });
     }
 

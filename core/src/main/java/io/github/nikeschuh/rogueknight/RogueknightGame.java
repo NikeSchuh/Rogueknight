@@ -13,6 +13,8 @@ import io.github.nikeschuh.rogueknight.audio.VolumeOptions.Channel;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
+import io.github.nikeschuh.rogueknight.ui.AccessibilityView;
+import io.github.nikeschuh.rogueknight.access.AccessOptions;
 import io.github.nikeschuh.rogueknight.input.KeyBindings;
 import io.github.nikeschuh.rogueknight.display.DisplayOptions;
 import io.github.nikeschuh.rogueknight.display.GdxDisplay;
@@ -51,6 +53,7 @@ public final class RogueknightGame extends ApplicationAdapter {
     private final boolean halfSpeed;
     private final LongSupplier seeds;
     private final SaveSlots slots;
+    private final String accessibilityProfile;
     private List<SaveSlots.Summary> slotRows = List.of();
     private SaveNotice saveNotice = SaveNotice.EMPTY;
     private SaveSnapshot activeSave;
@@ -67,6 +70,9 @@ public final class RogueknightGame extends ApplicationAdapter {
     private Channel draggedVolume;
     private DisplayOptions displayOptions;
     private int displaySelection;
+    private AccessOptions access;
+    private int accessSelection;
+    private long accessPreviewStart;
     private int controlSelection;
     private String controlNotice = "";
     private long lastVolumePreview;
@@ -76,16 +82,18 @@ public final class RogueknightGame extends ApplicationAdapter {
     private int smokePasses;
 
     public RogueknightGame(boolean smokeTest, boolean simulateMissing, boolean halfSpeed,
-                           LongSupplier seeds, Supplier<PlayDebugView> debugFactory, Path savePath) {
+                           LongSupplier seeds, Supplier<PlayDebugView> debugFactory, Path savePath, String accessibilityProfile) {
         this.smokeTest = smokeTest;
         this.simulateMissing = simulateMissing;
         this.halfSpeed = halfSpeed;
         this.slots = new SaveSlots(savePath, Clock.systemUTC());
         this.seeds = seeds;
+        this.accessibilityProfile = accessibilityProfile;
         screens = new ScreenRouter(route -> {
             boolean playRoute = route == Route.PLAY;
             long seed = playRoute ? activeSave != null ? activeSave.seed() : seeds.getAsLong() : 0L;
-            var screen = new ScaffoldScreen(route, smokeTest, assets, input, pauseMenu, volumeOptions, displayOptions, () -> displaySelection, () -> controlSelection, () -> controlNotice, () -> pauseError, seed,
+            var screen = new ScaffoldScreen(route, smokeTest, assets, input, pauseMenu, volumeOptions, displayOptions, () -> displaySelection, () -> controlSelection, () -> controlNotice, access, () -> accessSelection,
+                () -> (System.nanoTime() - accessPreviewStart) / 1e9, () -> pauseError, seed,
                 playRoute ? debugFactory.get() : null, audioProbe, halfSpeed,
                 () -> slotRows, titleMenu, () -> !audio.mix(AudioBuses.Bus.INTERFACE).muted(), () -> saveNotice, activeSave);
             playScreen = playRoute ? screen : null;
@@ -104,6 +112,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         var prefs = Gdx.app.getPreferences("rogueknight-ui");
         volumeOptions = new VolumeOptions(audio, prefs);
         input.bindings().load(prefs);
+        access = new AccessOptions(Gdx.app.getPreferences(accessibilityProfile));
         var graphicsMode = new GdxDisplay(Gdx.graphics);
         if (!smokeTest) graphicsMode.load(prefs);
         displayOptions = new DisplayOptions(graphicsMode, System::nanoTime, mode -> GdxDisplay.save(prefs, mode));
@@ -165,6 +174,10 @@ public final class RogueknightGame extends ApplicationAdapter {
     }
 
     private void updatePauseMenu() {
+        if (pauseMenu.page() == PauseMenu.Page.ACCESSIBILITY) {
+            updateAccessibility(pauseMenu::back);
+            return;
+        }
         if (pauseMenu.page() == PauseMenu.Page.CONTROLS) {
             updateControls(pauseMenu::back);
             return;
@@ -214,7 +227,8 @@ public final class RogueknightGame extends ApplicationAdapter {
             }
             case OPTIONS -> {
                 activateOption(pauseMenu.selected(), () -> pauseMenu.enter(PauseMenu.Page.AUDIO),
-                    () -> pauseMenu.enter(PauseMenu.Page.DISPLAY), () -> pauseMenu.enter(PauseMenu.Page.CONTROLS), pauseMenu::back);
+                    () -> pauseMenu.enter(PauseMenu.Page.DISPLAY), () -> pauseMenu.enter(PauseMenu.Page.CONTROLS),
+                    () -> pauseMenu.enter(PauseMenu.Page.ACCESSIBILITY), pauseMenu::back);
                 playScreen.reloadDisplayOptions();
             }
             case RETURN_TO_SHRINE -> {
@@ -231,7 +245,7 @@ public final class RogueknightGame extends ApplicationAdapter {
                     audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
                 } else saveAndQuit();
             }
-            case CLOSED, AUDIO, DISPLAY, CONTROLS -> {}
+            case CLOSED, AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY -> {}
         }
     }
 
@@ -254,6 +268,10 @@ public final class RogueknightGame extends ApplicationAdapter {
     }
 
     private void updateTitle() {
+        if (titleMenu.page() == Page.ACCESSIBILITY) {
+            updateAccessibility(titleMenu::back);
+            return;
+        }
         if (titleMenu.page() == Page.CONTROLS) {
             updateControls(titleMenu::back);
             return;
@@ -316,8 +334,9 @@ public final class RogueknightGame extends ApplicationAdapter {
             }
             case LOAD_GAME -> openSlot(titleMenu.selected() + 1, false);
             case OPTIONS -> activateOption(titleMenu.selected(), () -> titleMenu.open(Page.AUDIO, 0),
-                () -> titleMenu.open(Page.DISPLAY, 0), () -> titleMenu.open(Page.CONTROLS, 0), titleMenu::back);
-            case AUDIO, DISPLAY, CONTROLS -> {}
+                () -> titleMenu.open(Page.DISPLAY, 0), () -> titleMenu.open(Page.CONTROLS, 0),
+                () -> titleMenu.open(Page.ACCESSIBILITY, 0), titleMenu::back);
+            case AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY -> {}
         }
     }
 
@@ -429,7 +448,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
 
-    private void activateOption(int selected, Runnable audioPage, Runnable displayPage, Runnable controlsPage, Runnable back) {
+    private void activateOption(int selected, Runnable audioPage, Runnable displayPage, Runnable controlsPage, Runnable accessibilityPage, Runnable back) {
         var prefs = Gdx.app.getPreferences("rogueknight-ui");
         switch (selected) {
             case 0 -> prefs.putBoolean("damage-numbers", !prefs.getBoolean("damage-numbers", true)).flush();
@@ -457,8 +476,45 @@ public final class RogueknightGame extends ApplicationAdapter {
                 controlsPage.run();
                 input.suppressUntilRelease();
             }
+            case 5 -> {
+                accessSelection = 0;
+                accessPreviewStart = System.nanoTime();
+                accessibilityPage.run();
+                input.suppressUntilRelease();
+            }
             default -> back.run();
         }
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void updateAccessibility(Runnable back) {
+        if (input.takeMenuBack()) {
+            back.run();
+            input.suppressUntilRelease();
+            return;
+        }
+        int count = AccessibilityView.BACK + 1;
+        if (input.takePress(Action.WALK_UP)) accessSelection = Math.floorMod(accessSelection - 1, count);
+        if (input.takePress(Action.WALK_DOWN)) accessSelection = (accessSelection + 1) % count;
+        if (input.takePress(Action.WALK_LEFT)) adjustAccessibility(-1);
+        if (input.takePress(Action.WALK_RIGHT)) adjustAccessibility(1);
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int row = AccessibilityView.rowAt(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), aim.screenX(), aim.screenY());
+            if (row < 0) return;
+            accessSelection = row;
+        } else if (!input.takePress(Action.CONFIRM)) return;
+        if (accessSelection == AccessibilityView.BACK) {
+            back.run();
+            input.suppressUntilRelease();
+        } else adjustAccessibility(1);
+    }
+
+    private void adjustAccessibility(int direction) {
+        if (accessSelection == AccessibilityView.BACK) return;
+        access.adjust(AccessOptions.Option.values()[accessSelection], direction);
+        accessPreviewStart = System.nanoTime();
         audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
 

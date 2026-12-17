@@ -24,6 +24,11 @@ import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
+import io.github.nikeschuh.rogueknight.ui.AccessibilityView;
+import io.github.nikeschuh.rogueknight.access.AccessOptions;
+import io.github.nikeschuh.rogueknight.access.CameraShake;
+import io.github.nikeschuh.rogueknight.access.SoundCaption;
+import java.util.function.DoubleSupplier;
 import io.github.nikeschuh.rogueknight.display.DisplayOptions;
 import java.util.function.IntSupplier;
 import io.github.nikeschuh.rogueknight.audio.VolumeOptions;
@@ -113,6 +118,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final DisplayOptions displayOptions;
     private final IntSupplier displaySelection;
     private final IntSupplier controlSelection;
+    private final AccessOptions access;
+    private final IntSupplier accessSelection;
+    private final DoubleSupplier accessPreview;
+    private final CameraShake shake = new CameraShake();
+    private final SoundCaption captions = new SoundCaption();
     private final Supplier<String> controlNotice;
     private final Supplier<String> pauseError;
     private long lastFrameNanos;
@@ -166,7 +176,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private boolean showDamageNumbers;
     private CombatHud hud;
 
-    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, PauseMenu pauseMenu, VolumeOptions volumeOptions, DisplayOptions displayOptions, IntSupplier displaySelection, IntSupplier controlSelection, Supplier<String> controlNotice, Supplier<String> pauseError, long runSeed, PlayDebugView debug, AudioProbe audioProbe, boolean halfSpeed,
+    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, PauseMenu pauseMenu, VolumeOptions volumeOptions, DisplayOptions displayOptions, IntSupplier displaySelection, IntSupplier controlSelection, Supplier<String> controlNotice, AccessOptions access, IntSupplier accessSelection, DoubleSupplier accessPreview, Supplier<String> pauseError, long runSeed, PlayDebugView debug, AudioProbe audioProbe, boolean halfSpeed,
                           Supplier<List<SaveSlots.Summary>> slotRows, TitleMenu titleMenu, BooleanSupplier interfaceSound,
                           Supplier<SaveNotice> saveNotice, SaveSnapshot startingSave) {
         this.route = route;
@@ -178,6 +188,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
         this.displayOptions = displayOptions;
         this.displaySelection = displaySelection;
         this.controlSelection = controlSelection;
+        this.access = access;
+        this.accessSelection = accessSelection;
+        this.accessPreview = accessPreview;
         this.controlNotice = controlNotice;
         this.pauseError = pauseError;
         this.runSeed = runSeed;
@@ -249,6 +262,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
         if (width <= 0 || height <= 0) return;
+        if (route != Route.BOOT) assets.setTextScale(access.textScale());
         HdpiUtils.glViewport(0, 0, width, height);
         if (play != null) {
             debugVisible = debug != null && debug.frame(input.active());
@@ -285,6 +299,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
             } else if (titleMenu.page() == TitleMenu.Page.CONTROLS) {
                 ControlsView.draw(batch, assets.uiSkin(), width, height, input.bindings(), controlSelection.getAsInt(),
                     input.capturingKey(), controlNotice.get());
+            } else if (titleMenu.page() == TitleMenu.Page.ACCESSIBILITY) {
+                AccessibilityView.draw(batch, assets.uiSkin(), width, height, access, accessSelection.getAsInt(), accessPreview.getAsDouble());
             } else {
                 SaveSlotMenu.draw(batch, assets.uiSkin(), assets, width, height, slotRows.get(),
                     titleMenu.selected() + 1, titleMenu.page() == TitleMenu.Page.NEW_GAME, saveNotice.get());
@@ -345,13 +361,15 @@ public final class ScaffoldScreen extends ScreenAdapter {
             hud.draw(delta, resources, rowan, flask,
                 selectedTarget == null || !hudActive || brazierSelection != null ? null : selectedTarget.prompt(),
                 hudActive && brazierSelection == null, bossHud(hudActive && brazierSelection == null),
-                brazierSelection == null || pauseMenu.open() ? -1 : brazierSelection.ordinal());
+                brazierSelection == null || pauseMenu.open() ? -1 : brazierSelection.ordinal(), access.textScale(), access.charsPerSecond(),
+                access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
             if (pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
                 PauseMenuView.draw(batch, assets.uiSkin(), combatPixel, width, height, pauseMenu,
-                    resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt(), input, controlSelection.getAsInt(), controlNotice.get());
+                    resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt(), input, controlSelection.getAsInt(), controlNotice.get(),
+                    access, accessSelection.getAsInt(), accessPreview.getAsDouble());
                 batch.end();
             }
         }
@@ -565,7 +583,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (enemyPreview != null) {
             var enemyHits = enemyPreview.step(new Point(play.x(), play.y()), moved || rowan.dodgeInvulnerable()
                 || rowan.pose().clip() == Clip.SLASH, meleeWalls, rowanTarget());
-            if (enemyPreview.warningStarted()) audioProbe.bossWarning(enemyPreview.id(), enemyPreview.position());
+            if (enemyPreview.warningStarted()) {
+                audioProbe.bossWarning(enemyPreview.id(), enemyPreview.position());
+                captions.show(SoundCaption.Cue.BOSS, enemyPreview.position().x() - play.x(), play.ticks());
+            }
             for (var hit : enemyHits) receiveEnemyHit(enemyPreview.id(), hit, "Enemy strike", enemyPreview.attackOrigin());
         }
         for (var enemy : encounterEnemies) {
@@ -705,6 +726,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     private void playCombatSound(CombatSound sound, long actor, Point source) {
         boolean played = audioProbe.combat(sound, actor, source);
+        var cue = switch (sound) {
+            case SWORD -> SoundCaption.Cue.SWING;
+            case IMPACT -> SoundCaption.Cue.IMPACT;
+            case DODGE -> SoundCaption.Cue.DODGE;
+            case HURT -> SoundCaption.Cue.HURT;
+        };
+        captions.show(cue, source.x() - play.x(), play.ticks());
         if (halfSpeed) Gdx.app.log("Combat timing",
             sound + " tick=" + play.ticks() + " ns=" + System.nanoTime() + " played=" + played);
     }
@@ -728,6 +756,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private void receiveEnemyHit(long attackerId, HitDetection.Hit hit, String label, Point source) {
         if (hit.healthLost() > 0) {
             hitFeedback.add(1, playerPoint(), hit.healthLost(), play.ticks());
+            shake.kick(play.ticks());
             CombatSound.hit(hit, true).ifPresent(sound -> playCombatSound(sound, 1L, playerPoint()));
             if (!hit.defeated()) rowanPush.start(source, playerPoint());
         }
@@ -747,7 +776,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var room = travel.room();
         double actorX = play.drawX();
         double actorY = play.drawY();
-        worldView.follow(actorX, actorY);
+        var offset = shake.offset(play.ticks(), pauseMenu.open() ? 0 : access.cameraShake());
+        worldView.follow(actorX + offset.x(), actorY + offset.y());
         HdpiUtils.glViewport(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
         HdpiUtils.glScissor(bounds.x(), bounds.y(), bounds.width(), bounds.height());
@@ -759,20 +789,20 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
-            if (floorZone != null) floorZone.draw(batch, combatPixel);
-            if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel);
-            for (var enemy : encounterEnemies) enemy.drawWarning(batch, combatPixel);
-            CombatPreview.dummies(batch, combatPixel, sparringTargets, id -> hitFeedback.flashes(id, play.ticks()));
+            if (floorZone != null) floorZone.draw(batch, combatPixel, access.reducedFlashes());
+            if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel, access.reducedFlashes());
+            for (var enemy : encounterEnemies) enemy.drawWarning(batch, combatPixel, access.reducedFlashes());
+            CombatPreview.dummies(batch, combatPixel, sparringTargets, id -> flash(id));
             if (navPreview != null) navPreview.draw(batch, combatPixel);
             if (projectilePreview != null) projectilePreview.draw(batch, combatRegion);
-            if (enemyPreview != null) enemyPreview.draw(batch, combatPixel, hitFeedback.flashes(enemyPreview.id(), play.ticks()));
-            for (var enemy : encounterEnemies) enemy.draw(batch, combatPixel, hitFeedback.flashes(enemy.id(), play.ticks()));
+            if (enemyPreview != null) enemyPreview.draw(batch, combatPixel, flash(enemyPreview.id()));
+            for (var enemy : encounterEnemies) enemy.draw(batch, combatPixel, flash(enemy.id()));
             if (debugVisible && scoutSample != null) CombatPreview.scout(batch, combatPixel, scout.home(), scoutSample.signal());
-            if (training != null) training.world(batch, combatPixel, hitFeedback.flashes(training.dummy().target().id(), play.ticks()));
+            if (training != null) training.world(batch, combatPixel, flash(training.dummy().target().id()));
             if (rowan.dodgeInvulnerable()) CombatPreview.dodgeRing(batch, combatPixel, actorX, actorY);
             else if (rowan.stunned()) CombatPreview.stunMarks(batch, combatPixel, actorX, actorY);
             rowan.activeSwordArc(actorX, actorY).ifPresent(arc -> CombatPreview.sweep(batch, combatRegion, arc, meleeWalls));
-            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose()), actorX, actorY, delta, hitFeedback.flashes(1, play.ticks()));
+            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose()), actorX, actorY, delta, flash(1));
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
@@ -782,6 +812,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         }
     }
+
+    private boolean flash(long actor) { return !access.reducedFlashes() && hitFeedback.flashes(actor, play.ticks()); }
 
     private void drawHitFeedback() {
         if (showDamageNumbers) {
@@ -914,6 +946,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         scoutSample = null;
         navPreview = null;
         hitFeedback.clear();
+        shake.clear();
+        captions.clear();
         wasWalking = false;
         audioProbe.clearSpatial();
         rowanPush.clear();

@@ -9,7 +9,7 @@ import java.util.List;
 /** Shared drawing and pointer geometry for the two button menus. */
 public final class TitleMenuView {
     private static final int ROW_HEIGHT = 36;
-    private static final int ROW_STEP = 40;
+    private static final int ROW_STEP = 35;
     private static final int TOP = 136;
 
     private TitleMenuView() {}
@@ -22,7 +22,7 @@ public final class TitleMenuView {
         int dy = mouseY - TOP;
         int row = dy / step;
         return mouseX >= left && mouseX < width - left && dy >= 0
-            && row < count && dy % step < ROW_HEIGHT ? row : -1;
+            && row < count && dy % step < (count == 5 ? ROW_HEIGHT : 31) ? row : -1;
     }
 
     public static void draw(SpriteBatch batch, Skin skin, int width, int height, TitleMenu menu,
@@ -47,7 +47,7 @@ public final class TitleMenuView {
 
         String[] labels = main ? new String[]{"New Game", "Continue", "Load Game", "Options", "Quit"}
             : new String[]{"Damage numbers: " + (damage ? "On" : "Off"),
-                "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Controls", "Back"};
+                "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Controls", "Accessibility", "Back"};
         int step = main ? 46 : ROW_STEP;
         for (int i = 0; i < labels.length; i++) {
             boolean enabled = !main || switch (TitleMenu.Command.values()[i]) {
@@ -55,8 +55,9 @@ public final class TitleMenuView {
                 case NEW_GAME -> true;
                 default -> true;
             };
-            float y = height - TOP - ROW_HEIGHT - i * step;
-            skin.getDrawable(i == menu.selected() ? "hover" : "panel").draw(batch, left, y, panelWidth, ROW_HEIGHT);
+            int rowHeight = main ? ROW_HEIGHT : 31;
+            float y = height - TOP - rowHeight - i * step;
+            skin.getDrawable(i == menu.selected() ? "hover" : "panel").draw(batch, left, y, panelWidth, rowHeight);
             if (enabled) font.setColor(skin.getColor("ivory"));
             else font.setColor(.58f,.57f,.55f,1f);
             String suffix = enabled ? "" : "  (no usable save)";

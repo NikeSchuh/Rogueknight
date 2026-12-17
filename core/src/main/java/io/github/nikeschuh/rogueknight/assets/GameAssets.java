@@ -48,6 +48,7 @@ public final class GameAssets implements Disposable {
     private Texture placeholder;
     private boolean ready;
     private Skin uiSkin;
+    private float textScale = 1f;
     private ActorSpriteSet rowan;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
@@ -148,6 +149,13 @@ public final class GameAssets implements Disposable {
     public Skin uiSkin() {
         if (uiSkin == null) uiSkin = RogueSkin.create();
         return uiSkin;
+    }
+
+    public void setTextScale(float scale) {
+        if (textScale == scale) return;
+        textScale = scale;
+        uiSkin().getFont("small").getData().setScale(scale);
+        uiSkin().getFont("value").getData().setScale(scale);
     }
 
     public ContentCatalog content() { return content; }

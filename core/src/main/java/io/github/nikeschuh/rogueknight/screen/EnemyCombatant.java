@@ -155,10 +155,10 @@ final class EnemyCombatant {
 
     private boolean warningVisible() { return health.current() > 0 && warning != null && !brain.stunned(); }
 
-    void drawWarning(SpriteBatch batch, Texture pixel) {
+    void drawWarning(SpriteBatch batch, Texture pixel, boolean reduced) {
         if (warningVisible()) {
             warning.drawFill(batch, pixel, decision.ticksUntilContact(), TELEGRAPH_TICKS,
-                decision.state() == State.EXECUTE);
+                decision.state() == State.EXECUTE, reduced);
         }
     }
 

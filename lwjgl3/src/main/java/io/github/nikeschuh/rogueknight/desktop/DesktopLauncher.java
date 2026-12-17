@@ -4,6 +4,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import io.github.nikeschuh.rogueknight.RogueknightGame;
+import io.github.nikeschuh.rogueknight.access.InstallationProfile;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
 
 import java.util.Arrays;
@@ -45,12 +46,21 @@ public final class DesktopLauncher {
             }
         }
         var halfSpeed = Arrays.asList(args).contains("--half-speed");
-        var game = new RogueknightGame(smokeTest, simulateMissing, halfSpeed, seeds, debugFactory, savePath);
+        var game = new RogueknightGame(smokeTest, simulateMissing, halfSpeed, seeds, debugFactory, savePath, accessibilityProfile());
         config.setWindowListener(new Lwjgl3WindowAdapter() {
             @Override public boolean closeRequested() { return game.windowCloseRequested(); }
             @Override public void focusLost() { game.windowFocused(false); }
             @Override public void focusGained() { game.windowFocused(true); }
         });
         new Lwjgl3Application(game, config);
+    }
+
+    private static String accessibilityProfile() {
+        try {
+            var codeSource = DesktopLauncher.class.getProtectionDomain().getCodeSource();
+            return InstallationProfile.preferenceName(Path.of(codeSource.getLocation().toURI()));
+        } catch (Exception unavailable) {
+            return InstallationProfile.preferenceName(Path.of(System.getProperty("user.dir")));
+        }
     }
 }

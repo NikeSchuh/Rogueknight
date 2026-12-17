@@ -161,3 +161,19 @@ it on the next frame. An occupied key is rejected with the name of its current
 action. **Restore Defaults** restores all primary bindings. Arrow keys, Enter,
 Esc (menu back), and Delete remain available for menu navigation. Mouse aiming
 and left-click attack remain available alongside the keyboard shortcuts.
+
+## Accessibility
+
+**Options → Accessibility** applies changes immediately and remembers them
+for this installation. The same settings apply to all its save slots.
+Separate installs use separate preference files, based on the launcher
+location; they do not depend on the save path.
+
+- **Text scale** changes the menu and HUD font size.
+- **Text speed** changes dialogue reveal; **Instant** shows the whole line.
+- **Reduced flashes** removes hit flashes and softens ground impact fills,
+  without removing attack footprints or timing indicators.
+- **Camera shake** changes the strength of the visual camera nudge on damage.
+  Zero disables it without changing movement or collision.
+- **Visual sound cues** show short captions for key combat sounds, including
+  directional boss warnings, even if audio is muted.

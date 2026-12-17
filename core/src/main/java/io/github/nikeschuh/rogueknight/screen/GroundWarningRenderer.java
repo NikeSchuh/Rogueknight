@@ -42,13 +42,18 @@ final class GroundWarningRenderer {
         else { r = 1f; g = .42f; b = .22f; }
     }
 
-    void drawFill(SpriteBatch batch, Texture pixel, int ticksRemaining, int startupTicks, boolean active) {
+    void drawFill(SpriteBatch batch, Texture pixel, int ticksRemaining, int startupTicks, boolean active, boolean reduced) {
         float remaining = remaining(ticksRemaining, startupTicks);
         batch.begin();
-        batch.setColor(r, g, b, active ? .83f : .27f + .30f * (1f - remaining));
+        batch.setColor(r, g, b, warningOpacity(remaining, active, reduced));
         for (var run : fill) batch.draw(pixel, run.x(), run.y(), run.width(), 1);
         batch.setColor(1, 1, 1, 1);
         batch.end();
+    }
+
+    static float warningOpacity(float remaining, boolean active, boolean reduced) {
+        if (reduced) return active ? .43f : .30f + .13f * (1f - remaining);
+        return active ? .83f : .27f + .30f * (1f - remaining);
     }
 
     Bounds cueBounds() {

@@ -1,6 +1,11 @@
 package io.github.nikeschuh.rogueknight.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.utils.Layout;
+import io.github.nikeschuh.rogueknight.access.TextReveal;
 import io.github.nikeschuh.rogueknight.input.KeyBindings;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -29,6 +34,11 @@ public final class CombatHud implements Disposable {
     private final Stage stage;
     private final KeyBindings bindings;
     private final Table choice;
+    private final Table captions;
+    private final Label caption;
+    private final Label choiceQuestion;
+    private double revealTime;
+    private float lastTextScale = -1;
     private final Label tendFlame;
     private final Label bankEmbers;
     private final Table saveToast;
@@ -159,7 +169,10 @@ public final class CombatHud implements Disposable {
         choice.setBackground("tooltip");
         choice.pad(20);
         choice.add(new Label("Ashwick brazier", skin)).colspan(2).padBottom(10).row();
-        choice.add(new Label("Leave a light for others, or bank it until dawn?", skin)).colspan(2).padBottom(14).row();
+        choiceQuestion = new Label("", skin);
+        choiceQuestion.setWrap(true);
+        choiceQuestion.setAlignment(Align.center);
+        choice.add(choiceQuestion).colspan(2).width(390).height(43).padBottom(10).row();
         tendFlame = new Label("", skin);
         bankEmbers = new Label("", skin);
         choice.add(tendFlame).padRight(24);
@@ -168,6 +181,15 @@ public final class CombatHud implements Disposable {
             .colspan(2).padTop(14);
         choice.setVisible(false);
         choiceAnchor.add(choice);
+
+        var captionAnchor = anchor();
+        captionAnchor.bottom().right().pad(18).padBottom(55);
+        captions = new Table(skin);
+        captions.setBackground("tooltip");
+        caption = new Label("", skin);
+        captions.add(caption);
+        captions.setVisible(false);
+        captionAnchor.add(captions);
     }
 
     private Meter meter(Table table, Skin skin, TextureRegion pixel, String name, String tint) {
@@ -220,7 +242,13 @@ public final class CombatHud implements Disposable {
     }
 
     public void draw(float delta, CombatResources resources, RowanAnimator rowan, HealingFlask healingFlask,
-                     String interaction, boolean allowHover, BossHudModel bossModel, int choiceSelection) {
+                     String interaction, boolean allowHover, BossHudModel bossModel, int choiceSelection, float textScale, int charsPerSecond, String cue) {
+        if (textScale != lastTextScale) {
+            lastTextScale = textScale;
+            invalidate(stage.getRoot());
+        }
+        captions.setVisible(cue != null);
+        if (cue != null) caption.setText(cue);
         health.sync(resources.health());
         focus.sync(resources.focus());
         stamina.sync(resources.stamina());
@@ -235,17 +263,24 @@ public final class CombatHud implements Disposable {
         stage.getViewport().apply();
         choice.setVisible(choiceSelection >= 0);
         if (choiceSelection >= 0) {
+            choiceQuestion.setText(TextReveal.at("Leave a light for others, or bank it until dawn?", revealTime, charsPerSecond));
+            revealTime += delta;
             tendFlame.setText(choiceSelection == 0 ? "> Keep the flame lit" : "Keep the flame lit");
             bankEmbers.setText(choiceSelection == 1 ? "> Bank the embers" : "Bank the embers");
             tendFlame.setColor(1f, choiceSelection == 0 ? 0.79f : 1f, choiceSelection == 0 ? 0.46f : 1f, 1f);
             bankEmbers.setColor(1f, choiceSelection == 1 ? 0.79f : 1f, choiceSelection == 1 ? 0.46f : 1f, 1f);
-        }
+        } else revealTime = 0;
         saveToast.setVisible(saveSeconds > 0);
         saveSeconds = Math.max(0, saveSeconds - delta);
         stage.act(delta);
         updateTooltip(allowHover);
         boss.update(bossModel);
         stage.draw();
+    }
+
+    private static void invalidate(Actor actor) {
+        if (actor instanceof Group group) for (Actor child : group.getChildren()) invalidate(child);
+        if (actor instanceof Layout layout) layout.invalidateHierarchy();
     }
 
     private void updateTooltip(boolean allowHover) {
