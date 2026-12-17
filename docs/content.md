@@ -6,3 +6,7 @@ The desktop game loads `core/src/main/resources/content/catalog.json` on startup
 - `encounter`: requires a non-empty array of enemy IDs in `enemies`. Repeated IDs here represent multiple enemies, not duplicate definitions.
 
 Use `ContentCatalog.enemy(ContentId)` and `ContentCatalog.encounter(ContentId)` for typed lookups. The loader reads all definitions before resolving references, so file order does not affect valid references. Missing or wrong-type references identify the referring file, record name, field, and target ID. Duplicate errors also name the first definition. Invalid bundles fail as a whole; no partial catalog is published. Add any new data file to the manifest and run `:core:test`.
+
+## Seeded simulation streams (T016)
+
+Construct one `RunRandom` per run from its seed. Encounter generation uses `nextEncounterIndex`; weighted rewards use `LootTable.roll`, which consumes only the loot stream. Presentation code may use `nextCosmeticFloat` and can freely add or remove effects without changing encounter or loot draws. Stable domain salts and a fixed ordering for each weighted table are part of reproducible behavior. The same seed and gameplay draws reproduce a run from its start; restoring the middle of a run will also require preserving stream state or replaying those draws. No save serialization or live loot tables are added by this step.
