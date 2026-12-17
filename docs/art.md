@@ -13,8 +13,50 @@ The world should feel damp, old, and mostly unlit. Combat should still read at a
 ## Camera and pixel work
 
 - **High three-quarter view.** Show mostly ground, with visible front faces on walls, steps, and props. Keep verticals upright and use the same angle for actors and scenery. Ground shadows and hit effects follow the feet, not the sprite center. Fade foreground pillars or walls when they obscure Rowan or a tell.
-- **Clustered pixels.** Start with 32 px tiles and roughly 32–40 px standing characters at native resolution. Build forms from patches of connected pixels, with a few deliberate chips or highlights. Avoid random single-pixel texture, soft brush shading, and filtered sprites. Use nearest-neighbor sampling and integer scaling where the viewport allows it.
+- **Clustered pixels.** Build forms from patches of connected pixels, with a few deliberate chips or highlights. Avoid random single-pixel texture, soft brush shading, and filtered sprites. Use nearest-neighbor sampling and integer scaling where the viewport allows it.
 - **Worn stone and moss.** Give the masonry broad flat faces, rounded breaks, chipped edges, and dark recesses. Grow moss in connected patches along damp seams and shaded wall feet, rather than sprinkling green across every tile. Reserve the darkest values for wall bases, voids, and room edges. Doorways and walkable paths must stay readable there.
+
+## Art asset contract (T004)
+
+| Asset | Native size |
+| --- | --- |
+| Terrain tile | 16 × 16 px |
+| Standard actor frame | 32 × 32 px |
+| Boss frame | 64 × 64 px |
+
+- **Export:** Use transparent RGBA PNGs with alpha 0 outside the sprite. Export at native size, with a top-left grid origin, no gutters, and no trimming, scaling, or packing rotation. Animation sheets use one action per PNG. Columns are frames, played left to right.
+- **Facing:** Each animation PNG has exactly three rows in top-to-bottom order: **south** (row 0), **west** (row 1), **north** (row 2). East uses the west row flipped horizontally at runtime. There is no east row. Frames not referenced by the JSON can stay blank.
+- **Foot pivot:** Register all frames and actions for an actor on the same ground-contact point, centered between the feet for a neutral stance (or the base of the body for a floating creature). Use that pivot for placement and depth sorting. Do not recenter on the visible sprite bounds mid-animation. Typical pivots are `[16, 28]` for standard actors and `[32, 58]` for bosses.
+- **Coordinates:** Pivots and anchors use integer cell-local pixel-boundary coordinates, measured from the top-left (x right, y down, range 0 to cell size inclusive). For an east frame, mirror both pivot and anchor with `xEast = cellSize - xWest`; y is unchanged. For libGDX's y-up drawing, convert with `yUp = cellSize - y` at load time.
+
+### Animation JSON
+
+Put a same-basename UTF-8 JSON file beside each animation PNG (e.g. `rowan-slash.png` and `rowan-slash.json`). Use version 1. `pivot` is shared by the entire sheet. `rows` contains the three facing arrays; each frame specifies a zero-based `column`, a positive integer `durationMs`, and an `anchors` object (empty when none are needed). Anchors are named attachment points, such as `weapon` or `cast`, not collision boxes. `loop` is true for cyclic actions and false for one-shots.
+
+```json
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [16, 28],
+  "loop": false,
+  "rows": {
+    "south": [
+      { "column": 0, "durationMs": 110, "anchors": { "weapon": [22, 21] } },
+      { "column": 1, "durationMs": 85, "anchors": { "weapon": [25, 24] } }
+    ],
+    "west": [
+      { "column": 0, "durationMs": 110, "anchors": { "weapon": [12, 20] } },
+      { "column": 1, "durationMs": 85, "anchors": { "weapon": [6, 21] } }
+    ],
+    "north": [
+      { "column": 0, "durationMs": 110, "anchors": { "weapon": [12, 17] } },
+      { "column": 1, "durationMs": 85, "anchors": { "weapon": [8, 12] } }
+    ]
+  }
+}
+```
+
+**Review an export:** Check that the PNG dimensions fit three whole rows and that every JSON column is in range. Preview all four facings at native scale. Feet should stay registered across frames, and the second west weapon anchor at `[6, 21]` should land at `[26, 21]` when viewed facing east.
 
 ## Light, color, and combat readability
 
