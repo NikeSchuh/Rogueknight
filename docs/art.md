@@ -84,6 +84,16 @@ An attack event fires **once, on entry to frame index 1** (the second frame, str
 
 For the existing `rowan-slash` JSON example above, the two poses shown per facing are an abbreviated metadata example, not an ordinary-foe attack template. If that clip is used in game, the slash event goes on its second frame in each facing. Bosses may use longer clips; each boss attack must document its own event frame(s) separately.
 
+## Metadata validator (T012)
+
+Validate a packed clip without opening a game window:
+
+```text
+gradlew.bat :lwjgl3:validateSpriteMetadata -PspriteAtlas=path/to/actors.atlas -PspriteRegion=bellguard-attack-clapper-sweep -PspriteMetadata=path/to/bellguard-attack-clapper-sweep.json
+```
+
+On macOS/Linux use `./gradlew`. Use a unique region name with the `-attack-` naming convention for attack clips. The command checks actual page dimensions, whole-frame bounds, pivots, anchors, the three authored facings, timing, and event indices. For ordinary attacks it requires one strike event on the second logical frame in each facing. Boss attacks may use different timings and event indices, but event names and logical indices must agree across facings. Validation reports the offending fields and exits nonzero on rejection.
+
 ## Light, color, and combat readability
 
 - **Bright silhouettes.** Give Rowan a pale shoulder and enemies a clear head or weapon edge. A thin selective rim is enough; don't outline every prop. Avoid equally bright flooring beneath a fight.

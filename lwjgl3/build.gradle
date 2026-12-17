@@ -52,3 +52,19 @@ tasks.register('verifyAtlas', JavaExec) {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+tasks.register('validateSpriteMetadata', JavaExec) {
+    group = 'verification'
+    description = 'Validate one sprite JSON against its packed atlas region without OpenGL.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.tools.SpriteMetadataCheck'
+    doFirst {
+        def required = ['spriteAtlas', 'spriteRegion', 'spriteMetadata']
+        def values = required.collect { key ->
+            def value = providers.gradleProperty(key).orNull
+            if (!value) throw new GradleException("Missing -P${key}")
+            value
+        }
+        args rootProject.file(values[0]).absolutePath, values[1], rootProject.file(values[2]).absolutePath
+    }
+}
