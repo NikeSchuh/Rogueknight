@@ -17,7 +17,6 @@ import io.github.nikeschuh.rogueknight.combat.SolidOcclusion;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import io.github.nikeschuh.rogueknight.ui.CombatHud;
@@ -128,6 +127,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RoomTravel travel;
     private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
+    private WorldFramebuffer worldFramebuffer;
     private final ActionInput input;
     private final PauseMenu pauseMenu;
     private final VolumeOptions volumeOptions;
@@ -229,6 +229,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         batch = new SpriteBatch();
         font = new BitmapFont();
         if (route == Route.PLAY) {
+            worldFramebuffer = new WorldFramebuffer();
             var initial = startingSave == null
                 ? SaveSlots.newRun(runSeed, RoomTravel.ENTRY, assets.room().player().x(), assets.room().player().y())
                 : startingSave;
@@ -268,8 +269,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
-        worldView.resize(width, height);
+        resizeWorld(width, height);
         if (hud != null) hud.resize(width, height);
+    }
+
+    private void resizeWorld(int width, int height) {
+        worldView.resize(width, height, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
     }
 
     @Override
@@ -285,6 +290,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (route != Route.BOOT) assets.setTextScale(access.textScale());
         HdpiUtils.glViewport(0, 0, width, height);
         if (play != null) {
+            resizeWorld(width, height);
             debugVisible = debug != null && debug.frame(input.active() && input.focus() == Focus.GAMEPLAY);
             advancePlay();
             ScreenUtils.clear(0, 0, 0, 1);
@@ -843,9 +849,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (input.active() && input.focus() == Focus.GAMEPLAY && !rowan.fallenOrFalling()) {
             observeVisibleEnemies();
         }
-        HdpiUtils.glViewport(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-        Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
-        HdpiUtils.glScissor(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        worldFramebuffer.begin();
         try {
             ScreenUtils.clear(0.12f, 0.105f, 0.085f, 1f);
             batch.getProjectionMatrix().setToOrtho2D((float) worldView.left(), (float) worldView.bottom(),
@@ -881,9 +885,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
             drawHitFeedback();
         } finally {
-            Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
-            HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+            worldFramebuffer.end();
         }
+        worldFramebuffer.present(batch, bounds);
     }
 
     private boolean flash(long actor) { return !access.reducedFlashes() && hitFeedback.flashes(actor, play.ticks()); }
@@ -1312,8 +1316,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (font != null) font.dispose();
         } finally {
             font = null;
-            if (batch != null) batch.dispose();
-            batch = null;
+            try {
+                if (worldFramebuffer != null) worldFramebuffer.dispose();
+            } finally {
+                worldFramebuffer = null;
+                if (batch != null) batch.dispose();
+                batch = null;
+            }
         }
         if (logLifecycle) Gdx.app.log("Rogueknight", "Disposed " + route + " screen resources.");
     }

@@ -100,3 +100,13 @@ tasks.register('runDevelopment', JavaExec) {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+tasks.register('verifyWorldFramebuffer', JavaExec) {
+    group = 'verification'
+    description = 'Verify exact world pixels, resize, and resource disposal on a real OpenGL window.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.screen.WorldFramebufferCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

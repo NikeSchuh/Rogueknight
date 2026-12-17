@@ -7,18 +7,29 @@ public final class WorldViewport {
     public static final int WIDTH = 640;
     public static final int HEIGHT = 360;
 
-    /** Screen bounds use a bottom-left origin, like OpenGL. */
+    /** Physical backbuffer bounds use a bottom-left origin, like OpenGL. */
     public record Bounds(int x, int y, int width, int height) {}
     public record Point(double x, double y) {}
 
     private Bounds bounds = new Bounds(0, 0, 0, 0);
-    private int screenHeight;
+    private int screenWidth, screenHeight;
+    private int backWidth, backHeight;
     private double cameraX;
     private double cameraY;
 
     public void resize(int width, int height) {
-        screenHeight = Math.max(0, height);
-        if (width <= 0 || height <= 0) {
+        resize(width, height, width, height);
+    }
+
+    /** Choose integer scaling in device pixels, but keep input and UI in logical coordinates. */
+    public void resize(int logicalWidth, int logicalHeight, int width, int height) {
+        if (screenWidth == logicalWidth && screenHeight == logicalHeight
+            && backWidth == width && backHeight == height) return;
+        screenWidth = logicalWidth;
+        screenHeight = logicalHeight;
+        backWidth = width;
+        backHeight = height;
+        if (width <= 0 || height <= 0 || logicalWidth <= 0 || logicalHeight <= 0) {
             bounds = new Bounds(0, 0, 0, 0);
             return;
         }
@@ -46,20 +57,22 @@ public final class WorldViewport {
         double localX = x - left(), localY = y - bottom();
         if (bounds.width() == 0 || bounds.height() == 0
             || !(localX >= 0 && localX <= WIDTH && localY >= 0 && localY <= HEIGHT)) return Optional.empty();
-        return Optional.of(new Point(bounds.x() + localX * bounds.width() / WIDTH,
-            bounds.y() + localY * bounds.height() / HEIGHT));
+        return Optional.of(new Point((bounds.x() + localX * bounds.width() / WIDTH) * screenWidth / backWidth,
+            (bounds.y() + localY * bounds.height() / HEIGHT) * screenHeight / backHeight));
     }
 
     /** Converts a logical window coordinate (mouse origin top left); ignores the black bars. */
     public Optional<Point> unproject(double mouseX, double mouseY) {
-        int top = screenHeight - bounds.y() - bounds.height();
-        if (bounds.width() == 0 || bounds.height() == 0
-            || !(mouseX >= bounds.x() && mouseX < bounds.x() + bounds.width())
-            || !(mouseY >= top && mouseY < top + bounds.height())) {
+        if (bounds.width() == 0 || bounds.height() == 0) return Optional.empty();
+        int top = backHeight - bounds.y() - bounds.height();
+        double pixelX = mouseX * backWidth / screenWidth;
+        double pixelY = mouseY * backHeight / screenHeight;
+        if (!(pixelX >= bounds.x() && pixelX < bounds.x() + bounds.width())
+            || !(pixelY >= top && pixelY < top + bounds.height())) {
             return Optional.empty();
         }
-        double x = left() + (mouseX - bounds.x()) * WIDTH / bounds.width();
-        double y = bottom() + HEIGHT - (mouseY - top) * HEIGHT / bounds.height();
+        double x = left() + (pixelX - bounds.x()) * WIDTH / bounds.width();
+        double y = bottom() + HEIGHT - (pixelY - top) * HEIGHT / bounds.height();
         return Optional.of(new Point(x, y));
     }
 }

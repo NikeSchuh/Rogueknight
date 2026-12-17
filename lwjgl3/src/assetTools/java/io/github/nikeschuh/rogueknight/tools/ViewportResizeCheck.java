@@ -2,6 +2,7 @@ package io.github.nikeschuh.rogueknight.tools;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import io.github.nikeschuh.rogueknight.screen.WorldViewport;
@@ -16,12 +17,13 @@ public final class ViewportResizeCheck extends ApplicationAdapter {
         config.setTitle("Rogueknight Viewport Verification");
         config.setWindowedMode(1280, 720);
         config.disableAudio(true);
+        config.setHdpiMode(HdpiMode.Pixels);
         new Lwjgl3Application(new ViewportResizeCheck(), config);
     }
 
     @Override
     public void resize(int width, int height) {
-        view.resize(width, height);
+        view.resize(width, height, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
     }
 
     @Override
