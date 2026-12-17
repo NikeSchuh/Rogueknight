@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            6,
+            10
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 100,
+        "anchors": {
+          "weapon": [
+            8,
+            22
+          ],
+          "bladeContact": [
+            3,
+            29
+          ]
+        },
+        "event": "blade-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            10,
+            21
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            15,
+            9
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 100,
+        "anchors": {
+          "weapon": [
+            8,
+            18
+          ],
+          "bladeContact": [
+            1,
+            17
+          ]
+        },
+        "event": "blade-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            10,
+            21
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            24,
+            17
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 100,
+        "anchors": {
+          "weapon": [
+            24,
+            8
+          ],
+          "bladeContact": [
+            29,
+            1
+          ]
+        },
+        "event": "blade-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "weapon": [
+            24,
+            12
+          ]
+        }
+      }
+    ]
+  }
+}

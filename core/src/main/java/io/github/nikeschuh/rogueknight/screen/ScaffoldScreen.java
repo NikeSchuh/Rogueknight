@@ -15,6 +15,8 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import io.github.nikeschuh.rogueknight.animation.ActorLocomotion;
+import io.github.nikeschuh.rogueknight.animation.SwordSwing;
+import io.github.nikeschuh.rogueknight.simulation.WalkDirection;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
@@ -45,6 +47,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private OrthogonalTiledMapRenderer mapRenderer;
     private RoomDepthRenderer depthRenderer;
     private ActorLocomotion rowan;
+    private SwordSwing swordSwing;
     private Texture highlightPixel;
     private InteractionTargeting.Target selectedTarget;
     private ActionInput.Aim lastAim;
@@ -73,6 +76,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (route == Route.PLAY) {
             travel = new RoomTravel(assets.rooms(), RoomTravel.ENTRY);
             rowan = assets.rowan().newLocomotion();
+            swordSwing = assets.rowan().newSwing();
             loadRoom(travel.room().player());
             highlightPixel = makeHighlightPixel();
             if (logLifecycle) {
@@ -158,12 +162,21 @@ public final class ScaffoldScreen extends ScreenAdapter {
         long now = System.nanoTime();
         long elapsed = now - lastFrameNanos;
         lastFrameNanos = now;
-        if (paused.getAsBoolean() || !input.active()) return;
+        if (paused.getAsBoolean() || !input.active()) {
+            swordSwing.clearQueued();
+            return;
+        }
+        // The app clears input edges after each draw; hold the request until the next fixed tick.
+        if (input.takePress(Action.ATTACK) && swordSwing.queue()) lastAction = "Sword wind-up";
         if (debugVisible) play.advanceMeasured(elapsed, input.walkX(), input.walkY(), nanos -> lastTickNanos = nanos);
         else play.advance(elapsed, input.walkX(), input.walkY());
 
-        if (input.takePress(Action.ATTACK)) lastAction = "Attack";
         if (input.takePress(Action.DODGE)) lastAction = "Dodge";
+    }
+
+    private void stepRowan(WalkDirection direction, boolean moved) {
+        rowan.step(direction, moved);
+        swordSwing.step(rowan.pose().facing()).ifPresent(contact -> lastAction = "Blade contact");
     }
 
     private void drawWorld(float delta) {
@@ -184,7 +197,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.setView(batch.getProjectionMatrix(), (float) worldView.left(), (float) worldView.bottom(),
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
-            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose()), actorX, actorY, delta);
+            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose(), swordSwing), actorX, actorY, delta);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
@@ -261,7 +274,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);
         depthRenderer = new RoomDepthRenderer(room.map());
         if (play != null) completedRoomTicks += play.ticks();
-        play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y(), rowan::step);
+        swordSwing.cancel();
+        play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y(), this::stepRowan);
         selectedTarget = null;
         lastAction = "";
         lastFrameNanos = System.nanoTime();

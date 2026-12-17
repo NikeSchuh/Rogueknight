@@ -22,6 +22,7 @@ public final class GameAssets implements Disposable {
 
     private static final String ROWAN_IDLE = "sprites/actors/rowan-idle";
     private static final String ROWAN_TRAVEL = "sprites/actors/rowan-travel";
+    private static final String ROWAN_SLASH = "sprites/actors/rowan-attack-slash";
 
     private static final String ROOM = "maps/ashwick-entry.tmx";
     private static final String COURTYARD = "maps/ashwick-courtyard.tmx";
@@ -59,6 +60,7 @@ public final class GameAssets implements Disposable {
         manager.load(previewPath, Texture.class, options);
         manager.load(ROWAN_IDLE + ".png", Texture.class, options);
         manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
+        manager.load(ROWAN_SLASH + ".png", Texture.class, options);
     }
 
     /** Pumps asynchronous loading and creates the fallback only once, on the render thread. */
@@ -68,7 +70,11 @@ public final class GameAssets implements Disposable {
         if (failureReport != null) placeholder = createPlaceholder();
         var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
         var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
-        rowan = new ActorSpriteSet(clip(ROWAN_IDLE, idle, 2), idle, clip(ROWAN_TRAVEL, travel, 4), travel);
+        var slash = manager.get(ROWAN_SLASH + ".png", Texture.class);
+        String slashMeta = ROWAN_SLASH + ".json";
+        var slashData = ActorClipData.parseSlash(slashMeta, Gdx.files.classpath(slashMeta).readString("UTF-8"),
+            slash.getWidth(), slash.getHeight());
+        rowan = new ActorSpriteSet(clip(ROWAN_IDLE, idle, 2), idle, clip(ROWAN_TRAVEL, travel, 4), travel, slashData, slash);
         try {
             var entry = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
             var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));

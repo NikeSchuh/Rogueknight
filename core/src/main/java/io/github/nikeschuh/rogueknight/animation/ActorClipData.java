@@ -33,12 +33,22 @@ public final class ActorClipData {
     }
 
     public static ActorClipData parseLoop(String source, String json, int width, int height, int frameCount) {
-        var errors = SpriteMetadataValidator.validate(json, new AtlasBounds(0, 0, width, height, width, height, false), false);
+        return parse(source, json, width, height, frameCount, false);
+    }
+
+    public static ActorClipData parseSlash(String source, String json, int width, int height) {
+        return parse(source, json, width, height, 3, true);
+    }
+
+    private static ActorClipData parse(String source, String json, int width, int height, int frameCount, boolean slash) {
+        var errors = SpriteMetadataValidator.validate(json, new AtlasBounds(0, 0, width, height, width, height, false), slash);
         if (!errors.isEmpty()) throw new IllegalArgumentException(source + ": " + String.join("; ", errors));
         var parsed = new JsonReader().parse(json);
         int size = parsed.getInt("cellSize");
-        if (size != 32 || !parsed.getBoolean("loop") || width != Math.multiplyExact(size, frameCount)) {
-            throw new IllegalArgumentException(source + ": expected a 32 px loop sheet with " + frameCount + " columns");
+        boolean looping = parsed.getBoolean("loop");
+        if (size != 32 || looping == slash || width != Math.multiplyExact(size, frameCount)) {
+            throw new IllegalArgumentException(source + ": expected a " + (slash ? "one-shot" : "looping")
+                + " 32 px sheet with " + frameCount + " columns");
         }
 
         var rows = new EnumMap<ActorFacing, Row>(ActorFacing.class);
@@ -59,10 +69,17 @@ public final class ActorClipData {
             for (var entry : authored) {
                 var anchors = new HashMap<String, Point>();
                 for (var anchor : entry.get("anchors")) anchors.put(anchor.name(), point(anchor));
+                String event = entry.getString("event", null);
+                if (slash && !anchors.containsKey("weapon")) {
+                    throw new IllegalArgumentException(source + ": missing weapon anchor in " + name + " frame " + frames.size());
+                }
+                if (event != null && (!SwordSwing.CONTACT_EVENT.equals(event) || !anchors.containsKey("bladeContact"))) {
+                    throw new IllegalArgumentException(source + ": " + name + " cut requires blade-contact and a bladeContact anchor");
+                }
                 frames.add(new Frame(entry.getInt("column"), anchors));
-                timings.add(new AnimationClip.Frame(entry.getInt("durationMs")));
+                timings.add(new AnimationClip.Frame(entry.getInt("durationMs"), event));
             }
-            rows.put(facing, new Row(new AnimationClip(timings, true), List.copyOf(frames)));
+            rows.put(facing, new Row(new AnimationClip(timings, looping), List.copyOf(frames)));
         }
         return new ActorClipData(size, point(parsed.get("pivot")), rows);
     }

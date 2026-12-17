@@ -84,7 +84,10 @@ An attack event fires **once, on entry to frame index 1** (the second frame, str
 | Bellguard: clapper sweep | `attack-clapper-sweep` | Index 1: `clapper-sweep` activates the melee sweep once in the direction of the tell. |
 | Fen Scribe: frost line | `attack-frost-line` | Index 1: `frost-line` releases the frost along the lane traced in the tell. |
 
-For the existing `rowan-slash` JSON example above, the two poses shown per facing are an abbreviated metadata example, not an ordinary-foe attack template. If that clip is used in game, the slash event goes on its second frame in each facing. Bosses may use longer clips; each boss attack must document its own event frame(s) separately.
+Rowan's `rowan-attack-slash` has wind-up, cut and recovery, each with a `weapon` hand anchor.
+The cut alone has a `bladeContact` tip anchor and a `blade-contact` entry event.
+The hand and blade-tip anchors orient with the facing; neither is a damage box.
+Bosses that use longer clips must document their event frames separately.
 
 ## Metadata validator (T012)
 

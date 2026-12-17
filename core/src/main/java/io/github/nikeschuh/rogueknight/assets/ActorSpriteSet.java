@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import io.github.nikeschuh.rogueknight.animation.ActorClipData;
 import io.github.nikeschuh.rogueknight.animation.ActorFacing;
 import io.github.nikeschuh.rogueknight.animation.ActorLocomotion;
+import io.github.nikeschuh.rogueknight.animation.SwordSwing;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -17,15 +18,18 @@ public final class ActorSpriteSet {
 
     private final Sheet idle;
     private final Sheet travel;
+    private final Sheet slash;
 
-    public ActorSpriteSet(ActorClipData idle, Texture idleTexture, ActorClipData travel, Texture travelTexture) {
+    public ActorSpriteSet(ActorClipData idle, Texture idleTexture, ActorClipData travel, Texture travelTexture,
+                          ActorClipData slash, Texture slashTexture) {
         for (var facing : ActorFacing.values()) {
-            if (!idle.pivot(facing).equals(travel.pivot(facing))) {
-                throw new IllegalArgumentException("Idle and travel must use the same foot pivot");
+            if (!idle.pivot(facing).equals(travel.pivot(facing)) || !idle.pivot(facing).equals(slash.pivot(facing))) {
+                throw new IllegalArgumentException("Idle, travel and slash must use the same foot pivot");
             }
         }
         this.idle = build(idle, idleTexture);
         this.travel = build(travel, travelTexture);
+        this.slash = build(slash, slashTexture);
     }
 
     private static Sheet build(ActorClipData data, Texture texture) {
@@ -45,6 +49,13 @@ public final class ActorSpriteSet {
     }
 
     public ActorLocomotion newLocomotion() { return new ActorLocomotion(idle.data(), travel.data()); }
+
+    public SwordSwing newSwing() { return new SwordSwing(slash.data()); }
+
+    public Sprite sprite(ActorLocomotion.Pose pose, SwordSwing swing) {
+        if (swing.active()) return slash.sprites().get(swing.facing())[swing.frameIndex()];
+        return sprite(pose);
+    }
 
     public Sprite sprite(ActorLocomotion.Pose pose) {
         return (pose.moving() ? travel : idle).sprites().get(pose.facing())[pose.index()];

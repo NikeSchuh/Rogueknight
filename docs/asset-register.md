@@ -20,6 +20,8 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.actor.rowan.idle` | [Idle sheet](../core/src/main/resources/sprites/actors/rowan-idle.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-idle.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 64 × 96 RGBA PNG; 2 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
 | `art.actor.rowan.travel` | [Travel sheet](../core/src/main/resources/sprites/actors/rowan-travel.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-travel.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 128 × 96 RGBA PNG; 4 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
 
+| `art.actor.rowan.attack.slash` | [Slash sheet](../core/src/main/resources/sprites/actors/rowan-attack-slash.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-attack-slash.json) | Original T031 pixel art by Cortex for Rogueknight; extends T030 Rowan; no external source material | In-repo art. No separate public reuse license declared. | 96 × 96 RGBA PNG; 3 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+
 **Audio inventory:** No sound files, music, or ambience have been received or imported as of T013. Add one row per sound or separately selectable variant on arrival. Use IDs such as `audio.sfx.<name>`, `audio.music.<name>`, and `audio.ambience.<name>`. These are naming examples, not reservations or assets.
 
 ## Intake checklist
