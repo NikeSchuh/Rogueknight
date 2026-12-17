@@ -20,3 +20,5 @@ The hearth pact answers only when **Elin understands the terms, can walk away un
 4. **The last hearing.** In the oath chamber, Veyr asks Elin to grant him the whole network. The dungeon boss tests counters taught on the road; winning opens the passage for the keepers, not a way to force an answer. Elin refuses the permanent vow herself. If Rowan secured enough local help, the keepers make separate promises to share fuel for one winter, with no central ruler. Otherwise, Elin and Rowan still leave free, but some outlying roads stay dark until help reaches them. The ending shows who keeps the hearths lit, not how much damage Rowan dealt.
 
 **Writing guardrail.** Let players discover the vow's limits through evidence and choices before Veyr makes his offer. Never reveal that Elin secretly agreed offscreen or turn her refusal into a reward Rowan earns for her.
+
+See the [dialogue style guide](dialogue-style.md) for forms of address, character voices, and modern control text.
