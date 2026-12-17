@@ -26,13 +26,18 @@ public final class PauseMenuView {
     }
 
     public static void draw(SpriteBatch batch, Skin skin, Texture pixel, int width, int height, PauseMenu menu,
-                            String shrine, boolean damage, boolean interfaceSound, String error, io.github.nikeschuh.rogueknight.audio.VolumeOptions audio) {
+                            String shrine, boolean damage, boolean interfaceSound, String error, io.github.nikeschuh.rogueknight.audio.VolumeOptions audio,
+                            io.github.nikeschuh.rogueknight.display.DisplayOptions display, int displaySelection) {
         batch.setColor(0, 0, 0, .54f);
         batch.draw(pixel, 0, 0, width, height);
         batch.setColor(1,1,1,1);
 
         if (menu.page() == PauseMenu.Page.AUDIO) {
             VolumeOptionsView.draw(batch, skin, width, height, audio);
+            return;
+        }
+        if (menu.page() == PauseMenu.Page.DISPLAY) {
+            DisplayOptionsView.draw(batch, skin, width, height, display, displaySelection);
             return;
         }
         int left = x(width), top = y(height) + HEIGHT, textX = left + 22;
@@ -53,7 +58,7 @@ public final class PauseMenuView {
                 title.draw(batch, "Options", textX, top - 26);
                 font.draw(batch, "Changes are saved automatically", textX, top - 58);
                 labels = new String[]{"Damage numbers: " + (damage ? "On" : "Off"),
-                    "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Back"};
+                    "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Back"};
             }
             case RETURN_TO_SHRINE -> {
                 title.draw(batch, "Return to Shrine?", textX, top - 26);

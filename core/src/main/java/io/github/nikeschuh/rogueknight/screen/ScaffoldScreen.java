@@ -22,6 +22,9 @@ import io.github.nikeschuh.rogueknight.ui.SlotConfirmationView;
 import io.github.nikeschuh.rogueknight.ui.PauseMenu;
 import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
+import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
+import io.github.nikeschuh.rogueknight.display.DisplayOptions;
+import java.util.function.IntSupplier;
 import io.github.nikeschuh.rogueknight.audio.VolumeOptions;
 import java.util.function.Supplier;
 import java.util.HashMap;
@@ -106,6 +109,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final ActionInput input;
     private final PauseMenu pauseMenu;
     private final VolumeOptions volumeOptions;
+    private final DisplayOptions displayOptions;
+    private final IntSupplier displaySelection;
     private final Supplier<String> pauseError;
     private long lastFrameNanos;
     private String lastAction = "";
@@ -158,7 +163,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private boolean showDamageNumbers;
     private CombatHud hud;
 
-    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, PauseMenu pauseMenu, VolumeOptions volumeOptions, Supplier<String> pauseError, long runSeed, PlayDebugView debug, AudioProbe audioProbe, boolean halfSpeed,
+    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, PauseMenu pauseMenu, VolumeOptions volumeOptions, DisplayOptions displayOptions, IntSupplier displaySelection, Supplier<String> pauseError, long runSeed, PlayDebugView debug, AudioProbe audioProbe, boolean halfSpeed,
                           Supplier<List<SaveSlots.Summary>> slotRows, TitleMenu titleMenu, BooleanSupplier interfaceSound,
                           Supplier<SaveNotice> saveNotice, SaveSnapshot startingSave) {
         this.route = route;
@@ -167,6 +172,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         this.input = input;
         this.pauseMenu = pauseMenu;
         this.volumeOptions = volumeOptions;
+        this.displayOptions = displayOptions;
+        this.displaySelection = displaySelection;
         this.pauseError = pauseError;
         this.runSeed = runSeed;
         this.debug = debug;
@@ -268,6 +275,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     interfaceSound.getAsBoolean());
             } else if (titleMenu.page() == TitleMenu.Page.AUDIO) {
                 VolumeOptionsView.draw(batch, assets.uiSkin(), width, height, volumeOptions);
+            } else if (titleMenu.page() == TitleMenu.Page.DISPLAY) {
+                DisplayOptionsView.draw(batch, assets.uiSkin(), width, height, displayOptions, displaySelection.getAsInt());
             } else {
                 SaveSlotMenu.draw(batch, assets.uiSkin(), assets, width, height, slotRows.get(),
                     titleMenu.selected() + 1, titleMenu.page() == TitleMenu.Page.NEW_GAME, saveNotice.get());
@@ -334,7 +343,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
                 PauseMenuView.draw(batch, assets.uiSkin(), combatPixel, width, height, pauseMenu,
-                    resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions);
+                    resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt());
                 batch.end();
             }
         }

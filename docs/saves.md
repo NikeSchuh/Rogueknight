@@ -141,3 +141,14 @@ its submenus. Both leaving actions name the shrine and default to Cancel.
   with full resources, not at the spot where the game was paused. A failure
   keeps the game open with a retryable confirmation.
 - **K** still saves Rowan's current position without moving the shrine checkpoint.
+
+## Display options
+
+Open **Options → Display** from the title or pause menu. Choose **Windowed**
+or **Fullscreen**, pick a resolution, and apply it. Fullscreen offers modes
+reported by the current monitor; windowed sizes are restricted to ones that
+fit, plus the active window size. A change reverts after ten seconds unless
+you select **Keep Changes**. Escape or **Revert** rolls it back immediately.
+Only kept modes are restored at startup; unsupported saved modes are ignored.
+The 640 × 360 world remains letterboxed and mouse aim uses the resized world
+viewport, rather than the whole window.

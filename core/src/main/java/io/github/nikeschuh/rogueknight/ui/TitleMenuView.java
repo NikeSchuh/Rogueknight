@@ -31,7 +31,7 @@ public final class TitleMenuView {
         var font = skin.getFont("small");
         float left = left(width);
         float panelWidth = width - 2 * left;
-        float bottom = main ? Math.max(4, height - 424) : Math.max(4, height - 375);
+        float bottom = main ? Math.max(4, height - 424) : Math.max(4, height - 423);
         skin.getDrawable("menu-scrim").draw(batch, left - 12, bottom, panelWidth + 24, height - 32 - bottom);
         title.setColor(skin.getColor("ivory"));
         title.draw(batch, main ? "ROGUEKNIGHT" : "OPTIONS", left, height - 56);
@@ -46,7 +46,7 @@ public final class TitleMenuView {
 
         String[] labels = main ? new String[]{"New Game", "Continue", "Load Game", "Options", "Quit"}
             : new String[]{"Damage numbers: " + (damage ? "On" : "Off"),
-                "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Back"};
+                "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Back"};
         for (int i = 0; i < labels.length; i++) {
             boolean enabled = !main || switch (TitleMenu.Command.values()[i]) {
                 case CONTINUE -> TitleMenu.continueSlot(slots).isPresent();
