@@ -7,6 +7,7 @@ import io.github.nikeschuh.rogueknight.content.ContentCatalog.Encounter;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog.Enemy;
 
 import io.github.nikeschuh.rogueknight.knowledge.FactRecord;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
 import io.github.nikeschuh.rogueknight.knowledge.FactSource;
 import java.util.Locale;
 import java.util.Optional;
@@ -22,7 +23,7 @@ public final class ContentLoader {
 
     public record Source(String file, String json) {}
 
-    private record Location(String file, String record, int index) {
+    record Location(String file, String record, int index) {
         IllegalArgumentException error(String detail) {
             return new IllegalArgumentException(this + ": " + detail);
         }
@@ -57,6 +58,8 @@ public final class ContentLoader {
         var enemies = new LinkedHashMap<ContentId, Enemy>();
         var encounters = new LinkedHashMap<ContentId, Encounter>();
         var facts = new LinkedHashMap<ContentId, FactRecord>();
+        var dialogue = new LinkedHashMap<ContentId, DialogueNode>();
+        var speakers = new LinkedHashMap<ContentId, DialogueNode.Speaker>();
         var factSources = new LinkedHashMap<ContentId, FactSource>();
         for (var source : files) {
             var records = parse(source);
@@ -83,6 +86,8 @@ public final class ContentLoader {
                     case "enemy" -> addEnemy(enemies, record, location, id, name);
                     case "encounter" -> encounters.put(id, readEncounter(record, location, id, name));
                     case "fact" -> facts.put(id, readFact(record, location, id, name));
+                    case "dialogue-node" -> dialogue.put(id, DialogueContent.read(record, location, id, name));
+                    case "dialogue-speaker" -> speakers.put(id, new DialogueNode.Speaker(id, name));
                     case "fact-source" -> factSources.put(id, new FactSource(id, name));
                     default -> throw location.error("unsupported type '" + record.get("type").asString() + "'");
                 }
@@ -111,7 +116,8 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ContentCatalog(enemies, encounters, facts, factSources);
+        DialogueContent.validate(dialogue, speakers.keySet(), facts.keySet(), definitions);
+        return new ContentCatalog(enemies, encounters, facts, factSources, speakers, dialogue);
     }
 
     private static FactRecord readFact(JsonValue record, Location location, ContentId id, String name) {
@@ -157,7 +163,7 @@ public final class ContentLoader {
         return new Encounter(id, name, refs);
     }
 
-    private static ContentId id(JsonValue value, Location location, String field) {
+    static ContentId id(JsonValue value, Location location, String field) {
         var text = string(value, location, field);
         try {
             return new ContentId(text);
@@ -166,7 +172,7 @@ public final class ContentLoader {
         }
     }
 
-    private static String string(JsonValue value, Location location, String field) {
+    static String string(JsonValue value, Location location, String field) {
         if (value == null || !value.isString() || value.asString().isBlank()) {
             throw location.error(field + " must be a non-empty string");
         }

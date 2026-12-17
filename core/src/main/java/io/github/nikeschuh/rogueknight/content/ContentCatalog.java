@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.content;
 
 import io.github.nikeschuh.rogueknight.knowledge.FactRecord;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
 import io.github.nikeschuh.rogueknight.knowledge.FactSource;
 
 import java.util.Comparator;
@@ -10,13 +11,19 @@ import java.util.Optional;
 
 
 public record ContentCatalog(Map<ContentId, Enemy> enemies, Map<ContentId, Encounter> encounters,
-                             Map<ContentId, FactRecord> facts, Map<ContentId, FactSource> factSources) {
+                             Map<ContentId, FactRecord> facts, Map<ContentId, FactSource> factSources,
+                             Map<ContentId, DialogueNode.Speaker> speakers, Map<ContentId, DialogueNode> dialogueNodes) {
     public ContentCatalog {
         enemies = Map.copyOf(enemies);
         encounters = Map.copyOf(encounters);
         facts = Map.copyOf(facts);
         factSources = Map.copyOf(factSources);
+        speakers = Map.copyOf(speakers);
+        dialogueNodes = Map.copyOf(dialogueNodes);
     }
+
+    public Optional<DialogueNode.Speaker> speaker(ContentId id) { return Optional.ofNullable(speakers.get(id)); }
+    public Optional<DialogueNode> dialogueNode(ContentId id) { return Optional.ofNullable(dialogueNodes.get(id)); }
 
     public Optional<Enemy> enemy(ContentId id) {
         return Optional.ofNullable(enemies.get(id));

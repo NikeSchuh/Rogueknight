@@ -1,0 +1,50 @@
+[
+  {
+    "type": "dialogue-speaker",
+    "id": "rogueknight:speaker/rowan",
+    "name": "Sir Rowan"
+  },
+  {
+    "type": "dialogue-speaker",
+    "id": "rogueknight:speaker/elin",
+    "name": "Princess Elin"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/ask",
+    "name": "Ask about the red thread",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "Why hast thou left thy thread upon the latch?",
+    "replies": [
+      {
+        "id": "ask-about-ashwick",
+        "text": "Did Ashwick teach thee that?",
+        "conditions": [
+          {"kind": "fact_known", "id": "rogueknight:fact/ashwick-brazier"},
+          {"kind": "flag_set", "id": "rogueknight:flag/asked-about-ashwick", "expected": false}
+        ],
+        "effects": [{"kind": "set_flag", "id": "rogueknight:flag/asked-about-ashwick"}],
+        "target": "rogueknight:dialogue/hearth-thread/ashwick"
+      }
+    ],
+    "fallback": "rogueknight:dialogue/hearth-thread/answer"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/answer",
+    "name": "Elin explains the signal",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "If thou find it there and I am gone, know this: I chose to leave.",
+    "effects": [{"kind": "set_flag", "id": "rogueknight:flag/elin-explained-thread"}],
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/ashwick",
+    "name": "Elin remembers Ashwick",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Aye. At Ashwick they left a coal for whoever came next. I leave thee this.",
+    "effects": [{"kind": "set_flag", "id": "rogueknight:flag/elin-explained-thread"}],
+    "fallback": "end"
+  }
+]

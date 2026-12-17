@@ -1,0 +1,121 @@
+package io.github.nikeschuh.rogueknight.content;
+
+import com.badlogic.gdx.utils.JsonValue;
+import io.github.nikeschuh.rogueknight.content.ContentLoader.Location;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueNode.*;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import static io.github.nikeschuh.rogueknight.content.ContentLoader.id;
+import static io.github.nikeschuh.rogueknight.content.ContentLoader.string;
+
+/** Schema and post-load reference checks for catalog dialogue. */
+final class DialogueContent {
+    private DialogueContent() {}
+
+    static DialogueNode read(JsonValue record, Location location, ContentId id, String name) {
+        fields(record, location, "node", Set.of("type", "id", "name", "speaker", "text", "replies", "effects", "fallback"));
+        var replies = new ArrayList<Reply>();
+        var ids = new HashSet<String>();
+        for (var entry : array(record, "replies", location, "replies")) {
+            String path = "replies[" + replies.size() + "]";
+            fields(entry, location, path, Set.of("id", "text", "conditions", "effects", "target"));
+            String localId = string(entry.get("id"), location, path + ".id");
+            if (!localId.matches("[a-z][a-z0-9_-]*")) throw location.error(path + ".id: invalid local reply ID");
+            if (!ids.add(localId)) throw location.error(path + ".id: duplicate reply '" + localId + "'");
+            replies.add(new Reply(localId, string(entry.get("text"), location, path + ".text"),
+                conditions(entry, location, path + ".conditions"), effects(entry, location, path + ".effects"),
+                target(entry.get("target"), location, path + ".target")));
+        }
+        return new DialogueNode(id, name, id(record.get("speaker"), location, "speaker"),
+            string(record.get("text"), location, "text"), replies, effects(record, location, "effects"),
+            target(record.get("fallback"), location, "fallback"));
+    }
+
+    static void validate(Map<ContentId, DialogueNode> nodes, Set<ContentId> speakers, Set<ContentId> facts,
+                         Map<ContentId, Location> locations) {
+        for (var node : nodes.values()) {
+            var location = locations.get(node.id());
+            reference(speakers, node.speaker(), "speaker", location);
+            node.fallback().next().ifPresent(next -> reference(nodes.keySet(), next, "fallback", location));
+            validateEffects(node.effects(), facts, "effects", location);
+            for (var reply : node.replies()) {
+                String path = "reply '" + reply.id() + "'";
+                reply.target().next().ifPresent(next -> reference(nodes.keySet(), next, path + ".target", location));
+                for (var condition : reply.conditions()) {
+                    if (condition.kind() == ConditionKind.FACT_KNOWN) {
+                        reference(facts, condition.id(), path + ".conditions fact", location);
+                    }
+                }
+                validateEffects(reply.effects(), facts, path + ".effects", location);
+            }
+        }
+    }
+
+    private static void validateEffects(List<Effect> effects, Set<ContentId> facts, String path, Location location) {
+        for (var effect : effects) {
+            if (effect.kind() == EffectKind.REVEAL_FACT) reference(facts, effect.id(), path + " fact", location);
+        }
+    }
+
+    private static void reference(Set<ContentId> known, ContentId target, String path, Location location) {
+        if (!known.contains(target)) throw location.error(path + ": unresolved or wrong-type reference '" + target + "'");
+    }
+
+    private static List<Condition> conditions(JsonValue reply, Location location, String path) {
+        var conditions = new ArrayList<Condition>();
+        for (var entry : array(reply, "conditions", location, path)) {
+            var at = path + "[" + conditions.size() + "]";
+            fields(entry, location, at, Set.of("kind", "id", "expected"));
+            var expected = entry.get("expected");
+            if (expected != null && !expected.isBoolean()) throw location.error(at + ".expected must be boolean");
+            conditions.add(new Condition(kind(ConditionKind.class, entry.get("kind"), location, at),
+                id(entry.get("id"), location, at + ".id"), expected == null || expected.asBoolean()));
+        }
+        return conditions;
+    }
+
+    private static List<Effect> effects(JsonValue owner, Location location, String path) {
+        var effects = new ArrayList<Effect>();
+        for (var entry : array(owner, "effects", location, path)) {
+            var at = path + "[" + effects.size() + "]";
+            fields(entry, location, at, Set.of("kind", "id"));
+            effects.add(new Effect(kind(EffectKind.class, entry.get("kind"), location, at),
+                id(entry.get("id"), location, at + ".id")));
+        }
+        return effects;
+    }
+
+    private static <T extends Enum<T>> T kind(Class<T> type, JsonValue value, Location location, String path) {
+        String kind = string(value, location, path + ".kind");
+        try { return Enum.valueOf(type, kind.toUpperCase(Locale.ROOT)); }
+        catch (IllegalArgumentException error) { throw location.error(path + ": unknown kind '" + kind + "'"); }
+    }
+
+    private static Destination target(JsonValue value, Location location, String path) {
+        return string(value, location, path).equals("end") ? Destination.end() : Destination.to(id(value, location, path));
+    }
+
+    private static Iterable<JsonValue> array(JsonValue owner, String name, Location location, String path) {
+        var value = owner.get(name);
+        if (value == null) return List.of();
+        if (!value.isArray()) throw location.error(path + " must be an array");
+        return value;
+    }
+
+    private static void fields(JsonValue object, Location location, String path, Set<String> allowed) {
+        if (!object.isObject()) throw location.error(path + " must be an object");
+        var seen = new HashSet<String>();
+        for (var field : object) {
+            if (!allowed.contains(field.name()) || !seen.add(field.name())) {
+                throw location.error(path + ": unexpected or repeated field '" + field.name() + "'");
+            }
+        }
+    }
+}

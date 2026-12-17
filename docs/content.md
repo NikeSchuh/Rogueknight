@@ -48,3 +48,20 @@ same source again does not require another write. The matching watch tablet in
 Ashwick Entry and watch plaque in the courtyard both reveal
 `rogueknight:fact/ashwick-defaced-watch-seal`. They work in either order. The
 fact's source list describes authored alternatives, not places already visited.
+
+## Dialogue nodes
+
+Register a dialogue file in the content catalog. Each node has a stable ID, an
+author-facing name, a speaker ID, line text, and a required fallback. A fallback
+is another node ID or the literal "end"; use it when there are no available
+replies. Replies have node-local IDs, display text, a target in the same format,
+and optional conditions and effects. All listed conditions must pass; omit
+"expected" to check for true. Conditions are "fact_known" and "flag_set".
+Supported effect data: "set_flag", "clear_flag", and "reveal_fact".
+Node effects belong to entering the node; reply effects belong to selecting
+that reply, never to rendering or checking eligibility. The loader validates
+speaker, target and fact references and does not apply effects.
+
+The bundled "hearth-thread" exchange shows Rowan and Elin with an ordinary
+fallback and a follow-up unlocked by knowledge of the Ashwick brazier. It is
+currently a content fixture, not a new conversation trigger in the world.

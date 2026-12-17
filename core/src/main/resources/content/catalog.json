@@ -1,5 +1,6 @@
 [
   "content/encounters.json",
   "content/enemies.json",
-  "content/facts.json"
+  "content/facts.json",
+  "content/dialogue/hearth-thread.json"
 ]
