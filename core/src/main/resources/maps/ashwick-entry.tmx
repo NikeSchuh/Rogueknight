@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="39">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="41">
  <properties>
   <property name="title" value="Ashwick Entry"/>
   <property name="lightingPreset" value="rogueknight:lighting/indoor-amber"/>
@@ -167,5 +167,9 @@
   <object id="36" name="sconce-west" x="132" y="36" width="8" height="8"><properties><property name="radius" type="float" value="95"/><property name="tint" value="ffb56b"/><property name="intensity" type="float" value="0.72"/></properties></object>
   <object id="37" name="sconce-east" x="308" y="36" width="8" height="8"><properties><property name="radius" type="float" value="95"/><property name="tint" value="ffb56b"/><property name="intensity" type="float" value="0.72"/></properties></object>
   <object id="38" name="blue-spell" x="266" y="241" width="8" height="8"><properties><property name="radius" type="float" value="100"/><property name="tint" value="2095ff"/><property name="intensity" type="float" value="0.91"/><property name="spellWisp" type="bool" value="true"/></properties></object>
+ </objectgroup>
+ <objectgroup id="10" name="landmarks">
+  <object id="39" name="lantern-shrine" x="266" y="239" width="54" height="38"><properties><property name="label" value="Lantern Shrine"/></properties></object>
+  <object id="40" name="south-arch" x="192" y="272" width="48" height="32"><properties><property name="label" value="South Arch"/></properties></object>
  </objectgroup>
 </map>

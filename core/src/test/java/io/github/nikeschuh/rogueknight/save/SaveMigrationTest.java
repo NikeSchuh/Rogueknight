@@ -27,7 +27,7 @@ final class SaveMigrationTest {
         var loaded = store.load().orElseThrow();
         var result = loaded.snapshot();
         assertEquals(0, loaded.originalVersion());
-        assertEquals(1, result.version());
+        assertEquals(SaveSnapshot.CURRENT_VERSION, result.version());
         assertEquals(9007199254740993L, result.seed());
         assertEquals(id("shrine/lantern-shrine"), result.shrine().shrineId());
         assertEquals(92, result.player().health());
@@ -54,7 +54,7 @@ final class SaveMigrationTest {
         var result = SaveNotice.inspect(store);
         assertTrue(result.blocksPlay());
         assertEquals("Save is from a newer game version", result.title());
-        assertTrue(result.detail().contains("Save v99; this build reads v1"));
+        assertTrue(result.detail().contains("Save v99; this build reads v" + SaveSnapshot.CURRENT_VERSION + ""));
         assertTrue(result.detail().contains("Update the game"));
         assertTrue(result.detail().contains("Your save was not changed"));
         assertArrayEquals(newer, Files.readAllBytes(slot));

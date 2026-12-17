@@ -1,5 +1,7 @@
 package io.github.nikeschuh.rogueknight.content;
 
+import io.github.nikeschuh.rogueknight.equipment.ItemCatalog;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,6 +34,8 @@ public final class CampaignManifestCheck {
                 System.exit(1);
             }
         }
+        var items = ItemCatalog.loadBundled();
+        System.out.println("Validated " + items.size() + " item templates.");
         System.out.println("Validated campaign manifest in " + args[1] + " mode: " + file.getFileName());
     }
 }

@@ -68,14 +68,18 @@ public final class AudioBuses {
     }
 
     public long play(Bus bus, Sound sound, float level) {
-        return play(bus, sound, level, 0f, false);
+        return play(bus, sound, level, 0f, false, false);
     }
 
     long playSpatial(Bus bus, Sound sound, float level, float pan) {
-        return play(bus, sound, level, pan, true);
+        return play(bus, sound, level, pan, true, false);
     }
 
-    private long play(Bus bus, Sound sound, float level, float pan, boolean positioned) {
+    long loop(Bus bus, Sound sound, float level) {
+        return play(bus, sound, level, 0f, false, true);
+    }
+
+    private long play(Bus bus, Sound sound, float level, float pan, boolean positioned, boolean looping) {
         Objects.requireNonNull(sound, "sound");
         level = level(level);
         float volume = volume(bus) * level;
@@ -85,7 +89,8 @@ public final class AudioBuses {
             var oldest = active.removeFirst();
             oldest.sound.stop(oldest.id);
         }
-        long id = positioned ? sound.play(volume, 1f, pan) : sound.play(volume);
+        long id = looping ? sound.loop(volume)
+            : positioned ? sound.play(volume, 1f, pan) : sound.play(volume);
         if (id >= 0) active.addLast(new Voice(sound, id, level));
         return id;
     }

@@ -64,3 +64,13 @@ to adjust. Changes preview at the draft level; Enter on a slider plays its
 test cue. Use **Apply** to keep all five levels across launches, or **Cancel**
 (or Esc) to restore the previous mix. These preferences are shared by all
 save slots.
+
+## Slotted combat foley (T117)
+
+A quiet bowstring tension loop starts only for an accepted draw and keeps a
+single voice through the hold phase. Release, dodge, stagger, death, menus,
+focus loss and room transitions stop that voice without stopping other combat
+sounds. Bowstring release, sacred bolt and spring arm cues track the actual
+contact events, not the input press. An activated snare plays a separate snap
+at its position. The one-shots use the Combat bus with existing distance,
+crowd and boss priority rules. `--half-speed` logs the cue's simulation tick.

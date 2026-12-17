@@ -7,7 +7,6 @@ import io.github.nikeschuh.rogueknight.combat.DerivedCombatStats;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
-import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -100,7 +99,7 @@ public final class SaveSlots {
             caps.maxHealth(), caps.focusCapacity(), CombatResources.BASE_STAMINA, 3);
         return new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, seed, new Shrine(startingRoom, OPENING_SHRINE),
             player, Map.of(new ContentId("rogueknight:slot/weapon"), new ContentId("rogueknight:item/starter-sword")),
-            Map.of(), Set.of(), Map.of(startingRoom, Set.of(new Tile((int) x / 16, (int) y / 16))), 0, null);
+            Map.of(), Set.of(), Map.of(startingRoom, Set.of()), 0, null);
     }
 
     private SaveStore store(int slot) {

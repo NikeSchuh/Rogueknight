@@ -1,19 +1,18 @@
 # Rogueknight save snapshot
 
-T067 defines version 1 as UTF-8 JSON. The new codec is independent of disk
-storage and the current game scene; T067 does not yet add an in-game Save
-or Continue action.
+The UTF-8 JSON codec is independent of disk storage and the current game scene.
+The current snapshot version is 2. v0 and v1 saves load through migrations.
 
 | Field | Persistent contents |
 | --- | --- |
-| `version` | Schema version, an integer; version 1 is supported. |
+| `version` | Schema version, an integer; the writer uses version 2. |
 | `seed` | Signed 64-bit run seed in decimal-string form to avoid JSON number precision loss. |
 | `shrine` | Last activated shrine's stable room and shrine IDs. |
 | `player` | Room-local foot coordinates, facing, base attributes, HP, focus, stamina, and flask charges. |
 | `equipment` | Namespaced slot ID to namespaced item ID. |
 | `worldFlags` | Namespaced durable flags, including explicit false values. |
 | `discoveredFacts` | Set of stable discovery IDs. A new run starts empty. |
-| `exploration` | Stable room IDs to unique room-local `[x,y]` tile pairs. Empty marks a visited room with no known tiles. |
+| `exploration` | Stable room IDs to unique room-local tiles, using `[x,y]` pairs or horizontal `[x,y,length]` runs. Empty marks a visited room with no known tiles. |
 
 The writer uses stable key and tile order. Decode rejects unsupported versions,
 missing or repeated fields, malformed IDs and invalid values, and never mutates
@@ -206,3 +205,18 @@ postern. Both paths use the same durable region claim; they cannot stack or
 consume bag space. Existing saves with a qualifying commitment are credited
 when opened. The ending can read the set of witnessed region IDs; the ending
 scene itself is not part of this step.
+
+## Exploration and landmarks (T148)
+
+Walking records Rowan's foot tile using each map's ground tile dimensions.
+Tiled's optional `landmarks` layer uses stable named rectangles with a
+`label` property. Entering a rectangle discovers it once for that save and
+queues an autosave; ordinary steps accumulate without writing on every tile.
+Landmark receipts are per-map world flags. Returning to a room or reloading
+restores the recorded tiles and receipts without replaying the discovery.
+
+New writes use v2, which groups adjacent visited tiles along each row.
+v1 tile pairs load without losing visits. As with other migrations, opening
+an older slot is read-only, and its next save uses the existing last-good
+backup path. Older builds see v2 as unsupported rather than treating it as
+a damaged v1 save.

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "rogueknight:item/ashwick-forge-blade",
+    "properties": {
+      "name": "Ashwick Forge Blade",
+      "rarity": "uncommon",
+      "level": 3,
+      "slot": "main_hand",
+      "requirements": {
+        "vitality": 8,
+        "agility": 7
+      },
+      "damage": {
+        "channel": "physical",
+        "base": 12.0,
+        "coefficients": {
+          "vitality": 0.6,
+          "agility": 0.9
+        }
+      }
+    }
+  }
+]

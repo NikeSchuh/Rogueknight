@@ -16,6 +16,7 @@ public final class AudioProbe implements Disposable {
     private final AudioBuses buses;
     private final EnumMap<InterfaceCue, Sound> interfaceSounds = new EnumMap<>(InterfaceCue.class);
     private final SpatialAudio spatial;
+    private final AbilityAudio ability;
     private SpatialAudio.Cue probeImpact;
     private final EnumMap<CombatSound, SpatialAudio.Cue> combat = new EnumMap<>(CombatSound.class);
     private SpatialAudio.Cue bossWarning;
@@ -27,10 +28,12 @@ public final class AudioProbe implements Disposable {
     public AudioProbe(AudioBuses buses) {
         this.buses = buses;
         spatial = new SpatialAudio(buses);
+        ability = new AbilityAudio(buses, spatial, file -> Gdx.audio.newSound(Gdx.files.classpath(file)));
     }
 
     public void spatialStep(long tick, Point listener) { spatial.step(tick, listener); }
-    public void clearSpatial() { spatial.clear(); lastFootstep = null; }
+    public AbilityAudio abilityAudio() { return ability; }
+    public void clearSpatial() { ability.stopBowHold(); spatial.clear(); lastFootstep = null; }
     public int activeSpatialVoices() { return spatial.activeVoices(); }
 
     public boolean combatImpact(long actor, Point source) {
@@ -102,6 +105,7 @@ public final class AudioProbe implements Disposable {
 
     @Override public void dispose() {
         // This probe and the mixer share the same lifetime. Stop before disposing cue assets.
+        ability.dispose();
         spatial.clear();
         stopPreview();
         buses.stopAll();

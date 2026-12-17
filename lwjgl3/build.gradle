@@ -164,3 +164,29 @@ tasks.register('verifyRegionLoader', JavaExec) {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+tasks.register('verifyVillagerKit', JavaExec) {
+    group = 'verification'
+    description = 'Render all villager clips in native pixels with the production asset manager.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.assets.VillagerKitCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+    if (providers.gradleProperty('villagerScreenshot').isPresent()) {
+        args rootProject.file(providers.gradleProperty('villagerScreenshot').get()).absolutePath
+    }
+}
+
+tasks.register('verifyNightmare', JavaExec) {
+    group = 'verification'
+    description = 'Play all six prologue nightmare shots and verify the two bell tolls.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.cinematic.NightmarePlaybackCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+    if (providers.gradleProperty('nightmareScreenshot').isPresent()) {
+        args rootProject.file(providers.gradleProperty('nightmareScreenshot').get()).absolutePath
+    }
+}

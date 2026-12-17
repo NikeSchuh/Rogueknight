@@ -54,9 +54,10 @@ public final class RunProgress {
 
     public AbilityLoadout loadout() { return loadout; }
 
-    public void cycleLoadout(int slot, int direction) {
-        var next = loadout.cycle(slot, direction);
-        if (!next.equals(loadout)) {
+    public void cycleLoadout(int slot, int direction) { assignLoadout(loadout.cycle(slot, direction)); }
+
+    public void assignLoadout(AbilityLoadout next) {
+        if (!java.util.Objects.requireNonNull(next, "loadout").equals(loadout)) {
             loadout = next;
             autosave.request(AutosaveQueue.Reason.LOADOUT);
         }
@@ -175,6 +176,20 @@ public final class RunProgress {
     public boolean flag(ContentId id) { return flags.getOrDefault(id, false); }
 
     public boolean visited(ContentId room) { return exploration.containsKey(room); }
+
+    public boolean visitedTile(ContentId room, int x, int y) {
+        return x >= 0 && y >= 0 && exploration.getOrDefault(room, Set.of()).contains(new Tile(x, y));
+    }
+
+    /** Map-local landmark receipts are separate from authored story facts. */
+    public boolean discoverLandmark(ContentId id) {
+        if (!id.value().startsWith("rogueknight:landmark/")) {
+            throw new IllegalArgumentException("Expected a map-scoped landmark receipt");
+        }
+        if (flag(id) || !claimFlag(id)) return false;
+        autosave.request(AutosaveQueue.Reason.DISCOVERY);
+        return true;
+    }
 
     /** Persist the first arrival at a main-route room, even without an immediate manual save. */
     public boolean visitStoryRoom(ContentId room) {

@@ -165,3 +165,12 @@ In the development launcher, enable F3 and press B, C or V while Rowan is idle
 to audition the bow sequence, cast or placement. The preview shows the authored
 anchors and logs action events; it does not fire projectiles, spend resources,
 or place devices.
+
+## Villager kit
+
+Cloak, apron and hood are native 32 px sprites with idle and speech loops. Both
+clips preserve the [16,28] foot pivot and expose hand and speech anchors. East
+mirrors west. Use `GameAssets.villagers().performer(outfit)` to keep independent
+animation state per villager. See the [palette guide](villager-palette.md) for
+silhouettes and outfit colors. Run `:lwjgl3:verifyVillagerKit` to see the loaded
+clips at native pixel scale.

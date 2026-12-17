@@ -65,9 +65,9 @@ final class SaveStoreTest {
         var store = new SaveStore(slot);
         store.write(snapshot(1));
         store.write(snapshot(2));
-        String newer = SaveCodec.encode(snapshot(3)).replace("\"version\":1", "\"version\":2");
+        String newer = SaveCodec.encode(snapshot(3)).replace("\"version\":" + SaveSnapshot.CURRENT_VERSION, "\"version\":99");
         Files.writeString(slot, newer);
-        assertTrue(assertThrows(IOException.class, store::load).getMessage().contains("unsupported save version 2"));
+        assertTrue(assertThrows(IOException.class, store::load).getMessage().contains("unsupported save version 99"));
         assertThrows(IOException.class, () -> store.write(snapshot(4)));
         assertEquals(newer, Files.readString(slot));
     }

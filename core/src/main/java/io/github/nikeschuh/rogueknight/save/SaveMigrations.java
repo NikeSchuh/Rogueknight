@@ -10,7 +10,7 @@ import java.util.function.UnaryOperator;
 
 /** Explicit one-version migrations. Work on an in-memory parse tree, never the source file. */
 final class SaveMigrations {
-    private static final SaveMigrations BUILT_IN = new SaveMigrations(Map.of(0, SaveMigrations::fromPrototype));
+    private static final SaveMigrations BUILT_IN = new SaveMigrations(Map.of(0, SaveMigrations::fromPrototype, 1, SaveMigrations::fromTiles));
     private final Map<Integer, UnaryOperator<JsonValue>> steps;
 
     SaveMigrations(Map<Integer, UnaryOperator<JsonValue>> steps) {
@@ -31,6 +31,12 @@ final class SaveMigrations {
             }
             version = next;
         }
+        return root;
+    }
+
+    /** v2 still accepts every v1 tile pair; the v2 writer may coalesce them into runs. */
+    private static JsonValue fromTiles(JsonValue root) {
+        root.get("version").set(2L, null);
         return root;
     }
 

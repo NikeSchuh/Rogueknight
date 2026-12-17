@@ -10,6 +10,7 @@ import io.github.nikeschuh.rogueknight.assets.ActorSpriteSet.Sprite;
 import io.github.nikeschuh.rogueknight.assets.CombatArtSprites;
 import io.github.nikeschuh.rogueknight.assets.PixelEffects;
 import io.github.nikeschuh.rogueknight.assets.PixelEffects.Kind;
+import io.github.nikeschuh.rogueknight.audio.AbilityAudio;
 import io.github.nikeschuh.rogueknight.combat.CombatProjectile;
 import io.github.nikeschuh.rogueknight.combat.CombatResources;
 import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Point;
@@ -34,6 +35,8 @@ final class SlottedCombat {
     private static final CombatResources.Cost SNARE_COST = new CombatResources.Cost(0, 10);
     private static final int SHOT_LIMIT = 12;
     private static final int FX_LIMIT = 12;
+    private final AbilityAudio audio;
+    private final boolean traceAudio;
     private final LongbowAbility bow = new LongbowAbility();
     private final SpringSnareAbility snares = new SpringSnareAbility();
     private final List<Shot> shots = new ArrayList<>(SHOT_LIMIT);
@@ -60,6 +63,20 @@ final class SlottedCombat {
         }
     }
 
+    SlottedCombat(AbilityAudio audio, boolean traceAudio) {
+        this.audio = audio;
+        this.traceAudio = traceAudio;
+    }
+
+    private void cue(AbilityAudio.Cue cue, Point point) {
+        boolean played = audio.play(cue, 1L, point);
+        if (traceAudio) Gdx.app.log("Ability audio", cue + " tick=" + clock + " played=" + played);
+    }
+
+    private void stopBowAudio() {
+        if (audio.stopBowHold() && traceAudio) Gdx.app.log("Ability audio", "BOW_TENSION_STOP tick=" + clock);
+    }
+
     boolean acting() { return animation != null; }
     Action heldBowSlot() { return heldBowSlot; }
 
@@ -70,6 +87,9 @@ final class SlottedCombat {
             case LONG_BOW -> {
                 if (!bow.begin(resources)) return false;
                 heldBowSlot = slot;
+                boolean tensionPlayed = audio.beginBowHold();
+                if (traceAudio) Gdx.app.log("Ability audio", "BOW_TENSION_START tick=" + (clock + 1)
+                    + " played=" + tensionPlayed);
             }
             case SACRED_BOLT -> {
                 if (boltCooldown > 0) return false;
@@ -104,6 +124,7 @@ final class SlottedCombat {
 
     void interrupt() {
         bow.cancel();
+        stopBowAudio();
         heldBowSlot = null;
         pendingArrow = null;
         pendingBolt = null;
@@ -138,6 +159,7 @@ final class SlottedCombat {
             }
             if (bowHeld) bow.step();
             else {
+                stopBowAudio();
                 pendingArrow = bow.release(resources, actor, origin, aim).orElse(null);
                 heldBowSlot = null;
                 if (pendingArrow == null) interrupt();
@@ -151,6 +173,7 @@ final class SlottedCombat {
                         if (pendingArrow != null) {
                             shots.add(new Shot(pendingArrow, false, aim, origin));
                             pendingArrow = null;
+                            cue(AbilityAudio.Cue.BOW_RELEASE, origin);
                             report("Longbow released", message);
                         }
                     }
@@ -158,6 +181,7 @@ final class SlottedCombat {
                         if (pendingBolt != null) {
                             pendingBolt.release(origin, aim, actor).ifPresent(shot -> {
                                 shots.add(new Shot(shot, true, aim, origin));
+                                cue(AbilityAudio.Cue.SPELL_RELEASE, origin);
                                 report("Sacred bolt cast", message);
                             });
                             pendingBolt = null;
@@ -165,6 +189,7 @@ final class SlottedCombat {
                     }
                     case "device-contact" -> {
                         if (snarePoint != null && snares.place(origin, snarePoint, room, walls, actor)) {
+                            cue(AbilityAudio.Cue.SPRING_ARM, snarePoint);
                             report("Spring snare armed", message);
                         }
                         snarePoint = null;
@@ -196,6 +221,7 @@ final class SlottedCombat {
             var at = trigger.circle().center();
             contact.accept(trigger.hit(), at);
             burst(Kind.SPRING_SNAP, at);
+            cue(AbilityAudio.Cue.SPRING_SNAP, at);
             report("Spring snare snapped", message);
         }
         sacredBursts.expire(clock, 60);

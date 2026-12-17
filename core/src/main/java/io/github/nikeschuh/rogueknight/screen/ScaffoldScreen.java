@@ -12,6 +12,7 @@ import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 import io.github.nikeschuh.rogueknight.cinematic.CutsceneLoader;
 import io.github.nikeschuh.rogueknight.cinematic.CutsceneScreen;
+import io.github.nikeschuh.rogueknight.world.MapExploration;
 import io.github.nikeschuh.rogueknight.world.MapSceneTriggers;
 import io.github.nikeschuh.rogueknight.world.SceneTriggerController;
 import io.github.nikeschuh.rogueknight.world.SceneTriggerController.Exit;
@@ -39,6 +40,8 @@ import io.github.nikeschuh.rogueknight.ui.PauseMenu;
 import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
 import io.github.nikeschuh.rogueknight.ui.AbilityLoadoutView;
 import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
+import io.github.nikeschuh.rogueknight.combat.ability.StarterRack;
+import io.github.nikeschuh.rogueknight.ui.StarterRackMenu;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
@@ -113,6 +116,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final boolean logLifecycle;
     private final GameAssets assets;
     private PlaySimulation play;
+    private MapExploration exploration;
     private final long runSeed;
     private final PlayDebugView debug;
     private final AudioProbe audioProbe;
@@ -124,11 +128,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final SaveSnapshot startingSave;
     private RunProgress runProgress;
     private final FieldJournalView journalView = new FieldJournalView();
+    private StarterRackMenu starterRack;
     private List<FieldJournal.Entry> journalEntries = List.of();
     private final Map<Long, ContentId> encounterTypes = new HashMap<>();
     private final Map<Long, ContentId> encounterFlags = new HashMap<>();
     private boolean wasWalking;
-    private final SlottedCombat slottedCombat = new SlottedCombat();
+    private final SlottedCombat slottedCombat;
     private final CombatArtPreview combatArtPreview = new CombatArtPreview();
     private final WorldDecorations worldDecorations = new WorldDecorations();
     private int auditioned;
@@ -234,6 +239,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         this.runSeed = runSeed;
         this.debug = debug;
         this.audioProbe = audioProbe;
+        this.slottedCombat = new SlottedCombat(audioProbe.abilityAudio(), halfSpeed);
         this.halfSpeed = halfSpeed;
         this.slotRows = slotRows;
         this.titleMenu = titleMenu;
@@ -301,6 +307,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     @Override
     public void pause() {
+        slottedCombat.interrupt();
         shake.clear();
         if (mapCutscene != null) {
             mapCutscene.pause();
@@ -318,6 +325,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     @Override
     public void hide() {
+        slottedCombat.interrupt();
+        starterRack = null;
         cancelMapScene();
         shake.clear();
     }
@@ -465,6 +474,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt(), input, controlSelection.getAsInt(), controlNotice.get(),
                     access, accessSelection.getAsInt(), accessPreview.getAsDouble());
                 batch.end();
+            } else if (starterRack != null) {
+                HdpiUtils.glViewport(0, 0, width, height);
+                batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+                batch.begin();
+                starterRack.draw(batch, assets.uiSkin(), combatPixel, width, height, runProgress.loadout(),
+                    input.bindings(), assets.abilityIcons());
+                batch.end();
             }
         }
         if (pendingArrival != null) {
@@ -508,6 +524,18 @@ public final class ScaffoldScreen extends ScreenAdapter {
             slottedCombat.interrupt();
             updateDialogue();
             if (dialoguePanel != null) dialoguePanel.advance(Math.min(.1, elapsed / 1_000_000_000.0));
+            return;
+        }
+        if (starterRack != null) {
+            var update = starterRack.update(input, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(),
+                runProgress.loadout(), runProgress::assignLoadout);
+            if (update != StarterRackMenu.Update.OPEN) {
+                starterRack = null;
+                input.focus(Focus.GAMEPLAY);
+                audioProbe.interfaceCue(update == StarterRackMenu.Update.EQUIPPED ? InterfaceCue.SELECT : InterfaceCue.CANCEL,
+                    halfSpeed);
+                if (update == StarterRackMenu.Update.EQUIPPED) hud.showNotice("Practice loadout updated", true);
+            }
             return;
         }
         if (input.focus() == Focus.JOURNAL) {
@@ -646,8 +674,16 @@ public final class ScaffoldScreen extends ScreenAdapter {
         wasWalking = false;
     }
 
+    private void observeExploration(double x, double y) {
+        var newLandmarks = exploration.observe(x, y);
+        if (!newLandmarks.isEmpty()) {
+            pendingDiscovery = String.join(", ", newLandmarks.stream().map(MapExploration.Landmark::label).toList());
+            if (hud != null) hud.showNotice("Discovered: " + pendingDiscovery, true);
+        }
+    }
+
     private void stepRowan(WalkDirection direction, boolean moved) {
-        runProgress.visit(travel.currentRoom(), (int) play.x() / 16, (int) play.y() / 16);
+        observeExploration(play.x(), play.y());
         audioProbe.spatialStep(play.ticks(), playerPoint());
         hitFeedback.step(play.ticks());
         flask.step();
@@ -983,6 +1019,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
+            if (RoomTravel.COURTYARD.equals(travel.currentRoom())) {
+                room.interactables().stream().filter(prop -> StarterRack.PROP_ID.equals(prop.id())).findFirst()
+                    .ifPresent(prop -> StarterRackMenu.drawWorld(batch, combatPixel, prop.bounds()));
+            }
             drawSpellWisps(room);
             if (lighting != null) {
                 worldDecorations.draw(batch, assets.pixelEffects(), room, play.ticks(), actorX, actorY, access.reducedFlashes());
@@ -1137,6 +1177,15 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 failedAction();
                 return;
             }
+            if (RoomTravel.COURTYARD.equals(travel.currentRoom()) && StarterRack.PROP_ID.equals(selectedTarget.id())) {
+                stopFootsteps("practice rack");
+                rowan.interruptTransient();
+                slottedCombat.interrupt();
+                starterRack = new StarterRackMenu();
+                input.focus(Focus.MENU);
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+                return;
+            }
             if (travel.room().shrines().contains(selectedTarget)) {
                 requestedShrine = new SaveSnapshot.Shrine(travel.currentRoom(),
                     new ContentId("rogueknight:shrine/" + selectedTarget.id()));
@@ -1220,7 +1269,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     public Focus playFocus() {
-        return mapCutscene != null ? Focus.CINEMATIC : dialoguePanel == null ? Focus.GAMEPLAY : Focus.DIALOGUE;
+        if (mapCutscene != null) return Focus.CINEMATIC;
+        if (dialoguePanel != null) return Focus.DIALOGUE;
+        return starterRack != null ? Focus.MENU : Focus.GAMEPLAY;
     }
 
     /** Also consumes a pending confirmation before an orderly close flushes autosaves. */
@@ -1414,9 +1465,15 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void loadRoom(RoomMap.Spawn spawn) {
+        if (starterRack != null) {
+            starterRack = null;
+            if (!pauseMenu.open()) input.focus(Focus.GAMEPLAY);
+        }
         cancelMapScene();
         if (RoomTravel.COURTYARD.equals(travel.currentRoom())) runProgress.visitStoryRoom(travel.currentRoom());
         var room = travel.room();
+        exploration = new MapExploration(travel.currentRoom(), room, runProgress);
+        observeExploration(spawn.x(), spawn.y());
         scenes.enterRoom(MapSceneTriggers.read(room.source(), travel.currentRoom(), room.map()));
         if (mapRenderer != null) mapRenderer.dispose();
         mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);
@@ -1613,6 +1670,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        slottedCombat.interrupt();
         cancelMapScene();
         try {
             if (hud != null) {

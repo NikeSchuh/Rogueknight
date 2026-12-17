@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="18" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="28">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="18" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="33">
  <properties>
   <property name="enemyCap" type="int" value="2"/>
   <property name="safeArrivalRadius" type="int" value="96"/>
@@ -105,6 +105,7 @@
   <object id="3" name="west-wall" x="16" y="48" width="16" height="208"/>
   <object id="4" name="east-wall" x="352" y="48" width="16" height="208"/>
   <object id="5" name="south-wall" x="16" y="256" width="352" height="16"/>
+  <object id="29" name="starter-rack-footprint" x="236" y="60" width="24" height="6"/>
  </objectgroup>
  <objectgroup id="7" name="spawns">
   <object id="23" name="from-watch-postern" x="78" y="157" width="8" height="8"/>
@@ -130,6 +131,9 @@
   </properties></object>
  </objectgroup>
  <objectgroup id="8" name="interactables">
+  <object id="30" name="starter-rack" x="236" y="51" width="24" height="15"><properties>
+   <property name="prompt" value="Use practice equipment rack"/>
+  </properties></object>
   <object id="25" name="roadside-witness-lantern" x="151" y="97" width="12" height="12"><properties>
    <property name="prompt" value="Relight the roadside lantern"/>
    <property name="requiresOutcome" value="rogueknight:choice/ashwick-brazier/bank"/>
@@ -177,5 +181,9 @@
   <object id="27" name="hearth-cutaway" x="287" y="112" width="32" height="24"><properties>
    <property name="cutscene" value="hearth-fixture"/>
   </properties></object>
+ </objectgroup>
+ <objectgroup id="10" name="landmarks">
+  <object id="31" name="courtyard-shrine" x="125" y="50" width="48" height="36"><properties><property name="label" value="Courtyard Shrine"/></properties></object>
+  <object id="32" name="witness-lantern" x="136" y="82" width="42" height="43"><properties><property name="label" value="Witness Lantern"/></properties></object>
  </objectgroup>
 </map>

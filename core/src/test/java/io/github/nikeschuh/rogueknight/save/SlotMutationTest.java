@@ -77,7 +77,7 @@ class SlotMutationTest {
         assertThrows(SaveStore.SlotChanged.class, () -> slots.overwrite(1, run(3), revision));
         assertEquals(current, allFiles());
         var path = temp.resolve("slot.json");
-        var future = Files.readString(path).replace("\"version\":1", "\"version\":99");
+        var future = Files.readString(path).replace("\"version\":" + SaveSnapshot.CURRENT_VERSION, "\"version\":99");
         assertNotEquals(Files.readString(path), future);
         Files.writeString(path, future);
         assertThrows(IOException.class, () -> slots.overwrite(1, run(3), slots.revision(1)));

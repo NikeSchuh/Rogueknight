@@ -66,10 +66,13 @@ public final class SaveCodec {
             json.pop().array("discoveredFacts");
             for (var fact : snapshot.discoveredFacts().stream().map(ContentId::value).sorted().toList()) json.value(fact);
             json.pop().object("exploration");
+            int remainingExploredTiles = ExplorationTileRuns.MAX_TILES_PER_SAVE;
             for (var entry : ordered(snapshot.exploration())) {
-                json.array(entry.getKey().value());
-                for (var tile : entry.getValue().stream().sorted(Comparator.comparingInt(Tile::y)
-                    .thenComparingInt(Tile::x)).toList()) json.array().value(tile.x()).value(tile.y()).pop();
+                String room = entry.getKey().value();
+                remainingExploredTiles -= entry.getValue().size();
+                if (remainingExploredTiles < 0) throw bad("exploration", "too many explored tiles");
+                json.array(room);
+                ExplorationTileRuns.write(json, entry.getValue(), "exploration." + room);
                 json.pop();
             }
             json.pop();
@@ -166,7 +169,7 @@ public final class SaveCodec {
             var fact = id(value, "discoveredFacts");
             if (!facts.add(fact)) throw bad("discoveredFacts", "duplicate ID " + fact);
         }
-        var exploration = readMap(root.get("exploration"), "exploration", SaveCodec::tiles);
+        var exploration = readExploration(root.get("exploration"));
         long playTicks = -1;
         if (root.has("playTicks")) {
             try { playTicks = Long.parseLong(string(root.get("playTicks"), "playTicks")); }
@@ -195,16 +198,14 @@ public final class SaveCodec {
         return new AbilityLoadout(result);
     }
 
-    private static Set<Tile> tiles(JsonValue value) {
-        String path = "exploration." + value.name();
-        if (!value.isArray()) throw bad(path, "expected an array of tile pairs");
-        var result = new HashSet<Tile>();
-        for (var tile : value) {
-            if (!tile.isArray() || tile.size != 2) throw bad(path, "expected [x,y]");
-            var coordinate = new Tile(integer(tile.get(0), path + ".x"), integer(tile.get(1), path + ".y"));
-            if (!result.add(coordinate)) throw bad(path, "duplicate tile " + coordinate);
-        }
-        return result;
+    private static Map<ContentId, Set<Tile>> readExploration(JsonValue object) {
+        // A shared budget caps expanded data even if a save contains many individual rooms.
+        var budget = new int[] { ExplorationTileRuns.MAX_TILES_PER_SAVE };
+        return readMap(object, "exploration", value -> {
+            var tiles = ExplorationTileRuns.read(value, "exploration." + value.name(), budget[0]);
+            budget[0] -= tiles.size();
+            return tiles;
+        });
     }
 
     private static <T> Map<ContentId, T> readMap(JsonValue object, String path, Function<JsonValue, T> parser) {

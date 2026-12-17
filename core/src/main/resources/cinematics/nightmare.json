@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "id": "rogueknight:cinematic/nightmare",
+  "durationTicks": 660,
+  "advanceTicks": [
+    120,
+    246,
+    372,
+    474,
+    546
+  ],
+  "storyCue": {
+    "tick": 546,
+    "endFlags": []
+  },
+  "backdrops": [
+    {
+      "startTick": 0,
+      "endTick": 120,
+      "asset": "cinematics/nightmare/01-ash.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 120,
+      "endTick": 246,
+      "asset": "cinematics/nightmare/02-offer.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 246,
+      "endTick": 372,
+      "asset": "cinematics/nightmare/03-seizure.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 372,
+      "endTick": 474,
+      "asset": "cinematics/nightmare/04-thread.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 474,
+      "endTick": 546,
+      "asset": "cinematics/nightmare/05-second-stroke.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 546,
+      "endTick": 660,
+      "asset": "cinematics/nightmare/06-waking.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "sprites": [
+    {
+      "startTick": 546,
+      "endTick": 660,
+      "asset": "sprites/actors/rowan-idle.png",
+      "x": 114,
+      "y": 48,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 39
+        },
+        {
+          "column": 1,
+          "durationTicks": 13
+        }
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "startTick": 0,
+      "endTick": 120,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 120,
+      "endTick": 246,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 246,
+      "endTick": 372,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 372,
+      "endTick": 474,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 474,
+      "endTick": 546,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 546,
+      "endTick": 660,
+      "centerX": 160,
+      "centerY": 90
+    }
+  ],
+  "captions": [
+    {
+      "startTick": 10,
+      "endTick": 114,
+      "text": "Rowan: The hearth is cold. Elin, where art thou?"
+    },
+    {
+      "startTick": 130,
+      "endTick": 240,
+      "text": "Veyr: Give me thy word, and I shall make it burn."
+    },
+    {
+      "startTick": 256,
+      "endTick": 366,
+      "text": "Elin: Thou hast my arm, Veyr. Thou hast not my word."
+    },
+    {
+      "startTick": 382,
+      "endTick": 468,
+      "text": "Rowan: Let her go."
+    },
+    {
+      "startTick": 556,
+      "endTick": 654,
+      "text": "Rowan: A dream. Yet the hearth is cold."
+    }
+  ],
+  "audio": [
+    {
+      "tick": 326,
+      "asset": "cinematics/nightmare/iron-bell.wav",
+      "gain": 0.56
+    },
+    {
+      "tick": 474,
+      "asset": "cinematics/nightmare/iron-bell.wav",
+      "gain": 0.67
+    }
+  ]
+}

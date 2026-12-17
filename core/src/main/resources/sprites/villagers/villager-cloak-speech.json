@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": true,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 200,
+        "anchors": {
+          "speech": [
+            16,
+            4
+          ],
+          "hand": [
+            21,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 180,
+        "anchors": {
+          "speech": [
+            16,
+            4
+          ],
+          "hand": [
+            23,
+            15
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 200,
+        "anchors": {
+          "speech": [
+            13,
+            4
+          ],
+          "hand": [
+            12,
+            19
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 180,
+        "anchors": {
+          "speech": [
+            13,
+            4
+          ],
+          "hand": [
+            8,
+            17
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 200,
+        "anchors": {
+          "speech": [
+            16,
+            4
+          ],
+          "hand": [
+            21,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 180,
+        "anchors": {
+          "speech": [
+            16,
+            4
+          ],
+          "hand": [
+            23,
+            15
+          ]
+        }
+      }
+    ]
+  }
+}

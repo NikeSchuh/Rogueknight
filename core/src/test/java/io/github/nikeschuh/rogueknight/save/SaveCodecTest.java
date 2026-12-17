@@ -26,7 +26,7 @@ final class SaveCodecTest {
     void minimalFixtureRoundTripsAllSectionsThroughUtf8() throws IOException {
         var entry = id("room/ashwick-entry");
         var yard = id("room/ashwick-courtyard");
-        var expected = new SaveSnapshot(1, Long.MIN_VALUE, new Shrine(entry, id("shrine/lantern-shrine")),
+        var expected = new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, Long.MIN_VALUE, new Shrine(entry, id("shrine/lantern-shrine")),
             new Player(yard, 192.25, 224, ActorFacing.EAST, CombatAttributes.ROWAN_BASE, 92, 55, 77, 2),
             Map.of(id("slot/weapon"), id("item/starter-sword")),
             Map.of(id("flag/watch-cleared"), true, id("flag/east-gate-open"), false),
@@ -47,7 +47,7 @@ final class SaveCodecTest {
         var room = id("room/ashwick-entry");
         var visited = new HashSet<Tile>();
         var player = new Player(room, 224, 64, ActorFacing.SOUTH, CombatAttributes.ROWAN_BASE, 100, 60, 100, 3);
-        var save = new SaveSnapshot(1, Long.MAX_VALUE, new Shrine(room, id("shrine/lantern-shrine")),
+        var save = new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, Long.MAX_VALUE, new Shrine(room, id("shrine/lantern-shrine")),
             player, Map.of(), Map.of(), Set.of(), Map.of(room, visited));
         visited.add(new Tile(44, 44));
         assertEquals(Set.of(), save.exploration().get(room));
@@ -59,7 +59,7 @@ final class SaveCodecTest {
     void unsupportedVersionsInvalidCoordinatesAndDuplicateFlagsAreNotSilentlyAccepted() throws IOException {
         var fixture = fixture();
         assertTrue(assertThrows(IllegalArgumentException.class,
-            () -> SaveCodec.decode(fixture.replace("\"version\": 1", "\"version\": 2"))).getMessage().contains("version"));
+            () -> SaveCodec.decode(fixture.replace("\"version\": 1", "\"version\": 99"))).getMessage().contains("version"));
         assertTrue(assertThrows(IllegalArgumentException.class,
             () -> SaveCodec.decode(fixture.replace("192.25", "-1"))).getMessage().contains("player.x"));
         assertTrue(assertThrows(IllegalArgumentException.class, () -> SaveCodec.decode(
