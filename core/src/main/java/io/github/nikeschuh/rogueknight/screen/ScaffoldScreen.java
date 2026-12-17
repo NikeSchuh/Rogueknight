@@ -30,6 +30,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final boolean logLifecycle;
     private final GameAssets assets;
     private PlaySimulation play;
+    private final long runSeed;
+    private final PlayDebugView debug;
+    private boolean debugVisible;
+    private long completedRoomTicks;
+    private long lastTickNanos;
     private RoomTravel travel;
     private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
@@ -50,12 +55,14 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private SpriteBatch batch;
     private BitmapFont font;
 
-    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, BooleanSupplier paused) {
+    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, BooleanSupplier paused, long runSeed, PlayDebugView debug) {
         this.route = route;
         this.logLifecycle = logLifecycle;
         this.assets = assets;
         this.input = input;
         this.paused = paused;
+        this.runSeed = runSeed;
+        this.debug = debug;
 
     }
 
@@ -97,6 +104,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (width <= 0 || height <= 0) return;
         HdpiUtils.glViewport(0, 0, width, height);
         if (play != null) {
+            debugVisible = debug != null && debug.frame(input.active());
             advancePlay();
             ScreenUtils.clear(0, 0, 0, 1);
             drawWorld(delta);
@@ -132,6 +140,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
             font.draw(batch, coordinates, 28, height - 177);
             if (!lastAction.isEmpty()) font.draw(batch, "Input: " + lastAction, 28, height - 199);
             if (selectedTarget != null) font.draw(batch, "[E] " + selectedTarget.prompt(), 0, 29, width, Align.center, false);
+            if (debugVisible) debug.hud(batch, font, height, travel.currentRoom().toString(), runSeed,
+                completedRoomTicks + play.ticks(), lastTickNanos);
         }
         batch.end();
         if (pendingArrival != null) {
@@ -149,7 +159,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         long elapsed = now - lastFrameNanos;
         lastFrameNanos = now;
         if (paused.getAsBoolean() || !input.active()) return;
-        play.advance(elapsed, input.walkX(), input.walkY());
+        if (debugVisible) play.advanceMeasured(elapsed, input.walkX(), input.walkY(), nanos -> lastTickNanos = nanos);
+        else play.advance(elapsed, input.walkX(), input.walkY());
 
         if (input.takePress(Action.ATTACK)) lastAction = "Attack";
         if (input.takePress(Action.DODGE)) lastAction = "Dodge";
@@ -176,6 +187,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             depthRenderer.draw(batch, rowan, actorX, actorY, delta);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
+            if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -248,6 +260,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (mapRenderer != null) mapRenderer.dispose();
         mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);
         depthRenderer = new RoomDepthRenderer(room.map());
+        if (play != null) completedRoomTicks += play.ticks();
         play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y());
         selectedTarget = null;
         lastAction = "";
@@ -310,6 +323,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     @Override
     public void dispose() {
         try {
+            if (debug != null) debug.dispose();
             if (mapRenderer != null) mapRenderer.dispose();
             if (highlightPixel != null) highlightPixel.dispose();
             if (font != null) font.dispose();

@@ -78,3 +78,25 @@ tasks.register('verifyViewportResize', JavaExec) {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+sourceSets {
+    development {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    developmentImplementation.extendsFrom implementation
+    developmentRuntimeOnly.extendsFrom runtimeOnly
+}
+
+tasks.register('runDevelopment', JavaExec) {
+    group = 'application'
+    description = 'Run with the F3 development overlay; omitted from desktop distributions.'
+    classpath = sourceSets.development.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.desktop.DevelopmentLauncher'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

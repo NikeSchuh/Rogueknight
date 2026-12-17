@@ -2,6 +2,8 @@ package io.github.nikeschuh.rogueknight.simulation;
 
 import io.github.nikeschuh.rogueknight.world.FootCollision;
 
+import java.util.function.LongConsumer;
+
 /** Bare movement used by the play scaffold, independent of input and rendering APIs. */
 public final class PlaySimulation {
     private static final double SPEED_PER_TICK = 96.0 / FixedStepClock.TICKS_PER_SECOND;
@@ -29,6 +31,16 @@ public final class PlaySimulation {
     public void advance(long elapsedNanos, int directionX, int directionY) {
         var direction = WalkDirection.fromAxes(directionX, directionY);
         clock.advance(elapsedNanos, () -> step(direction));
+    }
+
+    /** Development-only timing hook; normal frames use the unmeasured overload. */
+    public void advanceMeasured(long elapsedNanos, int directionX, int directionY, LongConsumer tickTime) {
+        var direction = WalkDirection.fromAxes(directionX, directionY);
+        clock.advance(elapsedNanos, () -> {
+            long start = System.nanoTime();
+            step(direction);
+            tickTime.accept(System.nanoTime() - start);
+        });
     }
 
     /** Advances exactly one simulation tick, independent of the draw clock. */

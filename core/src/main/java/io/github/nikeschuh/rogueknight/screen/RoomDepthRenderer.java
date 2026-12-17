@@ -98,6 +98,12 @@ final class RoomDepthRenderer {
         batch.end();
     }
 
+    List<PlayDebugView.Pivot> pivots() {
+        return props.stream()
+            .map(prop -> new PlayDebugView.Pivot(prop.bounds.x() + prop.bounds.width() / 2, prop.anchor.footY()))
+            .toList();
+    }
+
     void verifyArch() {
         var arch = props.stream().filter(p -> p.anchor.id().equals("south-arch")).findFirst().orElseThrow();
         float center = arch.bounds.x() + arch.bounds.width() / 2;

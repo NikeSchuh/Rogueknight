@@ -7,6 +7,10 @@ import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.content.ContentLoader;
 import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
+import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
+
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 
@@ -20,10 +24,11 @@ public final class RogueknightGame extends ApplicationAdapter {
     private boolean bootReady;
     private int smokePasses;
 
-    public RogueknightGame(boolean smokeTest, boolean simulateMissing) {
+    public RogueknightGame(boolean smokeTest, boolean simulateMissing, LongSupplier seeds, Supplier<PlayDebugView> debugFactory) {
         this.smokeTest = smokeTest;
         this.simulateMissing = simulateMissing;
-        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest, assets, input, () -> playPaused));
+        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest, assets, input, () -> playPaused,
+            route == Route.PLAY ? seeds.getAsLong() : 0L, route == Route.PLAY ? debugFactory.get() : null));
     }
 
     @Override

@@ -28,3 +28,9 @@ From the repository root, run `gradlew.bat :lwjgl3:packAtlas` on Windows or `./g
 Run `:lwjgl3:verifyAtlas` through the same wrapper to test for color bleed at 1×, 2×, and 4×. This check uses a desktop OpenGL context; `:core:test` does not.
 
 Uses [libGDX 1.14.2](https://libgdx.com/news/2026/05/gdx-1-14-1).
+
+## Development overlay (T028)
+
+Run `gradlew.bat :lwjgl3:runDevelopment --args="--seed=4242 --debug-overlay"` on Windows (use `./gradlew` on macOS/Linux). Press **F3** to toggle. Salmon outlines are map colliders, cyan is Rowan's foot box, and the crosses mark actor and scenery pivots. The readout shows the current map ID, run seed, total tick count, fixed step length, and the most recent measured simulation update. Without `--seed`, a new seed is chosen for each Play session; room transitions preserve it.
+
+The overlay implementation and development launcher are in a separate source set. Normal `:lwjgl3:run`, `:lwjgl3:distZip`, and `:lwjgl3:installDist` do not include or enable the overlay.
