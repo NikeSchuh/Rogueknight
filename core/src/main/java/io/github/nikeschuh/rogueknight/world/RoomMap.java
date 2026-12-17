@@ -1,0 +1,79 @@
+package io.github.nikeschuh.rogueknight.world;
+
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Validates and exposes a loaded Tiled room in libGDX's y-up pixel coordinates. */
+public final class RoomMap {
+    public record Box(float x, float y, float width, float height) {}
+    public record Spawn(float x, float y) {}
+
+    private final TiledMap map;
+    private final int ground;
+    private final int walls;
+    private final int overheads;
+    private final List<Box> collision;
+    private final Map<String, Spawn> spawns;
+
+    public RoomMap(String file, TiledMap map) {
+        this.map = map;
+        ground = tileLayer(file, "ground");
+        walls = tileLayer(file, "walls");
+        overheads = tileLayer(file, "overheads");
+        var boxes = new ArrayList<Box>();
+        for (var object : objectLayer(file, "collision").getObjects()) {
+            if (!(object instanceof RectangleMapObject rectangle)) {
+                throw new IllegalArgumentException(file + ": collision objects must be rectangles");
+            }
+            var b = rectangle.getRectangle();
+            if (!(b.width > 0 && b.height > 0)) throw new IllegalArgumentException(file + ": empty collision rectangle");
+            boxes.add(new Box(b.x, b.y, b.width, b.height));
+        }
+        collision = List.copyOf(boxes);
+        var names = new LinkedHashMap<String, Spawn>();
+        for (var object : objectLayer(file, "spawns").getObjects()) {
+            var name = object.getName();
+            if (name == null || name.isBlank() || !(object instanceof RectangleMapObject rectangle)) {
+                throw new IllegalArgumentException(file + ": spawns must be named rectangles");
+            }
+            var b = rectangle.getRectangle();
+            if (names.putIfAbsent(name, new Spawn(b.x + b.width / 2, b.y + b.height / 2)) != null) {
+                throw new IllegalArgumentException(file + ": duplicate spawn '" + name + "'");
+            }
+        }
+        if (!names.containsKey("player")) {
+            throw new IllegalArgumentException(file + ": missing player spawn named 'player' in layer 'spawns'");
+        }
+        spawns = Map.copyOf(names);
+    }
+
+    private int tileLayer(String file, String name) {
+        int index = map.getLayers().getIndex(name);
+        if (index < 0 || !(map.getLayers().get(index) instanceof TiledMapTileLayer)) {
+            throw new IllegalArgumentException(file + ": missing tile layer '" + name + "'");
+        }
+        return index;
+    }
+
+    private MapLayer objectLayer(String file, String name) {
+        var layer = map.getLayers().get(name);
+        if (layer == null || layer instanceof TiledMapTileLayer) {
+            throw new IllegalArgumentException(file + ": missing object layer '" + name + "'");
+        }
+        return layer;
+    }
+
+    public TiledMap map() { return map; }
+    public int[] underActors() { return new int[]{ground, walls}; }
+    public int[] overActors() { return new int[]{overheads}; }
+    public List<Box> collision() { return collision; }
+    public Map<String, Spawn> spawns() { return spawns; }
+    public Spawn player() { return spawns.get("player"); }
+}

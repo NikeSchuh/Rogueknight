@@ -6,17 +6,23 @@ import com.badlogic.gdx.assets.loaders.TextureLoader;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import io.github.nikeschuh.rogueknight.world.RoomMap;
 
 /** Game-lifetime assets shared by screens. Access and dispose on the render thread. */
 public final class GameAssets implements Disposable {
     private static final String STONE = "textures/dev/mossy-stone.png";
     private static final String MISSING_STONE = "textures/dev/missing-stone.png";
 
+    private static final String ROOM = "maps/ashwick-entry.tmx";
     private final AssetManager manager;
     private final String previewPath;
     private String failureReport;
     private Texture placeholder;
     private boolean ready;
+    private RoomMap room;
+    private String roomReport;
 
     public GameAssets(boolean simulateMissing) {
         previewPath = simulateMissing ? MISSING_STONE : STONE;
@@ -29,6 +35,12 @@ public final class GameAssets implements Disposable {
             Gdx.app.error("Assets", failureReport + " (using development placeholder)", error);
         });
 
+        manager.setLoader(TiledMap.class, new TmxMapLoader(Gdx.files::classpath));
+        var roomOptions = new TmxMapLoader.Parameters();
+        roomOptions.textureMinFilter = Texture.TextureFilter.Nearest;
+        roomOptions.textureMagFilter = Texture.TextureFilter.Nearest;
+        manager.load(ROOM, TiledMap.class, roomOptions);
+
         var options = new TextureLoader.TextureParameter();
         options.minFilter = Texture.TextureFilter.Nearest;
         options.magFilter = Texture.TextureFilter.Nearest;
@@ -40,6 +52,14 @@ public final class GameAssets implements Disposable {
         if (ready) return true;
         if (!manager.update()) return false;
         if (failureReport != null) placeholder = createPlaceholder();
+        try {
+            room = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
+            Gdx.app.log("Room", "Loaded " + ROOM + ": " + room.collision().size() + " collision rectangles, "
+                + room.spawns().size() + " named spawns; player at " + room.player().x() + ", " + room.player().y());
+        } catch (IllegalArgumentException error) {
+            roomReport = error.getMessage();
+            Gdx.app.error("Room", roomReport);
+        }
         ready = true;
         return true;
     }
@@ -52,6 +72,9 @@ public final class GameAssets implements Disposable {
         if (!ready) throw new IllegalStateException("Assets are still loading");
         return placeholder != null ? placeholder : manager.get(previewPath, Texture.class);
     }
+
+    public RoomMap room() { return room; }
+    public String roomReport() { return roomReport; }
 
     public String failureReport() {
         return failureReport;

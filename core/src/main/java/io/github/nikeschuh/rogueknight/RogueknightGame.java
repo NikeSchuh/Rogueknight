@@ -60,7 +60,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         switch (screens.route()) {
             case BOOT -> throw new IllegalStateException("Boot is handled by the loader");
             case TITLE -> {
-                if (input.takePress(Action.CONFIRM)) {
+                if (input.takePress(Action.CONFIRM) && assets.room() != null) {
                     input.clear();
                     playPaused = false;
                     screens.goTo(Route.PLAY);
@@ -83,7 +83,10 @@ public final class RogueknightGame extends ApplicationAdapter {
     private void advanceSmokeTest() {
         switch (screens.route()) {
             case BOOT -> throw new IllegalStateException("Boot is handled by the loader");
-            case TITLE -> screens.goTo(Route.PLAY);
+            case TITLE -> {
+                if (assets.room() == null) throw new IllegalStateException(assets.roomReport());
+                screens.goTo(Route.PLAY);
+            }
             case PLAY -> {
                 if (++smokePasses == 2) {
                     Gdx.app.log("Rogueknight", "Desktop smoke test rendered boot, title and play twice.");

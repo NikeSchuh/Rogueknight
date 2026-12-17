@@ -6,6 +6,7 @@ import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -26,6 +27,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final BooleanSupplier paused;
     private long lastFrameNanos;
     private String lastAction = "";
+    private OrthogonalTiledMapRenderer mapRenderer;
     private boolean loggedPreview;
     private SpriteBatch batch;
     private BitmapFont font;
@@ -43,6 +45,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public void show() {
         batch = new SpriteBatch();
         font = new BitmapFont();
+        if (play != null) mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
         lastFrameNanos = System.nanoTime();
     }
 
@@ -77,7 +80,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         };
         var hint = switch (route) {
             case BOOT -> "Loading assets: " + assets.percentLoaded() + "%";
-            case TITLE -> "Enter to play   |   Esc to exit";
+            case TITLE -> assets.room() == null ? "Room unavailable   |   Esc to exit" : "Enter to play   |   Esc to exit";
             case PLAY -> paused.getAsBoolean() ? "Paused   |   Esc to resume   |   Enter for title"
                 : "Move: WASD/arrows   |   E interact   |   LMB/J attack   |   Space dodge   |   Esc pause";
         };
@@ -86,6 +89,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font.draw(batch, hint, 28, height - 55);
         var report = assets.failureReport();
         if (report != null) font.draw(batch, report, 28, height - 79);
+        if (assets.roomReport() != null) font.draw(batch, assets.roomReport(), 28, height - 174);
         if (route != Route.BOOT) {
             batch.draw(assets.preview(), 28, height - 160, 64, 64);
             font.draw(batch, assets.previewLabel(), 104, height - 110);
@@ -119,7 +123,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var bounds = worldView.bounds();
         if (bounds.width() == 0) return;
 
-        worldView.follow(play.drawX(), play.drawY());
+        var room = assets.room();
+        double actorX = room.player().x() + play.drawX();
+        double actorY = room.player().y() + play.drawY();
+        worldView.follow(actorX, actorY);
         HdpiUtils.glViewport(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
         HdpiUtils.glScissor(bounds.x(), bounds.y(), bounds.width(), bounds.height());
@@ -127,20 +134,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
             ScreenUtils.clear(0.12f, 0.105f, 0.085f, 1f);
             batch.getProjectionMatrix().setToOrtho2D((float) worldView.left(), (float) worldView.bottom(),
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
-            var tile = assets.preview();
+            mapRenderer.setView(batch.getProjectionMatrix(), (float) worldView.left(), (float) worldView.bottom(),
+                WorldViewport.WIDTH, WorldViewport.HEIGHT);
+            mapRenderer.render(room.underActors());
             batch.begin();
-            // A sparse reference grid makes camera motion visible before the room art arrives.
-            int firstX = (int) Math.floor(worldView.left() / 64) * 64;
-            int firstY = (int) Math.floor(worldView.bottom() / 64) * 64;
-            batch.setColor(0.45f, 0.45f, 0.45f, 1f);
-            for (int x = firstX; x <= firstX + WorldViewport.WIDTH + 64; x += 64) {
-                for (int y = firstY; y <= firstY + WorldViewport.HEIGHT + 64; y += 64) {
-                    batch.draw(tile, x, y, 16, 16);
-                }
-            }
-            batch.setColor(1f, 1f, 1f, 1f);
-            batch.draw(tile, Math.round(play.drawX()) - 8, Math.round(play.drawY()) - 8, 16, 16);
+            batch.draw(assets.preview(), Math.round(actorX) - 8, Math.round(actorY) - 8, 16, 16);
             batch.end();
+            mapRenderer.render(room.overActors());
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -150,6 +150,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     @Override
     public void dispose() {
         try {
+            if (mapRenderer != null) mapRenderer.dispose();
             if (font != null) font.dispose();
         } finally {
             font = null;
