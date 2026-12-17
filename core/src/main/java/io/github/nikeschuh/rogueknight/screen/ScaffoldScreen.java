@@ -8,6 +8,7 @@ import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueConversation;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueContext;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
 import io.github.nikeschuh.rogueknight.knowledge.BestiaryCounters;
 import io.github.nikeschuh.rogueknight.combat.SolidOcclusion;
@@ -981,7 +982,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void openDialogue(ContentId node) {
-        dialogue = new DialogueConversation(assets.content(), node, runProgress::knowsFact, runProgress::flag,
+        dialogue = new DialogueConversation(assets.content(), node,
+            () -> new DialogueContext(runProgress.discoveries(), runProgress.worldFlags(), runProgress.equipment()),
             effect -> {
                 switch (effect.kind()) {
                     case SET_FLAG -> runProgress.dialogueFlag(effect.id(), true);
@@ -1018,6 +1020,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var pointer = input.takeMenuClick().orElse(null);
         int hit = pointer == null ? DialoguePanel.OUTSIDE
             : DialoguePanel.hit(dialoguePanel, width, height, pointer.screenX(), pointer.screenY(), speed);
+        if (hit == DialoguePanel.CLOSE) {
+            closeDialogue(false);
+            return;
+        }
         boolean confirm = input.takePress(Action.CONFIRM);
         if (!confirm && hit == DialoguePanel.OUTSIDE) return;
         int selected = dialoguePanel.confirm(hit >= 0 ? hit : -1, speed);

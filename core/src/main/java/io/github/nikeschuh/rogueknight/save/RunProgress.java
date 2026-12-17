@@ -44,6 +44,10 @@ public final class RunProgress {
         return true;
     }
 
+    public Map<ContentId, ContentId> equipment() { return base.equipment(); }
+
+    public Map<ContentId, Boolean> worldFlags() { return Map.copyOf(flags); }
+
     public boolean knowsFact(ContentId fact) { return discoveries.contains(fact); }
 
     public Set<ContentId> discoveries() { return Set.copyOf(discoveries); }

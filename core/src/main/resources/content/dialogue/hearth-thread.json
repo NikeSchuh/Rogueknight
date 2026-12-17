@@ -18,11 +18,15 @@
     "replies": [
       {
         "id": "ask-about-ashwick",
-        "text": "Did Ashwick teach thee that?",
+        "text": "I banked the Ashwick embers. Did I do right?",
         "conditions": [
           {
             "kind": "fact_known",
             "id": "rogueknight:fact/ashwick-brazier"
+          },
+          {
+            "kind": "decision_made",
+            "id": "rogueknight:choice/ashwick-brazier/bank"
           },
           {
             "kind": "flag_set",
@@ -73,12 +77,16 @@
       },
       {
         "id": "trust-choice",
-        "text": "If thou goest, I will trust thy choice.",
+        "text": "I still bear the sword thou gavest me.",
         "target": "rogueknight:dialogue/hearth-thread/trust-choice",
         "conditions": [
           {
             "kind": "fact_known",
             "id": "rogueknight:fact/ashwick-brazier"
+          },
+          {
+            "kind": "item_equipped",
+            "id": "rogueknight:item/starter-sword"
           }
         ]
       }
@@ -104,7 +112,7 @@
     "id": "rogueknight:dialogue/hearth-thread/ashwick",
     "name": "Elin remembers Ashwick",
     "speaker": "rogueknight:speaker/elin",
-    "text": "Aye. At Ashwick they left a coal for whoever came next. I leave thee this.",
+    "text": "Aye. At Ashwick they kept a coal for whoever came next. Thou hast done the same.",
     "effects": [
       {
         "kind": "set_flag",
@@ -142,7 +150,7 @@
     "id": "rogueknight:dialogue/hearth-thread/trust-choice",
     "name": "Trust choice",
     "speaker": "rogueknight:speaker/elin",
-    "text": "Then I trust thee to hear me when I return.",
+    "text": "Then bear it well. It is thy hand I trust, not the steel.",
     "fallback": "end"
   }
 ]

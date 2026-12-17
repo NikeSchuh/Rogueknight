@@ -72,3 +72,11 @@ the wheel or a pointer to browse replies, then Enter or click a visible
 reply to confirm it. Escape closes without selecting. The panel respects
 the accessibility text-speed and text-scale options. The existing brazier
 choice uses the same panel.
+
+Use "decision_made" with a committed choice ID (for example
+"rogueknight:choice/ashwick-brazier/bank"), or "item_equipped" with the
+equipped item's exact ID. A flag that only marks the decision prompt as
+visited cannot stand in for the selected branch. An item in another save or
+not equipped does not qualify. If every reply is hidden, the panel offers
+the authored fallback, labeled Continue or End conversation. Close and Esc
+remain available on every page, even while the line is revealing.

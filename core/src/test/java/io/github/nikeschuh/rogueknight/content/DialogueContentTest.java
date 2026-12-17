@@ -1,6 +1,8 @@
 package io.github.nikeschuh.rogueknight.content;
 
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode.Destination;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueContext;
+import java.util.Map;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode.Effect;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode.EffectKind;
 import org.junit.jupiter.api.Test;
@@ -25,15 +27,19 @@ class DialogueContentTest {
         assertTrue(opening.text().contains("thy thread"));
         var fact = rogue("fact/ashwick-brazier");
         var asked = rogue("flag/asked-about-ashwick");
-        assertTrue(opening.availableReplies(ignored -> false, ignored -> false).isEmpty());
+        assertTrue(opening.availableReplies(DialogueContext.EMPTY).isEmpty());
 
-        var fallback = opening.fallbackIfNoReplies(ignored -> false, ignored -> false).orElseThrow();
+        var fallback = opening.fallbackIfNoReplies(DialogueContext.EMPTY).orElseThrow();
         var elin = catalog.dialogueNode(fallback.next().orElseThrow()).orElseThrow();
         assertEquals("Princess Elin", catalog.speaker(elin.speaker()).orElseThrow().name());
-        assertEquals(Destination.end(), elin.fallbackIfNoReplies(ignored -> false, ignored -> false).orElseThrow());
+        assertEquals(Destination.end(), elin.fallbackIfNoReplies(DialogueContext.EMPTY).orElseThrow());
         assertEquals(List.of(new Effect(EffectKind.SET_FLAG, rogue("flag/elin-explained-thread"))), elin.effects());
 
-        var replies = opening.availableReplies(Set.of(fact)::contains, ignored -> false);
+        var bank = rogue("choice/ashwick-brazier/bank");
+        var sword = rogue("item/starter-sword");
+        var weapon = rogue("slot/weapon");
+        var context = new DialogueContext(Set.of(fact), Map.of(bank, true), Map.of(weapon, sword));
+        var replies = opening.availableReplies(context);
         assertEquals(5, replies.size());
         var reply = replies.get(0);
         assertEquals("ask-about-ashwick", reply.id());
@@ -41,8 +47,8 @@ class DialogueContentTest {
         var followUp = catalog.dialogueNode(reply.target().next().orElseThrow()).orElseThrow();
         assertEquals(elin.speaker(), followUp.speaker());
         assertTrue(followUp.text().contains("Ashwick"));
-        assertTrue(opening.fallbackIfNoReplies(Set.of(fact)::contains, ignored -> false).isEmpty());
-        assertEquals(4, opening.availableReplies(Set.of(fact)::contains, Set.of(asked)::contains).size());
+        assertTrue(opening.fallbackIfNoReplies(context).isEmpty());
+        assertEquals(4, opening.availableReplies(new DialogueContext(Set.of(fact), Map.of(bank, true, asked, true), Map.of(weapon, sword))).size());
     }
 
     @Test

@@ -3,6 +3,7 @@ package io.github.nikeschuh.rogueknight.content;
 import com.badlogic.gdx.utils.JsonValue;
 import io.github.nikeschuh.rogueknight.content.ContentLoader.Location;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueContext;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode.*;
 
 import java.util.ArrayList;
@@ -75,8 +76,12 @@ final class DialogueContent {
             fields(entry, location, at, Set.of("kind", "id", "expected"));
             var expected = entry.get("expected");
             if (expected != null && !expected.isBoolean()) throw location.error(at + ".expected must be boolean");
-            conditions.add(new Condition(kind(ConditionKind.class, entry.get("kind"), location, at),
-                id(entry.get("id"), location, at + ".id"), expected == null || expected.asBoolean()));
+            var kind = kind(ConditionKind.class, entry.get("kind"), location, at);
+            var target = id(entry.get("id"), location, at + ".id");
+            if (kind == ConditionKind.DECISION_MADE && !DialogueContext.isChoice(target)) {
+                throw location.error(at + ".id must be a choice ID");
+            }
+            conditions.add(new Condition(kind, target, expected == null || expected.asBoolean()));
         }
         return conditions;
     }

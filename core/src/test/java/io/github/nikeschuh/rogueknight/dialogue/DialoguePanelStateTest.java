@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static com.badlogic.gdx.Input.Keys.ENTER;
 import static org.junit.jupiter.api.Assertions.*;
@@ -57,7 +59,9 @@ class DialoguePanelStateTest {
     void conversationRenderingIsPureAndEffectsRunOnlyOnEntryOrSelection() {
         var effects = new ArrayList<DialogueNode.Effect>();
         var graph = new DialogueConversation(ContentLoader.loadBundled(), id("dialogue/hearth-thread/ask"),
-            id -> id.equals(id("fact/ashwick-brazier")), ignored -> false, effects::add);
+            () -> new DialogueContext(Set.of(id("fact/ashwick-brazier")),
+                Map.of(id("choice/ashwick-brazier/bank"), true), Map.of(id("slot/weapon"), id("item/starter-sword"))),
+            effects::add);
         assertEquals(5, graph.page().replies().size());
         assertEquals("Sir Rowan", graph.page().speaker());
         assertTrue(effects.isEmpty());

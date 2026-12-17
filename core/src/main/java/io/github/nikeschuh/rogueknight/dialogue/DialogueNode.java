@@ -5,7 +5,6 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 /** Authored dialogue data. Resolving a reply or fallback never applies effects implicitly. */
 public record DialogueNode(ContentId id, String name, ContentId speaker, String text,
@@ -33,14 +32,14 @@ public record DialogueNode(ContentId id, String name, ContentId speaker, String 
         public static Destination to(ContentId id) { return new Destination(Optional.of(id)); }
     }
 
-    public enum ConditionKind { FACT_KNOWN, FLAG_SET }
+    public enum ConditionKind { FACT_KNOWN, FLAG_SET, DECISION_MADE, ITEM_EQUIPPED }
     public record Condition(ConditionKind kind, ContentId id, boolean expected) {
         public Condition {
             Objects.requireNonNull(kind);
             Objects.requireNonNull(id);
         }
-        public boolean matches(Predicate<ContentId> knownFact, Predicate<ContentId> flag) {
-            return (kind == ConditionKind.FACT_KNOWN ? knownFact.test(id) : flag.test(id)) == expected;
+        public boolean matches(DialogueContext context) {
+            return context.matches(kind, id) == expected;
         }
     }
 
@@ -61,18 +60,17 @@ public record DialogueNode(ContentId id, String name, ContentId speaker, String 
             Objects.requireNonNull(target, "reply target");
         }
 
-        public boolean available(Predicate<ContentId> knownFact, Predicate<ContentId> flag) {
-            return conditions.stream().allMatch(condition -> condition.matches(knownFact, flag));
+        public boolean available(DialogueContext context) {
+            return conditions.stream().allMatch(condition -> condition.matches(context));
         }
     }
 
-    public List<Reply> availableReplies(Predicate<ContentId> knownFact, Predicate<ContentId> flag) {
-        return replies.stream().filter(reply -> reply.available(knownFact, flag)).toList();
+    public List<Reply> availableReplies(DialogueContext context) {
+        return replies.stream().filter(reply -> reply.available(context)).toList();
     }
 
-    public Optional<Destination> fallbackIfNoReplies(Predicate<ContentId> knownFact, Predicate<ContentId> flag) {
-        return replies.stream().noneMatch(reply -> reply.available(knownFact, flag))
-            ? Optional.of(fallback) : Optional.empty();
+    public Optional<Destination> fallbackIfNoReplies(DialogueContext context) {
+        return replies.stream().noneMatch(reply -> reply.available(context)) ? Optional.of(fallback) : Optional.empty();
     }
 
     private static void requireText(String value, String field) {

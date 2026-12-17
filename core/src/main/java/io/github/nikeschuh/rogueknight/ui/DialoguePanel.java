@@ -9,6 +9,7 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 
 public final class DialoguePanel {
+    public static final int CLOSE = -3;
     public static final int OUTSIDE = -2;
     public static final int REVEAL = -1;
     public static final ContentId ROWAN = new ContentId("rogueknight:speaker/rowan");
@@ -34,6 +35,7 @@ public final class DialoguePanel {
         var box = Layout.at(width, height);
         int y = height - screenY;
         if (x < box.left + PAD || x >= box.left + box.width - PAD || y < box.bottom || y >= box.top()) return OUTSIDE;
+        if (x >= box.left + box.width - PAD - 74 && y <= box.top() - 13 && y >= box.top() - 47) return CLOSE;
         if (!state.revealed(speed)) return REVEAL;
         int offset = box.top() - HEADER - y;
         if (offset >= 0 && offset < box.rows * ROW && offset % ROW < ROW - 4) {
@@ -62,6 +64,9 @@ public final class DialoguePanel {
         name.draw(batch, page.speaker(), px + 100, box.top() - 25);
         name.setColor(1, 1, 1, 1);
         text.setColor(skin.getColor("ivory"));
+        int closeX = box.left + box.width - PAD - 74;
+        skin.getDrawable("panel").draw(batch, closeX, box.top() - 47, 74, 34);
+        text.draw(batch, "Close", closeX, box.top() - 22, 74, Align.center, false);
         text.draw(batch, state.text(speed), px + 100, box.top() - 57, box.width - 136, Align.left, true);
 
         boolean ready = state.revealed(speed);

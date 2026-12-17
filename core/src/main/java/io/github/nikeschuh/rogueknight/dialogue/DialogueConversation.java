@@ -5,22 +5,21 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Traverses validated authored nodes. Only entering a node or choosing a reply runs effects. */
 public final class DialogueConversation {
     private final ContentCatalog catalog;
-    private final Predicate<ContentId> knownFact;
-    private final Predicate<ContentId> flag;
+    private final Supplier<DialogueContext> context;
     private final Consumer<DialogueNode.Effect> apply;
     private DialogueNode node;
     private List<DialogueNode.Reply> replies;
+    private boolean finished;
 
-    public DialogueConversation(ContentCatalog catalog, ContentId start, Predicate<ContentId> knownFact,
-                                Predicate<ContentId> flag, Consumer<DialogueNode.Effect> apply) {
+    public DialogueConversation(ContentCatalog catalog, ContentId start, Supplier<DialogueContext> context,
+                                Consumer<DialogueNode.Effect> apply) {
         this.catalog = catalog;
-        this.knownFact = knownFact;
-        this.flag = flag;
+        this.context = context;
         this.apply = apply;
         enter(start);
     }
@@ -28,16 +27,25 @@ public final class DialogueConversation {
     private void enter(ContentId id) {
         node = catalog.dialogueNode(id).orElseThrow(() -> new IllegalArgumentException("Unknown dialogue node " + id));
         node.effects().forEach(apply);
-        replies = node.availableReplies(knownFact, flag);
+        replies = node.availableReplies(context.get());
     }
 
     public DialoguePanelState.Page page() {
         var speaker = catalog.speaker(node.speaker()).orElseThrow();
-        return new DialoguePanelState.Page(speaker.id(), speaker.name(), node.text(),
-            replies.stream().map(DialogueNode.Reply::text).toList());
+        var labels = replies.isEmpty()
+            ? List.of(node.fallback().next().isPresent() ? "Continue" : "End conversation")
+            : replies.stream().map(DialogueNode.Reply::text).toList();
+        return new DialoguePanelState.Page(speaker.id(), speaker.name(), node.text(), labels);
     }
 
     public boolean confirm(int selection) {
+        if (finished) return false;
+        var available = node.availableReplies(context.get());
+        if (!replies.equals(available)) {
+            // Do not turn a click on a stale row into a different reply.
+            replies = available;
+            return true;
+        }
         DialogueNode.Destination next;
         if (replies.isEmpty()) next = node.fallback();
         else {
@@ -45,7 +53,10 @@ public final class DialogueConversation {
             reply.effects().forEach(apply);
             next = reply.target();
         }
-        if (next.next().isEmpty()) return false;
+        if (next.next().isEmpty()) {
+            finished = true;
+            return false;
+        }
         enter(next.next().orElseThrow());
         return true;
     }
