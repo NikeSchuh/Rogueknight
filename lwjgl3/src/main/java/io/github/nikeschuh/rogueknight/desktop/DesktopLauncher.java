@@ -15,6 +15,7 @@ public final class DesktopLauncher {
         config.setWindowedMode(960, 540);
         config.useVsync(true);
         var smokeTest = Arrays.asList(args).contains("--smoke");
-        new Lwjgl3Application(new RogueknightGame(smokeTest), config);
+        var simulateMissing = Arrays.asList(args).contains("--missing-development-texture");
+        new Lwjgl3Application(new RogueknightGame(smokeTest, simulateMissing), config);
     }
 }

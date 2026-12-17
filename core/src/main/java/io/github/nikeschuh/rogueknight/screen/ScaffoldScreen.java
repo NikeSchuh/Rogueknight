@@ -5,18 +5,22 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
+import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 
 /** Temporary screen content; every visit owns its own graphics resources. */
 public final class ScaffoldScreen extends ScreenAdapter {
     private final Route route;
     private final boolean logLifecycle;
+    private final GameAssets assets;
+    private boolean loggedPreview;
     private SpriteBatch batch;
     private BitmapFont font;
 
-    public ScaffoldScreen(Route route, boolean logLifecycle) {
+    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets) {
         this.route = route;
         this.logLifecycle = logLifecycle;
+        this.assets = assets;
     }
 
     @Override
@@ -39,7 +43,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             case PLAY -> "Rogueknight | Play";
         };
         var hint = switch (route) {
-            case BOOT -> "Loading...";
+            case BOOT -> "Loading assets: " + assets.percentLoaded() + "%";
             case TITLE -> "Enter to play   |   Esc to exit";
             case PLAY -> "Play scaffold   |   Esc to title";
         };
@@ -47,7 +51,17 @@ public final class ScaffoldScreen extends ScreenAdapter {
         batch.begin();
         font.draw(batch, title, 28, height - 28);
         font.draw(batch, hint, 28, height - 55);
+        var report = assets.failureReport();
+        if (report != null) font.draw(batch, report, 28, height - 79);
+        if (route != Route.BOOT) {
+            batch.draw(assets.preview(), 28, height - 160, 64, 64);
+            font.draw(batch, assets.previewLabel(), 104, height - 110);
+        }
         batch.end();
+        if (logLifecycle && route == Route.TITLE && !loggedPreview) {
+            loggedPreview = true;
+            Gdx.app.log("Assets", "Rendered " + assets.previewLabel());
+        }
     }
 
     @Override
