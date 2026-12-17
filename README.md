@@ -15,7 +15,7 @@ Install JDK 17 and set `JAVA_HOME` to it. The included Gradle 8.14.3 wrapper ver
 
 Core JVM tests run without a display or a libGDX graphics context. Keep simulation logic independent of the desktop launcher so it can be tested here.
 
-The smoke test needs a graphical session with OpenGL. Boot loads packaged assets through libGDX AssetManager before opening the title. Pass `--args=--missing-development-texture` to `:lwjgl3:run` to verify the named checkerboard and missing-asset report without deleting any files. Combine it with `--smoke` to exercise the fallback automatically. Press **Enter** to open the play scaffold, **Esc** to return to the title, or **Esc** from the title to quit. Combat is not implemented yet.
+The smoke test needs a graphical session with OpenGL. Boot loads packaged assets through libGDX AssetManager before opening the title. Pass `--args=--missing-development-texture` to `:lwjgl3:run` to verify the named checkerboard and missing-asset report without deleting any files. Combine it with `--smoke` to exercise the fallback automatically. Press **Enter** to open the play scaffold, **Esc** to return to the title, or **Esc** from the title to quit. Use WASD or the arrow keys to move the placeholder in Play. Its movement runs on a fixed 60 Hz simulation, capped at five ticks per draw; longer stalls drop excess whole ticks. Rendering interpolates between the last two simulation positions. Combat is not implemented yet.
 
 - `core`: game code and libGDX lifecycle.
 - `lwjgl3`: LWJGL3 launcher and desktop packaging.
