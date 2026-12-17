@@ -6,6 +6,7 @@ import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
+import io.github.nikeschuh.rogueknight.knowledge.BestiaryCounters;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
@@ -627,6 +628,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
             var hits = enemy.step(new Point(play.x(), play.y()), moved || rowan.dodgeInvulnerable()
                 || rowan.pose().clip() == Clip.SLASH, meleeWalls, rowanTarget());
             for (var hit : hits) receiveEnemyHit(enemy.id(), hit, enemy.name(), enemy.attackOrigin());
+            if (enemy.sweepDodged() && BestiaryCounters.recordCleanSweepDodge(runProgress,
+                encounterTypes.get(enemy.id()), travel.currentRoom())) {
+                pendingDiscovery = enemy.name() + " counter";
+                hud.showNotice("Discovered: " + pendingDiscovery, true);
+                Gdx.app.log("Knowledge", "Clean sweep dodge: " + enemy.name());
+            }
         }
         if (projectilePreview != null) stepProjectile();
         if (floorZoneQueued || floorZone != null) stepFloorZone();

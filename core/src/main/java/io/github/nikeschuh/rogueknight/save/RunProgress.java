@@ -67,6 +67,10 @@ public final class RunProgress {
         return true;
     }
 
+    public void markEntryUnread(ContentId id) {
+        if (readEntries.remove(id)) autosave.request(AutosaveQueue.Reason.JOURNAL);
+    }
+
     public JournalNotes journal() { return new JournalNotes(factSources, seenEnemies, readEntries); }
 
     public boolean commitChoice(ContentId decision, ContentId option) {

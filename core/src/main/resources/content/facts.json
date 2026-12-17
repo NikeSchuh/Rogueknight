@@ -30,5 +30,18 @@
     "sources": ["rogueknight:source/bellguard-witness"],
     "observation": "The Bellguard plants its leading foot before the sweep.",
     "category": "combat"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/bellguard-sweep-dodged",
+    "name": "Sweep dodged"
+  },
+  {
+    "type": "fact",
+    "id": "rogueknight:fact/bellguard-sweep-dodge",
+    "name": "Dodge the Bellguard sweep",
+    "sources": ["rogueknight:source/bellguard-sweep-dodged"],
+    "observation": "Counter: Dodge through the Bellguard's wide sweep as it lands. The wind-up gives you time to wait for the strike.",
+    "category": "combat"
   }
 ]

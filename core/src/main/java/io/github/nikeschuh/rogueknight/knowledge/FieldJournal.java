@@ -28,18 +28,29 @@ public final class FieldJournal {
     public static List<Entry> entries(ContentCatalog catalog, RunProgress progress, Function<ContentId, String> roomName) {
         var result = new ArrayList<Entry>();
         var notes = progress.journal();
-        for (var id : progress.discoveries()) catalog.fact(id).ifPresent(fact -> {
-            var locations = notes.sources().getOrDefault(id, java.util.Map.of());
-            var sources = fact.sources().stream().filter(locations::containsKey).flatMap(source ->
-                catalog.factSource(source).stream().map(info -> info.name() + " | " + roomName.apply(locations.get(source)))).toList();
-            var category = fact.category().name().toLowerCase(java.util.Locale.ROOT);
-            result.add(new Entry(id, fact.name(), Character.toUpperCase(category.charAt(0)) + category.substring(1),
-                fact.observation(), fact.interpretation().orElse(""), sources, !notes.read().contains(id)));
-        });
-        notes.enemies().forEach((id, room) -> catalog.enemy(id).ifPresent(enemy ->
-            result.add(new Entry(id, enemy.name(), "Enemies", "You have encountered this enemy.", "",
-                List.of("First sighting | " + roomName.apply(room)), !notes.read().contains(id)))));
+        for (var id : progress.discoveries().stream().filter(id -> !BestiaryCounters.bestiaryOnly(id)).toList()) {
+            catalog.fact(id).ifPresent(fact -> {
+                var category = fact.category().name().toLowerCase(java.util.Locale.ROOT);
+                result.add(new Entry(id, fact.name(), Character.toUpperCase(category.charAt(0)) + category.substring(1),
+                    fact.observation(), fact.interpretation().orElse(""), sourceLocations(catalog, notes, fact, roomName),
+                    !notes.read().contains(id)));
+            });
+        }
+        notes.enemies().forEach((id, room) -> catalog.enemy(id).ifPresent(enemy -> {
+            var learned = BestiaryCounters.revealed(catalog, progress, id);
+            var locations = new ArrayList<String>();
+            locations.add("First sighting | " + roomName.apply(room));
+            learned.ifPresent(counter -> locations.addAll(sourceLocations(catalog, notes, counter, roomName)));
+            result.add(new Entry(id, enemy.name(), "Enemies", learned.map(FactRecord::observation)
+                .orElse("You have encountered this enemy."), "", List.copyOf(locations), !notes.read().contains(id)));
+        }));
         result.sort(Comparator.comparing(Entry::category).thenComparing(Entry::title).thenComparing(e -> e.id().value()));
         return List.copyOf(result);
+    }
+    private static List<String> sourceLocations(ContentCatalog catalog, JournalNotes notes, FactRecord fact,
+                                                Function<ContentId, String> roomName) {
+        var locations = notes.sources().getOrDefault(fact.id(), java.util.Map.of());
+        return fact.sources().stream().filter(locations::containsKey).flatMap(source ->
+            catalog.factSource(source).stream().map(info -> info.name() + " | " + roomName.apply(locations.get(source)))).toList();
     }
 }

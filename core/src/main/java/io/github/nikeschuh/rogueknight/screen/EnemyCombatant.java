@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import io.github.nikeschuh.rogueknight.combat.AttackState.Timing;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes;
+import io.github.nikeschuh.rogueknight.combat.CleanDodge;
 import io.github.nikeschuh.rogueknight.combat.BossPhases;
 import io.github.nikeschuh.rogueknight.combat.DamageFormula.Defense;
 import io.github.nikeschuh.rogueknight.combat.DamageFormula.Profile;
@@ -52,6 +53,8 @@ final class EnemyCombatant {
     private boolean warningStarted;
     private int shapeIndex;
     private GroundFootprint footprint;
+    private final CleanDodge cleanDodge = new CleanDodge();
+    private boolean sweepDodged;
     private GroundWarningRenderer warning;
 
     EnemyCombatant(RoomMap room) {
@@ -90,15 +93,18 @@ final class EnemyCombatant {
 
     List<Hit> step(Point player, boolean noisy, List<Bounds> walls, Target playerTarget) {
         warningStarted = false;
+        sweepDodged = false;
         if (health.current() == 0) return List.of();
         var push = impact.step();
         if (push != null) walker.displace(collision, push.dx(), push.dy());
         decision = brain.step(walker.position(), player, noisy, walls);
         if (decision.state() == State.TELEGRAPH && footprint == null) {
             lockWarning(walls);
+            cleanDodge.beginSweep();
             warningStarted = true;
         }
         if (decision.state() != State.TELEGRAPH && decision.state() != State.EXECUTE) {
+            if (footprint instanceof GroundFootprint.Wedge) sweepDodged = cleanDodge.finishSweep();
             footprint = null;
             warning = null;
         }
@@ -109,8 +115,10 @@ final class EnemyCombatant {
             walker.stop();
         }
         if (decision.state() != State.EXECUTE || footprint == null) return List.of();
-        return brain.resolveGround(new Attacker(id, Faction.ENEMY, CombatAttributes.ROWAN_BASE), phases != null && phases.phase() > 1 ? PHASE_TWO_DAMAGE : damage,
+        var hits = brain.resolveGround(new Attacker(id, Faction.ENEMY, CombatAttributes.ROWAN_BASE), phases != null && phases.phase() > 1 ? PHASE_TWO_DAMAGE : damage,
             footprint, List.of(playerTarget));
+        if (footprint instanceof GroundFootprint.Wedge sweep) cleanDodge.sample(sweep, playerTarget, hits);
+        return hits;
     }
 
     private void lockWarning(List<Bounds> walls) {
@@ -140,6 +148,8 @@ final class EnemyCombatant {
         String state = brain.stunned() ? "RECOVER (staggered)" : decision == null ? "IDLE" : decision.state().toString();
         return "Enemy: " + state + " | Interrupted: " + interrupted;
     }
+
+    boolean sweepDodged() { return sweepDodged; }
 
     boolean warningStarted() { return warningStarted; }
 
