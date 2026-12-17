@@ -43,5 +43,24 @@
     "sources": ["rogueknight:source/bellguard-sweep-dodged"],
     "observation": "Counter: Dodge through the Bellguard's wide sweep as it lands. The wind-up gives you time to wait for the strike.",
     "category": "combat"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/ashwick-watch-tablet",
+    "name": "Entry watch tablet"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/ashwick-watch-plaque",
+    "name": "Courtyard watch plaque"
+  },
+  {
+    "type": "fact",
+    "id": "rogueknight:fact/ashwick-defaced-watch-seal",
+    "name": "The defaced watch seal",
+    "sources": ["rogueknight:source/ashwick-watch-tablet", "rogueknight:source/ashwick-watch-plaque"],
+    "observation": "The crown has been chiseled off the seal of Ashwick's watch.",
+    "interpretation": "The watch may have rejected the Crown before the crypt fell.",
+    "category": "world"
   }
 ]

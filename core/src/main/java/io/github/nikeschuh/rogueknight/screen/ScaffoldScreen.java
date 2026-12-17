@@ -7,6 +7,7 @@ import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
 import io.github.nikeschuh.rogueknight.knowledge.BestiaryCounters;
+import io.github.nikeschuh.rogueknight.combat.SolidOcclusion;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
@@ -894,7 +895,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         travel.updatePosition(x, y);
         selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
-            .filter(target -> !travel.locked(target.id())).toList(), x, y, facingX, facingY).orElse(null);
+            .filter(target -> !travel.locked(target.id()))
+            .filter(target -> travel.room().factSource(target.id()) == null
+                || SolidOcclusion.clear(x, y, target.centerX(), target.centerY(), meleeWalls))
+            .toList(), x, y, facingX, facingY).orElse(null);
         if (input.takePress(Action.INTERACT)) {
             if (selectedTarget == null) {
                 failedAction();
@@ -906,12 +910,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 return;
             }
             var source = travel.room().factSource(selectedTarget.id());
-            if (source != null) inspectEvidence(source);
-            if (travel.currentRoom().equals(RoomTravel.ENTRY) && selectedTarget.id().equals("brazier")) {
-                inspectBrazier();
+            if (source != null) {
+                inspectEvidence(source);
+                // The brazier is also a separate campaign choice. Pure clues never change focus or combat state.
+                if (travel.currentRoom().equals(RoomTravel.ENTRY) && selectedTarget.id().equals("brazier")) inspectBrazier();
                 return;
             }
-            if (source != null) return;
             pendingArrival = travel.enter(selectedTarget.id()).orElse(null);
             if (pendingArrival == null) {
                 String practiceAction = training == null ? null : training.interact(selectedTarget.id());

@@ -35,9 +35,16 @@ optional **interpretation**, and a journal category: `world`, `combat`,
 keep conclusions separate. For example, warm coals under ash are observable;
 why the keeper banked them is an interpretation.
 
-In Tiled, attach a namespaced `factSource` to an interactable. A new source
-can reveal one or more facts; each fact is stored in the save only once by its
-stable ID. Seeing another source for that fact does not duplicate its journal
-entry or queue another autosave. The record's list names authored alternatives,
-not evidence the player has personally visited. Try inspecting the brazier and
-reading the keeper's slate in Ashwick Entry in either order.
+In Tiled, attach a namespaced `factSource` to an interactable. Set
+`evidenceMarker=true` to draw a readable scene marker. Keep it within reach
+and on the player side of walls. Interacting with a standalone clue records
+its evidence and shows a notice without opening dialogue, changing focus,
+canceling attacks, or pausing the simulation. The intro brazier also offers
+a separate, existing campaign choice.
+
+Each fact is keyed by its stable ID. A new source for a known fact adds its
+location and autosaves without duplicating the journal entry; inspecting the
+same source again does not require another write. The matching watch tablet in
+Ashwick Entry and watch plaque in the courtyard both reveal
+`rogueknight:fact/ashwick-defaced-watch-seal`. They work in either order. The
+fact's source list describes authored alternatives, not places already visited.
