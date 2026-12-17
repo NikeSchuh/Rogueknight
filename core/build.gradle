@@ -21,3 +21,12 @@ tasks.register('validateCampaign', JavaExec) {
         .getOrElse('core/src/main/resources/content/campaign.json')
     args rootProject.file(manifest).absolutePath, providers.gradleProperty('campaignMode').getOrElse('release')
 }
+
+tasks.register('verifyTestReplay', JavaExec) {
+    group = 'verification'
+    description = 'Record a fixed-input test session and verify its headless replay.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.simulation.replay.TestReplayCheck'
+    systemProperty 'java.awt.headless', 'true'
+    args layout.buildDirectory.file('replays/test-session.json').get().asFile.absolutePath
+}

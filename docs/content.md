@@ -21,3 +21,7 @@ gradlew.bat :core:validateCampaign -PcampaignMode=development -PcampaignManifest
 ```
 
 On macOS/Linux use `./gradlew`. The default mode is `release`. In development, a declared record with explicit boolean `"placeholder": true` may omit its required links. Provided links are still checked, and dangling IDs are errors in both modes. Release rejects every marked placeholder, even if it is complete or unreferenced.
+
+## Headless test replay (T018)
+
+Run `gradlew.bat :core:verifyTestReplay` (or `./gradlew :core:verifyTestReplay`) to record one second of scripted movement and attack inputs. The command writes `core/build/replays/test-session.json`: version 1, the signed 64-bit run seed, and one input record per fixed tick with movement axes and an attack-press flag. It reloads the file and replays it from a fresh simulation without a renderer or a wall clock. It fails unless final positions, total ticks, attack and strike counts, loot roll counts, and ordered outcomes match the original session. This records a headless test scenario, not saves or arbitrary live desktop runs.
