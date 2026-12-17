@@ -68,3 +68,13 @@ tasks.register('validateSpriteMetadata', JavaExec) {
         args rootProject.file(values[0]).absolutePath, values[1], rootProject.file(values[2]).absolutePath
     }
 }
+
+tasks.register('verifyViewportResize', JavaExec) {
+    group = 'verification'
+    description = 'Verify mouse projection before and after resizing a real desktop window.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.tools.ViewportResizeCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
