@@ -56,6 +56,7 @@ import io.github.nikeschuh.rogueknight.animation.RowanAnimator;
 import io.github.nikeschuh.rogueknight.animation.RowanAnimator.Clip;
 import io.github.nikeschuh.rogueknight.simulation.WalkDirection;
 import com.badlogic.gdx.utils.ScreenUtils;
+import io.github.nikeschuh.rogueknight.assets.ActorSpriteSet.Sprite;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.audio.AudioBuses.Bus;
 import io.github.nikeschuh.rogueknight.audio.AudioProbe;
@@ -128,7 +129,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
     private WorldFramebuffer worldFramebuffer;
-    private WorldLighting worldLighting;
+    private WorldEffects worldEffects;
     private final ActionInput input;
     private final PauseMenu pauseMenu;
     private final VolumeOptions volumeOptions;
@@ -231,7 +232,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font = new BitmapFont();
         if (route == Route.PLAY) {
             worldFramebuffer = new WorldFramebuffer();
-            worldLighting = new WorldLighting();
+            worldEffects = new WorldEffects(debug != null && debug.failWorldShaderCompilation());
             var initial = startingSave == null
                 ? SaveSlots.newRun(runSeed, RoomTravel.ENTRY, assets.room().player().x(), assets.room().player().y())
                 : startingSave;
@@ -277,6 +278,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     private void resizeWorld(int width, int height) {
         worldView.resize(width, height, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+    }
+
+    @Override
+    public void pause() {
+        // Release optional GL state while the context is still live. The first
+        // frame after resume rebuilds it or falls back again on the current GPU.
+        if (worldEffects != null) worldEffects.dispose();
     }
 
     @Override
@@ -891,11 +899,18 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             worldFramebuffer.end();
         }
-        worldLighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
+        var lighting = worldEffects.forFrame(access.fullWorldEffects());
+        if (lighting != null) drawWorldEffects(lighting, room, actorSprite, actorX, actorY);
+        worldFramebuffer.present(batch, bounds, lighting);
+    }
+
+    private void drawWorldEffects(WorldLighting lighting, RoomMap room, Sprite actorSprite,
+                                  double actorX, double actorY) {
+        lighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
         boolean fogEnabled = access.atmosphericFog() && room.fog().density() > 0;
-        worldLighting.renderFog(batch, combatPixel, room.fog(), fogEnabled, worldView.left(), worldView.bottom(),
+        lighting.renderFog(batch, combatPixel, room.fog(), fogEnabled, worldView.left(), worldView.bottom(),
             room.width(), room.height(), actorX, actorY);
-        worldLighting.renderEmissive(batch, () -> {
+        lighting.renderEmissive(batch, () -> {
             ShrineView.drawEmissive(batch, combatPixel, room.shrines());
             drawWispEmission(room);
             hitFeedback.drawEmissive(batch, combatPixel, play.ticks(), access.reducedFlashes());
@@ -910,7 +925,6 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (enemyPreview != null) enemyPreview.protectFog(batch, combatPixel);
             for (var enemy : encounterEnemies) enemy.protectFog(batch, combatPixel);
         } : null);
-        worldFramebuffer.present(batch, bounds, worldLighting);
     }
 
     private void protectEnemy(EnemyCombatant enemy) {
@@ -1378,9 +1392,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             font = null;
             try {
-                if (worldLighting != null) worldLighting.dispose();
+                if (worldEffects != null) worldEffects.dispose();
             } finally {
-                worldLighting = null;
+                worldEffects = null;
                 disposeFramebufferAndBatch();
             }
         }

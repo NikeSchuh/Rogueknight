@@ -13,14 +13,25 @@ import io.github.nikeschuh.rogueknight.world.FogProfile;
 
 /** Quarter-world-scale atmospheric density; final color mixes in world pixels before native UI. */
 final class WorldFog implements Disposable {
+    static final String FRAGMENT = "shaders/world-fog.frag";
     static final int WIDTH = WorldViewport.WIDTH / 4, HEIGHT = WorldViewport.HEIGHT / 4;
     private static final int TEXTURE_UNIT = 3;
-    private final FrameBuffer buffer = new FrameBuffer(Pixmap.Format.RGBA8888, WIDTH, HEIGHT, false);
+    private final FrameBuffer buffer;
     private final Matrix4 projection = new Matrix4().setToOrtho2D(0, 0, WIDTH, HEIGHT);
     private final Matrix4 previousProjection = new Matrix4();
-    private final ShaderProgram shader = createShader();
+    private final ShaderProgram shader;
     private Texture sampled;
     private FogProfile profile = FogProfile.CLEAR;
+
+    WorldFog(String fragment) {
+        shader = createShader(fragment);
+        try {
+            buffer = new FrameBuffer(Pixmap.Format.RGBA8888, WIDTH, HEIGHT, false);
+        } catch (RuntimeException | Error failure) {
+            WorldEffects.disposeAfterFailure(failure, shader);
+            throw failure;
+        }
+    }
 
     void render(SpriteBatch batch, Texture white, FogProfile atmosphere, boolean enabled, double left, double bottom,
                 float roomWidth, float roomHeight, double playerX, double playerY) {
@@ -66,22 +77,15 @@ final class WorldFog implements Disposable {
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
     }
 
-    private static ShaderProgram createShader() {
-        var program = new ShaderProgram(
+    private static ShaderProgram createShader(String fragment) {
+        return WorldEffects.shader(FRAGMENT,
             "attribute vec4 a_position; attribute vec2 a_texCoord0; uniform mat4 u_projTrans;"
                 + " varying vec2 v_texCoords; varying vec2 v_raster;"
                 + " void main(){ v_texCoords=a_texCoord0; v_raster=a_position.xy; gl_Position=u_projTrans*a_position; }",
-            Gdx.files.internal("shaders/world-fog.frag").readString());
-        if (!program.isCompiled()) {
-            String log = program.getLog();
-            program.dispose();
-            throw new IllegalStateException("World fog shader could not compile: " + log);
-        }
-        return program;
+            fragment);
     }
 
     @Override public void dispose() {
-        try { shader.dispose(); }
-        finally { buffer.dispose(); }
+        WorldEffects.disposeAll(buffer, shader);
     }
 }

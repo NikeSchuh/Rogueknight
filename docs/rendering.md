@@ -82,3 +82,21 @@ footprints, keylines and countdowns above fog without altering emissive protecti
 HUD, overlays and menus still draw after the world composite. The OpenGL verifier
 checks the 160 × 90 field, gradual falloff, biome tint, marker/UI color preservation,
 disable/re-enable behavior and GPU cleanup.
+
+### Optional effects and fallback
+
+**Options → Accessibility → World effects** is a per-installation Full/Low
+switch. Full is the default. Low skips the lighting, shadows, emission and fog
+passes entirely, keeping the same pixel viewport, play controls, warnings and
+HUD. It does not change the separate Atmospheric fog preference.
+
+If a Full shader or render target fails to start, the game logs the cause and
+continues using the default SpriteBatch shader. It does not retry each frame.
+Low or an application pause releases optional GPU resources; selecting Full
+again or resuming allows a clean retry. The world framebuffer remains usable
+independently of those optional effects.
+
+`./gradlew :lwjgl3:verifyWorldEffectsFallback` uses real OpenGL to exercise compile
+and link failures, resource deletion, Low/Full switching and recreation of the
+desktop context. The development launcher accepts `--fail-world-shader` to
+reject the fog shader and show the automatic fallback in the actual game.

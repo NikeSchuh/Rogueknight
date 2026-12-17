@@ -7,6 +7,7 @@ public final class DevelopmentLauncher {
 
     public static void main(String[] args) {
         boolean visible = Arrays.asList(args).contains("--debug-overlay");
-        DesktopLauncher.launch(args, () -> new DevelopmentOverlay(visible));
+        boolean failWorldShader = Arrays.asList(args).contains("--fail-world-shader");
+        DesktopLauncher.launch(args, () -> new DevelopmentOverlay(visible, failWorldShader));
     }
 }

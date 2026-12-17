@@ -17,20 +17,51 @@ import io.github.nikeschuh.rogueknight.world.FogProfile;
 import io.github.nikeschuh.rogueknight.world.LightOcclusion.Prepared;
 import io.github.nikeschuh.rogueknight.world.PointLight;
 
+import java.util.function.Function;
+
 /** Additive illumination in world-pixel space, sampled only by the world composite. */
 final class WorldLighting implements Disposable {
     private static final int SHADOW_BIT = 1;
-    private final FrameBuffer buffer = new FrameBufferBuilder(WorldViewport.WIDTH, WorldViewport.HEIGHT)
-        .addBasicColorTextureAttachment(Pixmap.Format.RGBA8888)
-        .addBasicStencilRenderBuffer()
-        .build();
-    private final WorldEmissive emissive = new WorldEmissive();
-    private final WorldFog fog = new WorldFog();
-    private final ShapeRenderer shadowMesh = new ShapeRenderer();
-    private final Texture falloff = createFalloff();
-    private final ShaderProgram shader = createShader();
+    static final String FRAGMENT = "shaders/world-light.frag";
+    private final FrameBuffer buffer;
+    private final WorldEmissive emissive;
+    private final WorldFog fog;
+    private final ShapeRenderer shadowMesh;
+    private final Texture falloff;
+    private final ShaderProgram shader;
     private final Color previous = new Color();
     private Texture sampled;
+
+    WorldLighting() { this(WorldEffects::source); }
+
+    WorldLighting(Function<String, String> fragments) {
+        ShaderProgram program = null;
+        WorldFog fogPass = null;
+        FrameBuffer target = null;
+        WorldEmissive emissivePass = null;
+        ShapeRenderer mesh = null;
+        Texture gradient = null;
+        try {
+            program = createShader(fragments.apply(FRAGMENT));
+            fogPass = new WorldFog(fragments.apply(WorldFog.FRAGMENT));
+            target = new FrameBufferBuilder(WorldViewport.WIDTH, WorldViewport.HEIGHT)
+                .addBasicColorTextureAttachment(Pixmap.Format.RGBA8888)
+                .addBasicStencilRenderBuffer()
+                .build();
+            emissivePass = new WorldEmissive();
+            mesh = new ShapeRenderer();
+            gradient = createFalloff();
+        } catch (RuntimeException | Error failure) {
+            WorldEffects.disposeAfterFailure(failure, gradient, mesh, emissivePass, target, fogPass, program);
+            throw failure;
+        }
+        shader = program;
+        fog = fogPass;
+        buffer = target;
+        emissive = emissivePass;
+        shadowMesh = mesh;
+        falloff = gradient;
+    }
 
     void render(SpriteBatch batch, Iterable<Prepared> lights, double left, double bottom) {
         int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
@@ -156,30 +187,14 @@ final class WorldLighting implements Disposable {
         }
     }
 
-    private static ShaderProgram createShader() {
-        ShaderProgram program = new ShaderProgram(
+    private static ShaderProgram createShader(String fragment) {
+        return WorldEffects.shader(FRAGMENT,
             "attribute vec4 a_position; attribute vec2 a_texCoord0; uniform mat4 u_projTrans;"
                 + " varying vec2 v_texCoords; void main(){ v_texCoords=a_texCoord0; gl_Position=u_projTrans*a_position; }",
-            Gdx.files.internal("shaders/world-light.frag").readString());
-        if (!program.isCompiled()) {
-            String log = program.getLog();
-            program.dispose();
-            throw new IllegalStateException("World lighting shader could not compile: " + log);
-        }
-        return program;
+            fragment);
     }
 
     @Override public void dispose() {
-        try {
-            shader.dispose();
-            falloff.dispose();
-            shadowMesh.dispose();
-        } finally {
-            try { fog.dispose(); }
-            finally {
-                try { emissive.dispose(); }
-                finally { buffer.dispose(); }
-            }
-        }
+        WorldEffects.disposeAll(falloff, shadowMesh, emissive, buffer, fog, shader);
     }
 }

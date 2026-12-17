@@ -27,15 +27,19 @@ import java.util.Map;
 final class DevelopmentOverlay implements PlayDebugView {
     private final ShapeRenderer lines = new ShapeRenderer();
     private boolean visible;
+    private final boolean failWorldShader;
 
-    DevelopmentOverlay(boolean visible) {
+    DevelopmentOverlay(boolean visible, boolean failWorldShader) {
         this.visible = visible;
+        this.failWorldShader = failWorldShader;
     }
 
     @Override public boolean frame(boolean allowToggle) {
         if (allowToggle && Gdx.input.isKeyJustPressed(Input.Keys.F3)) visible = !visible;
         return visible;
     }
+
+    @Override public boolean failWorldShaderCompilation() { return failWorldShader; }
 
     @Override public boolean enemyCombatPreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F11); }
 

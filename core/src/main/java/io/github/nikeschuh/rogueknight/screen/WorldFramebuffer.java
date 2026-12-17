@@ -43,14 +43,14 @@ final class WorldFramebuffer implements Disposable {
         batch.setColor(Color.WHITE);
         batch.disableBlending();
         var previousShader = batch.getShader();
-        if (lights != null) batch.setShader(lights.shader());
+        batch.setShader(lights == null ? null : lights.shader());
         batch.begin();
         try {
             if (lights != null) lights.bindForComposite();
             batch.draw(image, bounds.x(), bounds.y(), bounds.width(), bounds.height());
         } finally {
             batch.end();
-            if (lights != null) batch.setShader(previousShader);
+            batch.setShader(previousShader);
             if (wasBlending) batch.enableBlending();
             batch.setColor(previousColor);
         }

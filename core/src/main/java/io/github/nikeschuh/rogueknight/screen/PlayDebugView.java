@@ -22,6 +22,7 @@ public interface PlayDebugView {
     default boolean projectilePreview() { return false; }
     default boolean navigationPreview() { return false; }
     default boolean enemyCombatPreview() { return false; }
+    default boolean failWorldShaderCompilation() { return false; }
     default List<Target> sparringTargets(RoomMap room) { return List.of(); }
     default EnemyPerception perceptionScout(RoomMap room) { return null; }
 

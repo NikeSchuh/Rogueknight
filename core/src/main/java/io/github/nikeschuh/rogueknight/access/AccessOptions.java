@@ -9,7 +9,8 @@ public final class AccessOptions {
         REDUCED_FLASHES("Reduced flashes", "access-reduced-flashes", 0, new int[]{0, 1}, new String[]{"Off", "On"}),
         SHAKE("Camera shake", "access-camera-shake", 2, new int[]{0, 25, 50, 100}, null),
         SOUND_CUES("Visual sound cues", "access-sound-cues", 0, new int[]{0, 1}, new String[]{"Off", "On"}),
-        ATMOSPHERIC_FOG("Atmospheric fog", "access-atmospheric-fog", 1, new int[]{0, 1}, new String[]{"Off", "On"});
+        ATMOSPHERIC_FOG("Atmospheric fog", "access-atmospheric-fog", 1, new int[]{0, 1}, new String[]{"Off", "On"}),
+        WORLD_EFFECTS("World effects", "access-world-effects", 1, new int[]{0, 1}, new String[]{"Low", "Full"});
 
         public final String label;
         final String key;
@@ -54,6 +55,7 @@ public final class AccessOptions {
     public int charsPerSecond() { return value(Option.TEXT_SPEED); }
     public float cameraShake() { return value(Option.SHAKE) / 100f; }
     public boolean reducedFlashes() { return value(Option.REDUCED_FLASHES) != 0; }
+    public boolean fullWorldEffects() { return value(Option.WORLD_EFFECTS) != 0; }
     public boolean atmosphericFog() { return value(Option.ATMOSPHERIC_FOG) != 0; }
     public boolean soundCues() { return value(Option.SOUND_CUES) != 0; }
 }

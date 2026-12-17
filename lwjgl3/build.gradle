@@ -110,3 +110,13 @@ tasks.register('verifyWorldFramebuffer', JavaExec) {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+tasks.register('verifyWorldEffectsFallback', JavaExec) {
+    group = 'verification'
+    description = 'Verify the default world shader, compile failure cleanup, and a recreated desktop GL context.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.screen.WorldEffectsFallbackCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

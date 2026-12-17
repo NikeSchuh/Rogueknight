@@ -7,7 +7,7 @@ import io.github.nikeschuh.rogueknight.access.TextReveal;
 
 public final class AccessibilityView {
     private static final int W = 556;
-    private static final int H = 388;
+    private static final int H = 420;
     private static final int START = 94;
     private static final int STEP = 33;
     private static final int BUTTON = 29;
@@ -40,9 +40,9 @@ public final class AccessibilityView {
         }
         font.setColor(.92f, .73f, .50f, 1f);
         font.draw(batch, TextReveal.at("Preview: The hearth is still warm.", previewTime, options.charsPerSecond()),
-            left + 20, top - 334);
+            left + 20, top - 367);
         font.setColor(skin.getColor("ivory"));
-        font.draw(batch, "Left/Right adjust  |  Enter select  |  Esc back", left + 20, top - 363);
+        font.draw(batch, "Left/Right adjust  |  Enter select  |  Esc back", left + 20, top - 396);
         font.setColor(1,1,1,1);
         heading.setColor(1,1,1,1);
     }

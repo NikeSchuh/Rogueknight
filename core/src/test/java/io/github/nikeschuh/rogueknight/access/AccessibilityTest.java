@@ -25,6 +25,8 @@ class AccessibilityTest {
             });
         var options = new AccessOptions(prefs);
         assertTrue(options.atmosphericFog());
+        assertTrue(options.fullWorldEffects());
+        options.adjust(Option.WORLD_EFFECTS, -1);
         options.adjust(Option.ATMOSPHERIC_FOG, 1);
         options.adjust(Option.TEXT_SCALE, 2);
         options.adjust(Option.TEXT_SPEED, -1);
@@ -38,6 +40,9 @@ class AccessibilityTest {
         assertEquals(0f, reloaded.cameraShake());
         assertTrue(reloaded.soundCues());
         assertFalse(reloaded.atmosphericFog());
+        assertFalse(reloaded.fullWorldEffects());
+        reloaded.adjust(Option.WORLD_EFFECTS, 1);
+        assertTrue(new AccessOptions(prefs).fullWorldEffects());
         reloaded.adjust(Option.ATMOSPHERIC_FOG, 1);
         assertTrue(new AccessOptions(prefs).atmosphericFog());
     }
