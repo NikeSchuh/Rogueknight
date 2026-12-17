@@ -11,11 +11,11 @@ Install JDK 17 and set `JAVA_HOME` to it. The included Gradle 8.14.3 wrapper ver
 | Build | `gradlew.bat build` | `./gradlew build` |
 | Core JVM tests | `gradlew.bat :core:test` | `./gradlew :core:test` |
 | Run | `gradlew.bat :lwjgl3:run` | `./gradlew :lwjgl3:run` |
-| Render one frame and exit | `gradlew.bat :lwjgl3:run --args=--smoke` | `./gradlew :lwjgl3:run --args=--smoke` |
+| Exercise both screen cycles and exit | `gradlew.bat :lwjgl3:run --args=--smoke` | `./gradlew :lwjgl3:run --args=--smoke` |
 
 Core JVM tests run without a display or a libGDX graphics context. Keep simulation logic independent of the desktop launcher so it can be tested here.
 
-The smoke test needs a graphical session with OpenGL. The current build is a startup screen, not a playable combat prototype.
+The smoke test needs a graphical session with OpenGL. Boot advances automatically to the title. Press **Enter** to open the play scaffold, **Esc** to return to the title, or **Esc** from the title to quit. Combat is not implemented yet.
 
 - `core`: game code and libGDX lifecycle.
 - `lwjgl3`: LWJGL3 launcher and desktop packaging.

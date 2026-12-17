@@ -3,49 +3,78 @@ package io.github.nikeschuh.rogueknight;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.utils.ScreenUtils;
+import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
+import io.github.nikeschuh.rogueknight.screen.ScreenRouter;
+import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 
 public final class RogueknightGame extends ApplicationAdapter {
     private final boolean smokeTest;
-    private SpriteBatch batch;
-    private BitmapFont font;
+    private final ScreenRouter screens;
+    private int smokePasses;
 
     public RogueknightGame(boolean smokeTest) {
         this.smokeTest = smokeTest;
+        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest));
     }
 
     @Override
     public void create() {
-        batch = new SpriteBatch();
-        font = new BitmapFont();
+        screens.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        screens.goTo(Route.BOOT);
     }
 
     @Override
     public void resize(int width, int height) {
-        batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+        screens.resize(width, height);
     }
 
     @Override
     public void render() {
-        ScreenUtils.clear(0.10f, 0.075f, 0.065f, 1f);
-        batch.begin();
-        font.draw(batch, "Rogueknight", 28, Gdx.graphics.getHeight() - 28);
-        font.draw(batch, "Desktop scaffold   |   Esc to exit", 28, Gdx.graphics.getHeight() - 55);
-        batch.end();
-
+        screens.render(Gdx.graphics.getDeltaTime());
         if (smokeTest) {
-            Gdx.app.log("Rogueknight", "Desktop smoke test rendered a frame.");
+            advanceSmokeTest();
+            return;
         }
-        if (smokeTest || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            Gdx.app.exit();
+
+        switch (screens.route()) {
+            case BOOT -> screens.goTo(Route.TITLE);
+            case TITLE -> {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) screens.goTo(Route.PLAY);
+                else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+            }
+            case PLAY -> {
+                if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) screens.goTo(Route.TITLE);
+            }
+        }
+    }
+
+    private void advanceSmokeTest() {
+        switch (screens.route()) {
+            case BOOT -> screens.goTo(Route.TITLE);
+            case TITLE -> screens.goTo(Route.PLAY);
+            case PLAY -> {
+                if (++smokePasses == 2) {
+                    Gdx.app.log("Rogueknight", "Desktop smoke test rendered boot, title and play twice.");
+                    Gdx.app.exit();
+                } else {
+                    screens.goTo(Route.BOOT);
+                }
+            }
         }
     }
 
     @Override
+    public void pause() {
+        screens.pause();
+    }
+
+    @Override
+    public void resume() {
+        screens.resume();
+    }
+
+    @Override
     public void dispose() {
-        font.dispose();
-        batch.dispose();
+        screens.close();
     }
 }
