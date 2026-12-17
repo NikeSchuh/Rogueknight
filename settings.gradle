@@ -1,2 +1,2 @@
 rootProject.name = 'Rogueknight'
-include 'core', 'desktop'
+include 'core', 'lwjgl3'
