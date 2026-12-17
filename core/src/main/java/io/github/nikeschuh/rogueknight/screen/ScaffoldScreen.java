@@ -2,6 +2,7 @@ package io.github.nikeschuh.rogueknight.screen;
 
 import com.badlogic.gdx.Gdx;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
+import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
@@ -265,7 +266,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (route != Route.BOOT) assets.setTextScale(access.textScale());
         HdpiUtils.glViewport(0, 0, width, height);
         if (play != null) {
-            debugVisible = debug != null && debug.frame(input.active());
+            debugVisible = debug != null && debug.frame(input.active() && input.focus() == Focus.GAMEPLAY);
             advancePlay();
             ScreenUtils.clear(0, 0, 0, 1);
             drawWorld(delta);
@@ -357,11 +358,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         batch.end();
         if (hud != null) {
-            boolean hudActive = input.active() && !pauseMenu.open();
+            boolean hudActive = input.active() && input.focus() == Focus.GAMEPLAY;
             hud.draw(delta, resources, rowan, flask,
                 selectedTarget == null || !hudActive || brazierSelection != null ? null : selectedTarget.prompt(),
                 hudActive && brazierSelection == null, bossHud(hudActive && brazierSelection == null),
-                brazierSelection == null || pauseMenu.open() ? -1 : brazierSelection.ordinal(), access.textScale(), access.charsPerSecond(),
+                brazierSelection == null ? -1 : brazierSelection.ordinal(), !pauseMenu.open(), access.textScale(), access.charsPerSecond(),
                 access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
             if (pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
@@ -831,7 +832,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     private void updateInteraction(double x, double y) {
         selectedTarget = null;
-        if (pauseMenu.open() || !input.active() || rowan.fallenOrFalling() || brazierSelection != null) return;
+        if (input.focus() != Focus.GAMEPLAY || !input.active() || rowan.fallenOrFalling()) return;
 
         var aim = input.aim().orElse(null);
         int walkX = input.walkX();
@@ -881,25 +882,42 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         brazierSelection = BrazierChoice.TEND;
         rowan.interruptTransient();
-        input.suppressUntilRelease();
+        input.focus(Focus.DIALOGUE);
     }
+
+    public Focus playFocus() { return brazierSelection == null ? Focus.GAMEPLAY : Focus.DIALOGUE; }
 
     /** Also used on an orderly window close, before flushing the last frame's events. */
     public void updateBrazierChoice() {
-        if (brazierSelection == null || !input.active()) return;
+        if (brazierSelection == null || input.focus() != Focus.DIALOGUE || !input.active()) return;
+        if (input.takeMenuBack()) {
+            closeBrazierChoice(false);
+            return;
+        }
         if (input.takePress(Action.WALK_LEFT) || input.takePress(Action.WALK_UP)) brazierSelection = BrazierChoice.TEND;
         if (input.takePress(Action.WALK_RIGHT) || input.takePress(Action.WALK_DOWN)) brazierSelection = BrazierChoice.BANK;
-        if (input.takeMenuBack()) {
-            brazierSelection = null;
-            input.suppressUntilRelease();
-            audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
-        } else if (input.takePress(Action.CONFIRM)) {
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int hit = hud.choiceAt(aim.screenX(), aim.screenY());
+            if (hit == 2) closeBrazierChoice(false);
+            else if (hit >= 0) {
+                brazierSelection = BrazierChoice.values()[hit];
+                closeBrazierChoice(true);
+            }
+            return;
+        }
+        if (input.takePress(Action.CONFIRM)) closeBrazierChoice(true);
+    }
+
+    private void closeBrazierChoice(boolean commit) {
+        if (commit) {
             runProgress.commitChoice(BrazierChoice.DECISION, brazierSelection.flag);
             Gdx.app.log("Choice", "Committed: " + brazierSelection.flag);
-            brazierSelection = null;
-            input.suppressUntilRelease();
-            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
         }
+        brazierSelection = null;
+        input.focus(Focus.GAMEPLAY);
+        audioProbe.interfaceCue(commit ? InterfaceCue.SELECT : InterfaceCue.CANCEL, halfSpeed);
     }
 
     private Texture makePixel(int rgba) {

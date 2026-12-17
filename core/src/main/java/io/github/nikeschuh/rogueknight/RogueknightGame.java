@@ -3,6 +3,7 @@ package io.github.nikeschuh.rogueknight;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
+import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.audio.AudioBuses;
@@ -103,6 +104,7 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     @Override
     public void create() {
+        input.focus(Focus.MENU);
         Gdx.input.setInputProcessor(input);
         var content = ContentLoader.loadBundled();
         Gdx.app.log("Content", "Loaded " + content.enemies().size() + " enemies and "
@@ -132,6 +134,10 @@ public final class RogueknightGame extends ApplicationAdapter {
             displaySelection = 0;
             input.suppressUntilRelease();
         }
+        // Pause owns this entire frame, even when the OS delivers a click in the same event batch.
+        boolean openedPause = !smokeTest && screens.route() == Route.PLAY && !pauseMenu.open()
+            && input.focus() == Focus.GAMEPLAY && input.takePress(Action.PAUSE);
+        if (openedPause) pausePlay(true);
         screens.render(Gdx.graphics.getDeltaTime());
         if (screens.route() == Route.BOOT) {
             // Draw the completed progress/report before changing screens.
@@ -156,8 +162,7 @@ public final class RogueknightGame extends ApplicationAdapter {
             case PLAY -> {
                 var shrine = playScreen.takeShrineRequest();
                 if (shrine != null) saveActiveSlot(shrine);
-                else if (pauseMenu.open()) updatePauseMenu();
-                else if (input.takePress(Action.PAUSE)) pausePlay(true);
+                else if (pauseMenu.open() && !openedPause) updatePauseMenu();
                 else if (input.takePress(Action.SAVE)) saveActiveSlot(null);
                 flushAutosave(false);
             }
@@ -169,7 +174,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         if (pauseMenu.open()) return;
         pauseMenu.enter(PauseMenu.Page.MAIN);
         pauseError = "";
-        input.suppressUntilRelease();
+        input.focus(Focus.MENU);
         if (sound) audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
 
@@ -194,6 +199,7 @@ public final class RogueknightGame extends ApplicationAdapter {
             pauseMenu.back();
             pauseError = "";
             input.suppressUntilRelease();
+            if (!pauseMenu.open()) input.focus(playScreen.playFocus());
             audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
             return;
         }
@@ -223,6 +229,7 @@ public final class RogueknightGame extends ApplicationAdapter {
                     default -> PauseMenu.Page.SAVE_AND_QUIT;
                 };
                 pauseMenu.enter(page);
+                if (!pauseMenu.open()) input.focus(playScreen.playFocus());
                 audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
             }
             case OPTIONS -> {
@@ -236,6 +243,7 @@ public final class RogueknightGame extends ApplicationAdapter {
                 else {
                     playScreen.returnToShrine();
                     pauseMenu.enter(PauseMenu.Page.CLOSED);
+                    input.focus(playScreen.playFocus());
                 }
                 audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
             }
@@ -292,6 +300,7 @@ public final class RogueknightGame extends ApplicationAdapter {
             if (titleMenu.page() == Page.MAIN || assets.room() == null) Gdx.app.exit();
             else {
                 titleMenu.back();
+                input.suppressUntilRelease();
                 saveNotice = SaveNotice.EMPTY;
                 audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
             }
@@ -437,6 +446,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         nextAutosaveAttempt = 0;
         input.suppressUntilRelease();
         pauseMenu.enter(PauseMenu.Page.CLOSED);
+        input.focus(Focus.GAMEPLAY);
         screens.goTo(Route.PLAY);
         audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
@@ -482,7 +492,10 @@ public final class RogueknightGame extends ApplicationAdapter {
                 accessibilityPage.run();
                 input.suppressUntilRelease();
             }
-            default -> back.run();
+            default -> {
+                back.run();
+                input.suppressUntilRelease();
+            }
         }
         audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
@@ -777,6 +790,7 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     public void windowFocused(boolean focused) {
         input.windowFocused(focused);
+        if (focused && Gdx.input != null) input.resyncPhysical(Gdx.input::isKeyPressed, Gdx.input::isButtonPressed);
         if (!focused && !smokeTest && screens.route() == Route.PLAY) pausePlay(false);
     }
 

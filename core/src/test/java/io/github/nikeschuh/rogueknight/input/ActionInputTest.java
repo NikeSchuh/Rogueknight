@@ -71,12 +71,14 @@ final class ActionInputTest {
         input.lifecycleRunning(true);
         assertTrue(input.active());
         assertFalse(input.held(PAUSE));
+        input.focus(ActionInput.Focus.MENU);
         input.keyDown(Input.Keys.ENTER);
         assertTrue(input.takePress(CONFIRM));
     }
     @Test
     void heldMenuConfirmCannotRepeatAcrossScreenChanges() {
         var input = new ActionInput();
+        input.focus(ActionInput.Focus.MENU);
         input.keyDown(Input.Keys.ENTER);
         assertTrue(input.takePress(CONFIRM));
         input.suppressUntilRelease();
@@ -85,6 +87,7 @@ final class ActionInputTest {
             assertFalse(input.takePress(CONFIRM));
         }
         input.keyUp(Input.Keys.ENTER);
+        input.focus(ActionInput.Focus.MENU);
         input.keyDown(Input.Keys.ENTER);
         assertTrue(input.takePress(CONFIRM));
         assertFalse(input.takePress(CONFIRM));

@@ -177,3 +177,12 @@ location; they do not depend on the save path.
   Zero disables it without changing movement or collision.
 - **Visual sound cues** show short captions for key combat sounds, including
   directional boss warnings, even if audio is muted.
+
+## Keyboard and pointer focus
+
+The topmost surface owns every press: gameplay, a menu, or dialogue.
+Opening or dismissing a panel consumes the closing press and blocks held
+keys and buttons until release. A separate press is required to attack,
+choose a reply, or activate a button in the menu underneath. Choices accept
+keyboard and pointer input; clicking outside them does not attack. Suspending
+dialogue in the pause menu also preserves its current text reveal.

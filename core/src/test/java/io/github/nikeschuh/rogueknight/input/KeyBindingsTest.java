@@ -47,9 +47,11 @@ class KeyBindingsTest {
         var input = new ActionInput();
         assertEquals("", input.bindings().bind(Control.PAUSE, Keys.P));
         assertEquals("", input.bindings().bind(Control.UP, Keys.I));
+        input.focus(ActionInput.Focus.MENU);
         input.keyDown(Keys.ESCAPE);
         assertFalse(input.takePress(Action.PAUSE));
         assertTrue(input.takeMenuBack());
+        input.focus(ActionInput.Focus.GAMEPLAY);
         input.keyDown(Keys.P);
         assertTrue(input.takePress(Action.PAUSE));
         input.keyDown(Keys.UP);
