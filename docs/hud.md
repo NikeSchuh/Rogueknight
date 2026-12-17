@@ -47,3 +47,8 @@ small nameplate follows the boss only while the cursor is over it. The badge
 does not show through the letterbox or overlap the boss bar. Both elements are
 removed on death, retreat, or room exit without waiting for despawn. Try the
 Ashwick Bellguard (F11 in development mode). F4 applies a development test hit.
+
+The dialogue panel reuses the Rowan ironwork portrait. Elin's original
+16-pixel portrait is authored as a palette and pixel grid in
+ElinPortrait.java; it uses nearest-size integer blocks and no extra texture
+or external asset.

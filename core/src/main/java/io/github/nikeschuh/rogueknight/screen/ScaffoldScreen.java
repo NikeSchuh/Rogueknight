@@ -5,6 +5,9 @@ import io.github.nikeschuh.rogueknight.input.ActionInput;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
+import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
+import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueConversation;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
 import io.github.nikeschuh.rogueknight.knowledge.BestiaryCounters;
 import io.github.nikeschuh.rogueknight.combat.SolidOcclusion;
@@ -138,7 +141,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private long lastFrameNanos;
     private String lastAction = "";
     private String pendingDiscovery;
-    private BrazierChoice brazierSelection;
+    private DialoguePanelState dialoguePanel;
+    private DialogueConversation dialogue;
     private OrthogonalTiledMapRenderer mapRenderer;
     private RoomDepthRenderer depthRenderer;
     private RowanAnimator rowan;
@@ -370,15 +374,20 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (hud != null) {
             boolean hudActive = input.active() && input.focus() == Focus.GAMEPLAY;
             hud.draw(delta, resources, rowan, flask,
-                selectedTarget == null || !hudActive || brazierSelection != null ? null : selectedTarget.prompt(),
-                hudActive && brazierSelection == null, bossHud(hudActive && brazierSelection == null),
-                brazierSelection == null ? -1 : brazierSelection.ordinal(), !pauseMenu.open(), access.textScale(), access.charsPerSecond(),
+                selectedTarget == null || !hudActive ? null : selectedTarget.prompt(),
+                hudActive, bossHud(hudActive), access.textScale(),
                 access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
             if (input.focus() == Focus.JOURNAL) {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
                 journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, input.bindings().label(Control.JOURNAL));
+                batch.end();
+            } else if (dialoguePanel != null && !pauseMenu.open()) {
+                HdpiUtils.glViewport(0, 0, width, height);
+                batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+                batch.begin();
+                DialoguePanel.draw(batch, assets.uiSkin(), combatPixel, width, height, dialoguePanel, access.charsPerSecond());
                 batch.end();
             } else if (pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
@@ -425,9 +434,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
             hudStatsQueued = false;
             return;
         }
-        if (brazierSelection != null) {
-            stopFootsteps("choice");
-            updateBrazierChoice();
+        if (dialoguePanel != null) {
+            stopFootsteps("dialogue");
+            updateDialogue();
+            if (dialoguePanel != null) dialoguePanel.advance(Math.min(.1, elapsed / 1_000_000_000.0));
             return;
         }
         if (input.focus() == Focus.JOURNAL) {
@@ -499,7 +509,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     public void returnToShrine() {
-        brazierSelection = null;
+        dialoguePanel = null;
+        dialogue = null;
         respawnAtShrine();
     }
 
@@ -835,6 +846,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
             EvidenceView.draw(batch, combatPixel, room.evidenceMarkers());
+            EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers());
             if (floorZone != null) floorZone.draw(batch, combatPixel, access.reducedFlashes());
             if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel, access.reducedFlashes());
             for (var enemy : encounterEnemies) enemy.drawWarning(batch, combatPixel, access.reducedFlashes());
@@ -896,7 +908,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         travel.updatePosition(x, y);
         selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
             .filter(target -> !travel.locked(target.id()))
-            .filter(target -> travel.room().factSource(target.id()) == null
+            .filter(target -> (travel.room().factSource(target.id()) == null && travel.room().dialogueNode(target.id()) == null)
                 || SolidOcclusion.clear(x, y, target.centerX(), target.centerY(), meleeWalls))
             .toList(), x, y, facingX, facingY).orElse(null);
         if (input.takePress(Action.INTERACT)) {
@@ -914,6 +926,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 inspectEvidence(source);
                 // The brazier is also a separate campaign choice. Pure clues never change focus or combat state.
                 if (travel.currentRoom().equals(RoomTravel.ENTRY) && selectedTarget.id().equals("brazier")) inspectBrazier();
+                return;
+            }
+            var node = travel.room().dialogueNode(selectedTarget.id());
+            if (node != null) {
+                openDialogue(node);
                 return;
             }
             pendingArrival = travel.enter(selectedTarget.id()).orElse(null);
@@ -958,44 +975,72 @@ public final class ScaffoldScreen extends ScreenAdapter {
             hud.showNotice("Brazier: " + choice.label, true);
             return;
         }
-        brazierSelection = BrazierChoice.TEND;
-        rowan.interruptTransient();
+        openPanel(new DialoguePanelState.Page(DialoguePanel.ROWAN, "Sir Rowan",
+            "Leave a light for others, or bank it until dawn?",
+            List.of("Keep the flame lit", "Bank the embers")));
+    }
+
+    private void openDialogue(ContentId node) {
+        dialogue = new DialogueConversation(assets.content(), node, runProgress::knowsFact, runProgress::flag,
+            effect -> {
+                switch (effect.kind()) {
+                    case SET_FLAG -> runProgress.dialogueFlag(effect.id(), true);
+                    case CLEAR_FLAG -> runProgress.dialogueFlag(effect.id(), false);
+                    case REVEAL_FACT -> runProgress.discover(effect.id());
+                }
+            });
+        openPanel(dialogue.page());
+    }
+
+    private void openPanel(DialoguePanelState.Page page) {
+        dialoguePanel = new DialoguePanelState(page);
         input.focus(Focus.DIALOGUE);
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
     }
 
-    public Focus playFocus() { return brazierSelection == null ? Focus.GAMEPLAY : Focus.DIALOGUE; }
+    public Focus playFocus() { return dialoguePanel == null ? Focus.GAMEPLAY : Focus.DIALOGUE; }
 
-    /** Also used on an orderly window close, before flushing the last frame's events. */
-    public void updateBrazierChoice() {
-        if (brazierSelection == null || input.focus() != Focus.DIALOGUE || !input.active()) return;
+    /** Also consumes a pending confirmation before an orderly close flushes autosaves. */
+    public void updateDialogue() {
+        if (dialoguePanel == null || input.focus() != Focus.DIALOGUE || !input.active()) return;
         if (input.takeMenuBack()) {
-            closeBrazierChoice(false);
+            closeDialogue(false);
             return;
         }
-        if (input.takePress(Action.WALK_LEFT) || input.takePress(Action.WALK_UP)) brazierSelection = BrazierChoice.TEND;
-        if (input.takePress(Action.WALK_RIGHT) || input.takePress(Action.WALK_DOWN)) brazierSelection = BrazierChoice.BANK;
-        var pointer = input.takeMenuClick();
-        if (pointer.isPresent()) {
-            var aim = pointer.get();
-            int hit = hud.choiceAt(aim.screenX(), aim.screenY());
-            if (hit == 2) closeBrazierChoice(false);
-            else if (hit >= 0) {
-                brazierSelection = BrazierChoice.values()[hit];
-                closeBrazierChoice(true);
-            }
-            return;
+        int width = Gdx.graphics.getWidth(), height = Gdx.graphics.getHeight(), speed = access.charsPerSecond();
+        if (dialoguePanel.revealed(speed)) {
+            int rows = DialoguePanel.rows(width, height);
+            boolean up = input.takePress(Action.WALK_UP) | input.takePress(Action.WALK_LEFT);
+            boolean down = input.takePress(Action.WALK_DOWN) | input.takePress(Action.WALK_RIGHT);
+            dialoguePanel.move((down ? 1 : 0) - (up ? 1 : 0), rows);
+            dialoguePanel.scroll(input.takeDialogueScroll(), rows);
         }
-        if (input.takePress(Action.CONFIRM)) closeBrazierChoice(true);
+        var pointer = input.takeMenuClick().orElse(null);
+        int hit = pointer == null ? DialoguePanel.OUTSIDE
+            : DialoguePanel.hit(dialoguePanel, width, height, pointer.screenX(), pointer.screenY(), speed);
+        boolean confirm = input.takePress(Action.CONFIRM);
+        if (!confirm && hit == DialoguePanel.OUTSIDE) return;
+        int selected = dialoguePanel.confirm(hit >= 0 ? hit : -1, speed);
+        input.suppressUntilRelease();
+        if (selected == DialoguePanelState.REVEAL_ONLY) return;
+        if (dialogue == null) {
+            var choice = BrazierChoice.values()[selected];
+            runProgress.commitChoice(BrazierChoice.DECISION, choice.flag);
+            Gdx.app.log("Choice", "Committed: " + choice.flag);
+            closeDialogue(true);
+        } else if (!dialogue.confirm(selected)) {
+            closeDialogue(true);
+        } else {
+            dialoguePanel.open(dialogue.page());
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+        }
     }
 
-    private void closeBrazierChoice(boolean commit) {
-        if (commit) {
-            runProgress.commitChoice(BrazierChoice.DECISION, brazierSelection.flag);
-            Gdx.app.log("Choice", "Committed: " + brazierSelection.flag);
-        }
-        brazierSelection = null;
+    private void closeDialogue(boolean confirmed) {
+        dialoguePanel = null;
+        dialogue = null;
         input.focus(Focus.GAMEPLAY);
-        audioProbe.interfaceCue(commit ? InterfaceCue.SELECT : InterfaceCue.CANCEL, halfSpeed);
+        audioProbe.interfaceCue(confirmed ? InterfaceCue.SELECT : InterfaceCue.CANCEL, halfSpeed);
     }
 
     private Texture makePixel(int rgba) {

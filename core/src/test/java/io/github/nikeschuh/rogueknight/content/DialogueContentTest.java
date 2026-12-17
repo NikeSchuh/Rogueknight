@@ -34,7 +34,7 @@ class DialogueContentTest {
         assertEquals(List.of(new Effect(EffectKind.SET_FLAG, rogue("flag/elin-explained-thread"))), elin.effects());
 
         var replies = opening.availableReplies(Set.of(fact)::contains, ignored -> false);
-        assertEquals(1, replies.size());
+        assertEquals(5, replies.size());
         var reply = replies.get(0);
         assertEquals("ask-about-ashwick", reply.id());
         assertEquals(List.of(new Effect(EffectKind.SET_FLAG, asked)), reply.effects());
@@ -42,7 +42,7 @@ class DialogueContentTest {
         assertEquals(elin.speaker(), followUp.speaker());
         assertTrue(followUp.text().contains("Ashwick"));
         assertTrue(opening.fallbackIfNoReplies(Set.of(fact)::contains, ignored -> false).isEmpty());
-        assertEquals(fallback, opening.fallbackIfNoReplies(Set.of(fact)::contains, Set.of(asked)::contains).orElseThrow());
+        assertEquals(4, opening.availableReplies(Set.of(fact)::contains, Set.of(asked)::contains).size());
     }
 
     @Test

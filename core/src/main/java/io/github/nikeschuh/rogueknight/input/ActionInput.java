@@ -32,6 +32,7 @@ public final class ActionInput extends InputAdapter {
     private final EnumSet<Action> pressed = EnumSet.noneOf(Action.class);
     private Aim aim;
     private Aim menuClick;
+    private float dialogueScroll;
     private boolean focused = true;
     private boolean running = true;
 
@@ -118,9 +119,22 @@ public final class ActionInput extends InputAdapter {
         pressed.clear();
         aim = null;
         menuClick = null;
+        dialogueScroll = 0;
     }
 
-    public void clearPresses() { pressed.clear(); }
+    public void clearPresses() { pressed.clear(); dialogueScroll = 0; }
+
+    @Override public boolean scrolled(float amountX, float amountY) {
+        if (!active() || focus != Focus.DIALOGUE) return false;
+        dialogueScroll += amountY;
+        return true;
+    }
+
+    public int takeDialogueScroll() {
+        int steps = (int) Math.copySign(Math.ceil(Math.abs(dialogueScroll)), dialogueScroll);
+        dialogueScroll = 0;
+        return steps;
+    }
 
     @Override public boolean keyDown(int code) {
         if (!active()) return false;

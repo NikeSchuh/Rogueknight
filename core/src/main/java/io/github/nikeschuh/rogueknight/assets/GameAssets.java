@@ -117,6 +117,12 @@ public final class GameAssets implements Disposable {
             RoomTravel.verifyLinks(loaded);
             for (var candidate : loaded.values()) {
                 EncounterSpawns.validate(candidate, content);
+                candidate.dialogueNodes().forEach((target, id) -> {
+                    if (content.dialogueNode(id).isEmpty()) {
+                        throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
+                            + "' references unknown dialogue node '" + id + "'");
+                    }
+                });
                 candidate.factSources().forEach((target, id) -> {
                     if (content.factSource(id).isEmpty() || content.factsFrom(id).isEmpty()) {
                         throw new IllegalArgumentException(candidate.source() + ": interactable '" + target

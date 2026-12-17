@@ -44,6 +44,8 @@ public final class RunProgress {
         return true;
     }
 
+    public boolean knowsFact(ContentId fact) { return discoveries.contains(fact); }
+
     public Set<ContentId> discoveries() { return Set.copyOf(discoveries); }
 
     public boolean observeFact(ContentId fact, ContentId source, ContentId room) {
@@ -88,6 +90,13 @@ public final class RunProgress {
 
     public void activateShrine(Shrine checkpoint) { shrine = checkpoint; }
     public void setFlag(ContentId id) { flags.put(id, true); }
+    public boolean dialogueFlag(ContentId id, boolean enabled) {
+        if (flag(id) == enabled) return false;
+        flags.put(id, enabled);
+        autosave.request(AutosaveQueue.Reason.CHOICE);
+        return true;
+    }
+
     public boolean flag(ContentId id) { return flags.getOrDefault(id, false); }
 
     public void visit(ContentId room, int x, int y) {

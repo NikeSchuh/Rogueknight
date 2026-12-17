@@ -24,6 +24,8 @@ public final class RoomMap {
     private final int enemyCap;
     private final int safeArrivalRadius;
     private final List<InteractionTargeting.Target> shrines = new ArrayList<>();
+    private final Map<String, ContentId> dialogueNodes = new LinkedHashMap<>();
+    private final List<InteractionTargeting.Target> dialogueMarkers = new java.util.ArrayList<>();
     private final Map<String, ContentId> factSources = new LinkedHashMap<>();
     private final List<InteractionTargeting.Target> evidenceMarkers = new ArrayList<>();
     private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
@@ -126,6 +128,14 @@ public final class RoomMap {
                 if (source == null) throw new IllegalArgumentException(file + ": evidence marker '" + id + "' has no factSource");
                 evidenceMarkers.add(targets.get(id));
             }
+            var dialogue = object.getProperties().get("dialogueNode", String.class);
+            if (dialogue != null) {
+                try { dialogueNodes.put(id, new ContentId(dialogue)); }
+                catch (IllegalArgumentException error) {
+                    throw new IllegalArgumentException(file + ": dialogue on '" + id + "': " + error.getMessage(), error);
+                }
+                dialogueMarkers.add(targets.get(id));
+            }
             var destination = object.getProperties().get("destinationRoom", String.class);
             var arrival = object.getProperties().get("destinationSpawn", String.class);
             var reverse = object.getProperties().get("arrivalDoor", String.class);
@@ -152,6 +162,10 @@ public final class RoomMap {
         }
         return List.copyOf(targets.values());
     }
+
+    public Map<String, ContentId> dialogueNodes() { return Map.copyOf(dialogueNodes); }
+    public ContentId dialogueNode(String target) { return dialogueNodes.get(target); }
+    public List<InteractionTargeting.Target> dialogueMarkers() { return List.copyOf(dialogueMarkers); }
 
     public Map<String, ContentId> factSources() { return Map.copyOf(factSources); }
     public ContentId factSource(String target) { return factSources.get(target); }

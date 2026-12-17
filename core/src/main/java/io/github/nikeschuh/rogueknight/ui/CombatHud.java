@@ -1,11 +1,9 @@
 package io.github.nikeschuh.rogueknight.ui;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.utils.Layout;
-import io.github.nikeschuh.rogueknight.access.TextReveal;
 import io.github.nikeschuh.rogueknight.input.KeyBindings;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -33,17 +31,9 @@ import java.util.List;
 public final class CombatHud implements Disposable {
     private final Stage stage;
     private final KeyBindings bindings;
-    private final Table choice;
     private final Table captions;
     private final Label caption;
-    private final Label choiceQuestion;
-    private double revealTime;
     private float lastTextScale = -1;
-    private final Label tendFlame;
-    private final Label bankEmbers;
-    private final Table tendButton;
-    private final Table bankButton;
-    private final Table cancelButton;
     private final Table saveToast;
     private final Label saveText;
     private float saveSeconds;
@@ -167,26 +157,6 @@ public final class CombatHud implements Disposable {
         saveToast.setVisible(false);
         saveAnchor.add(saveToast);
 
-        var choiceAnchor = anchor();
-        choice = new Table(skin);
-        choice.setBackground("tooltip");
-        choice.pad(20);
-        choice.add(new Label("Ashwick brazier", skin)).colspan(2).padBottom(10).row();
-        choiceQuestion = new Label("", skin);
-        choiceQuestion.setWrap(true);
-        choiceQuestion.setAlignment(Align.center);
-        choice.add(choiceQuestion).colspan(2).width(390).height(43).padBottom(10).row();
-        tendFlame = new Label("", skin);
-        bankEmbers = new Label("", skin);
-        tendButton = choiceButton(skin, tendFlame);
-        bankButton = choiceButton(skin, bankEmbers);
-        cancelButton = choiceButton(skin, new Label("Cancel (Esc)", skin));
-        choice.add(tendButton).padRight(8);
-        choice.add(bankButton).row();
-        choice.add(cancelButton).colspan(2).padTop(10);
-        choice.setVisible(false);
-        choiceAnchor.add(choice);
-
         var captionAnchor = anchor();
         captionAnchor.bottom().right().pad(18).padBottom(55);
         captions = new Table(skin);
@@ -195,28 +165,6 @@ public final class CombatHud implements Disposable {
         captions.add(caption);
         captions.setVisible(false);
         captionAnchor.add(captions);
-    }
-
-    private static Table choiceButton(Skin skin, Label label) {
-        var button = new Table(skin);
-        button.setBackground("panel");
-        button.add(label).pad(8, 12, 8, 12);
-        return button;
-    }
-
-    public int choiceAt(int x, int y) {
-        if (!choice.isVisible()) return -1;
-        mouse.set(x, y);
-        stage.screenToStageCoordinates(mouse);
-        if (contains(tendButton, mouse)) return 0;
-        if (contains(bankButton, mouse)) return 1;
-        return contains(cancelButton, mouse) ? 2 : -1;
-    }
-
-    private boolean contains(Table table, Vector2 mousePosition) {
-        table.stageToLocalCoordinates(slotPoint.set(mousePosition));
-        return slotPoint.x >= 0 && slotPoint.y >= 0
-            && slotPoint.x < table.getWidth() && slotPoint.y < table.getHeight();
     }
 
     private Meter meter(Table table, Skin skin, TextureRegion pixel, String name, String tint) {
@@ -269,7 +217,7 @@ public final class CombatHud implements Disposable {
     }
 
     public void draw(float delta, CombatResources resources, RowanAnimator rowan, HealingFlask healingFlask,
-                     String interaction, boolean allowHover, BossHudModel bossModel, int choiceSelection, boolean readingVisible, float textScale, int charsPerSecond, String cue) {
+                     String interaction, boolean allowHover, BossHudModel bossModel, float textScale, String cue) {
         if (textScale != lastTextScale) {
             lastTextScale = textScale;
             invalidate(stage.getRoot());
@@ -288,15 +236,6 @@ public final class CombatHud implements Disposable {
         dodge.key.setText(bindings.label(Control.DODGE));
         flask.key.setText(bindings.label(Control.HEAL));
         stage.getViewport().apply();
-        choice.setVisible(choiceSelection >= 0 && readingVisible);
-        if (choiceSelection >= 0 && readingVisible) {
-            choiceQuestion.setText(TextReveal.at("Leave a light for others, or bank it until dawn?", revealTime, charsPerSecond));
-            revealTime += delta;
-            tendFlame.setText(choiceSelection == 0 ? "> Keep the flame lit" : "Keep the flame lit");
-            bankEmbers.setText(choiceSelection == 1 ? "> Bank the embers" : "Bank the embers");
-            tendFlame.setColor(1f, choiceSelection == 0 ? 0.79f : 1f, choiceSelection == 0 ? 0.46f : 1f, 1f);
-            bankEmbers.setColor(1f, choiceSelection == 1 ? 0.79f : 1f, choiceSelection == 1 ? 0.46f : 1f, 1f);
-        } else if (choiceSelection < 0) revealTime = 0;
         saveToast.setVisible(saveSeconds > 0);
         saveSeconds = Math.max(0, saveSeconds - delta);
         stage.act(delta);

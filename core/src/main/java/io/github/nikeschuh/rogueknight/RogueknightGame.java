@@ -785,7 +785,7 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     public boolean windowCloseRequested() {
         if (smokeTest || playScreen == null) return true;
-        if (!pauseMenu.open()) playScreen.updateBrazierChoice();
+        if (!pauseMenu.open()) playScreen.updateDialogue();
         return flushAutosave(true);
     }
 

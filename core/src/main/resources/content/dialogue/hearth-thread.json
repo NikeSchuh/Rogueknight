@@ -20,11 +20,67 @@
         "id": "ask-about-ashwick",
         "text": "Did Ashwick teach thee that?",
         "conditions": [
-          {"kind": "fact_known", "id": "rogueknight:fact/ashwick-brazier"},
-          {"kind": "flag_set", "id": "rogueknight:flag/asked-about-ashwick", "expected": false}
+          {
+            "kind": "fact_known",
+            "id": "rogueknight:fact/ashwick-brazier"
+          },
+          {
+            "kind": "flag_set",
+            "id": "rogueknight:flag/asked-about-ashwick",
+            "expected": false
+          }
         ],
-        "effects": [{"kind": "set_flag", "id": "rogueknight:flag/asked-about-ashwick"}],
+        "effects": [
+          {
+            "kind": "set_flag",
+            "id": "rogueknight:flag/asked-about-ashwick"
+          }
+        ],
         "target": "rogueknight:dialogue/hearth-thread/ashwick"
+      },
+      {
+        "id": "leave-signal",
+        "text": "Wilt thou leave a sign, if thou goest?",
+        "target": "rogueknight:dialogue/hearth-thread/leave-signal",
+        "conditions": [
+          {
+            "kind": "fact_known",
+            "id": "rogueknight:fact/ashwick-brazier"
+          }
+        ]
+      },
+      {
+        "id": "wait-at-hearth",
+        "text": "Shall I wait by the hearth?",
+        "target": "rogueknight:dialogue/hearth-thread/wait-at-hearth",
+        "conditions": [
+          {
+            "kind": "fact_known",
+            "id": "rogueknight:fact/ashwick-brazier"
+          }
+        ]
+      },
+      {
+        "id": "follow-thread",
+        "text": "What if I follow thy thread?",
+        "target": "rogueknight:dialogue/hearth-thread/follow-thread",
+        "conditions": [
+          {
+            "kind": "fact_known",
+            "id": "rogueknight:fact/ashwick-brazier"
+          }
+        ]
+      },
+      {
+        "id": "trust-choice",
+        "text": "If thou goest, I will trust thy choice.",
+        "target": "rogueknight:dialogue/hearth-thread/trust-choice",
+        "conditions": [
+          {
+            "kind": "fact_known",
+            "id": "rogueknight:fact/ashwick-brazier"
+          }
+        ]
       }
     ],
     "fallback": "rogueknight:dialogue/hearth-thread/answer"
@@ -35,7 +91,12 @@
     "name": "Elin explains the signal",
     "speaker": "rogueknight:speaker/elin",
     "text": "If thou find it there and I am gone, know this: I chose to leave.",
-    "effects": [{"kind": "set_flag", "id": "rogueknight:flag/elin-explained-thread"}],
+    "effects": [
+      {
+        "kind": "set_flag",
+        "id": "rogueknight:flag/elin-explained-thread"
+      }
+    ],
     "fallback": "end"
   },
   {
@@ -44,7 +105,44 @@
     "name": "Elin remembers Ashwick",
     "speaker": "rogueknight:speaker/elin",
     "text": "Aye. At Ashwick they left a coal for whoever came next. I leave thee this.",
-    "effects": [{"kind": "set_flag", "id": "rogueknight:flag/elin-explained-thread"}],
+    "effects": [
+      {
+        "kind": "set_flag",
+        "id": "rogueknight:flag/elin-explained-thread"
+      }
+    ],
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/leave-signal",
+    "name": "Leave signal",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Aye. I shall leave the thread where thy hand will find it.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/wait-at-hearth",
+    "name": "Wait at hearth",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Warm thy hands, but do not spend the whole night waiting.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/follow-thread",
+    "name": "Follow thread",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Follow what it tells thee, not where thou wishest it led.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/hearth-thread/trust-choice",
+    "name": "Trust choice",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Then I trust thee to hear me when I return.",
     "fallback": "end"
   }
 ]

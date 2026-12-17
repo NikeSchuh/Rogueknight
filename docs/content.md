@@ -64,4 +64,11 @@ speaker, target and fact references and does not apply effects.
 
 The bundled "hearth-thread" exchange shows Rowan and Elin with an ordinary
 fallback and a follow-up unlocked by knowledge of the Ashwick brazier. It is
-currently a content fixture, not a new conversation trigger in the world.
+now played by inspecting the red thread in Ashwick Courtyard.
+
+The dialogue panel stops world simulation while it owns input. Enter or a
+click completes a revealing line without choosing a reply. Use Up/Down,
+the wheel or a pointer to browse replies, then Enter or click a visible
+reply to confirm it. Escape closes without selecting. The panel respects
+the accessibility text-speed and text-scale options. The existing brazier
+choice uses the same panel.
