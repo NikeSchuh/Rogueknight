@@ -49,3 +49,16 @@ the same world-space pixels at three camera positions. Only the blocked light
 disappears behind the test pillar; a second emitter still reaches the same spot.
 In Ashwick Entry, circle the southwest pillar west of the brazier to see the
 shadow stay fixed to the floor.
+
+### Emission and combat clarity
+
+A separate 640 × 360 color mask marks shrine runes, hit sparks, and spell-wisp
+cores. It uses the same camera as the world buffer and is sampled at native
+world-pixel resolution. Emission blends into remaining color headroom with a
+maximum contribution of 28% per channel, even when effects overlap. It never
+adds room illumination or replaces the pillar's per-light masks.
+
+Foreground actor pixels, warning outlines, and their timers erase the mask
+where they draw. A steady one-pixel warning border follows the actual collision
+footprint, with a dark outer keyline for contrast even with Reduced Flashes enabled. Reduced Flashes also dims
+hit sparks. The HUD still bypasses all world postprocessing.

@@ -97,6 +97,14 @@ final class RoomDepthRenderer {
         batch.end();
     }
 
+    static void protectActor(SpriteBatch batch, Sprite sprite, double x, double y) {
+        var pixels = actorPixels(sprite, x, y);
+        batch.begin();
+        batch.setColor(1, 1, 1, 1);
+        batch.draw(sprite.region(), pixels.x(), pixels.y(), pixels.width(), pixels.height());
+        batch.end();
+    }
+
     List<PlayDebugView.Pivot> pivots() {
         return props.stream()
             .map(prop -> new PlayDebugView.Pivot(prop.bounds.x() + prop.bounds.width() / 2, prop.anchor.footY()))

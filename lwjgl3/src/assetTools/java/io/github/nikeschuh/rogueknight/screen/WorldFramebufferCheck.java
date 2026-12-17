@@ -13,11 +13,19 @@ import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import org.lwjgl.opengl.GL30;
+import io.github.nikeschuh.rogueknight.combat.DamageFormula.Defense;
+import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Point;
+import io.github.nikeschuh.rogueknight.combat.Faction;
+import io.github.nikeschuh.rogueknight.combat.GroundFootprint;
+import io.github.nikeschuh.rogueknight.combat.HitDetection.Bounds;
+import io.github.nikeschuh.rogueknight.combat.HitDetection.Target;
+import io.github.nikeschuh.rogueknight.combat.ResourcePool;
 import io.github.nikeschuh.rogueknight.world.LightOcclusion;
 import io.github.nikeschuh.rogueknight.world.PointLight;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
 
 import java.util.List;
+import java.util.Map;
 
 /** Exercises the actual GPU framebuffer and composite at multiple window sizes. */
 public final class WorldFramebufferCheck extends ApplicationAdapter {
@@ -88,7 +96,10 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
             require(pixel(160, 160) == BLUE, "World missing after below-1× resize");
         }
         if (step > 0) require(pixel(0, 0) == BLACK, "Letterbox was overwritten");
-        if (step <= 1) verifyLighting(bounds, bounds.width() / 640);
+        if (step <= 1) {
+            verifyLighting(bounds, bounds.width() / 640);
+            verifyEmission(bounds, bounds.width() / 640);
+        }
         if (++step < SIZES.length) {
             require(Gdx.graphics.setWindowedMode(SIZES[step][0], SIZES[step][1]), "Window resize failed");
         } else {
@@ -143,6 +154,82 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         }
     }
 
+    private void verifyEmission(WorldViewport.Bounds bounds, int scale) {
+        var lights = new WorldLighting();
+        var white = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        white.drawPixel(0, 0, 0xffffffff);
+        var pixel = new Texture(white);
+        white.dispose();
+        int[] maskHandles = new int[2];
+        try {
+            var projection = new Matrix4().setToOrtho2D(0, 0, 640, 360);
+            var point = new Point(300.5, 110.5);
+            var warning = new GroundWarningRenderer(new GroundFootprint.Circle(point, 12.5), point);
+            var enemy = new Target(2, Faction.ENEMY, new Bounds(252, 98, 14, 12), new ResourcePool(20),
+                new Defense(0, Map.of()), () -> false, ignored -> {});
+            batch.setProjectionMatrix(projection);
+            world.begin();
+            try {
+                ScreenUtils.clear(.30f, .30f, .30f, 1);
+                warning.drawFill(batch, pixel, 20, 40, false, true);
+                warning.drawCue(batch, pixel, 20, 40);
+                CombatPreview.dummies(batch, pixel, List.of(enemy));
+            } finally {
+                world.end();
+            }
+            lights.render(batch, List.of(), 0, 0);
+            world.present(batch, bounds, lights);
+            int pointBase = sample(bounds, scale, 270, 120);
+            int enemyBase = sample(bounds, scale, 252, 103);
+            int warningBase = sample(bounds, scale, 288, 110);
+            int darkKeyline = sample(bounds, scale, 287, 110);
+            int cueBase = sample(bounds, scale, 292, 134);
+            int untouched = sample(bounds, scale, 350, 110);
+            batch.setProjectionMatrix(projection);
+            lights.renderEmissive(batch, () -> {
+                maskHandles[0] = GL30.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+                maskHandles[1] = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_FRAMEBUFFER,
+                    GL30.GL_COLOR_ATTACHMENT0, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+                batch.begin();
+                batch.setColor(1f, .25f, .10f, .20f);
+                batch.draw(pixel, 240, 92, 100, 54);
+                batch.setColor(1f, 1f, 1f, 1f);
+                batch.draw(pixel, 240, 92, 100, 54);
+                batch.draw(pixel, 240, 92, 100, 54);
+                batch.setColor(1f, 1f, 1f, 1f);
+                batch.end();
+            }, () -> {
+                CombatPreview.dummies(batch, pixel, List.of(enemy));
+                warning.protectOutline(batch, pixel);
+                warning.drawCue(batch, pixel, 20, 40);
+            });
+            world.present(batch, bounds, lights);
+            int glow = sample(bounds, scale, 270, 120);
+            int maxLift = Math.round((255 - red(pointBase)) * .28f);
+            require(Math.abs(red(glow) - red(pointBase) - maxLift) <= 1 && red(glow) < 128,
+                "Overlapping sources bypassed the emissions headroom limit");
+            require(sample(bounds, scale, 252, 103) == enemyBase,
+                "Bright overlapping emission erased the enemy's silhouette");
+            require(sample(bounds, scale, 288, 110) == warningBase
+                && sample(bounds, scale, 287, 110) == darkKeyline
+                && red(warningBase) >= red(darkKeyline) + 80, "Reduced Flashes warning outline lost contrast");
+            require(sample(bounds, scale, 292, 134) == cueBase,
+                "Bright overlapping emission changed the warning countdown");
+            require(sample(bounds, scale, 350, 110) == untouched, "Unmarked ground received emission");
+
+            // Next frame, the mask clears out old flashes even if no source writes.
+            batch.setProjectionMatrix(projection);
+            lights.renderEmissive(batch, () -> {}, () -> {});
+            world.present(batch, bounds, lights);
+            require(sample(bounds, scale, 270, 120) == pointBase, "Expired sparks left residual emission");
+        } finally {
+            pixel.dispose();
+            lights.dispose();
+        }
+        require(maskHandles[0] != 0 && !GL30.glIsFramebuffer(maskHandles[0])
+            && maskHandles[1] != 0 && !Gdx.gl.glIsTexture(maskHandles[1]), "Emissive GL resources leaked");
+    }
+
     private void verifyPillar(WorldViewport.Bounds bounds, int scale, WorldLighting lights,
                               List<PointLight> emitters, int ambient) {
         var pillar = List.of(new RoomMap.Box(220, 96, 10, 16));
@@ -188,6 +275,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         require(!GL30.glIsFramebuffer(framebuffer) && !Gdx.gl.glIsTexture(color), "World GL resources leaked");
         Gdx.app.log("Framebuffer", "Verified 640×360 rendering, upright nearest presentation, two resizes, and GL disposal.");
         Gdx.app.log("Lighting", "Verified additive color, fixed pillar shadow through camera shifts, independent emitters, and untinted UI at 2× and 1×.");
+        Gdx.app.log("Emission", "Verified the brightness cap, ambient-only reduced-flashes warning contrast, silhouette/cue protection, mask clearing, and GL disposal.");
     }
 
     private static int pixel(int x, int y) {

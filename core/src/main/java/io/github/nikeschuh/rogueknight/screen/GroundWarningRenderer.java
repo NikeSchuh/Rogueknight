@@ -13,6 +13,8 @@ import java.util.List;
 final class GroundWarningRenderer {
     private record Run(int x, int y, int width) {}
     private final List<Run> fill;
+    private final List<Run> outline;
+    private final List<Run> keyline;
     private final float r;
     private final float g;
     private final float b;
@@ -21,34 +23,74 @@ final class GroundWarningRenderer {
     GroundWarningRenderer(GroundFootprint footprint, Point timerAnchor) {
         this.timerAnchor = timerAnchor;
         var extent = footprint.extent();
-        var rows = new ArrayList<Run>();
         int left = (int) Math.floor(extent.left());
         int right = (int) Math.ceil(extent.left() + extent.width());
         int bottom = (int) Math.floor(extent.bottom());
         int top = (int) Math.ceil(extent.bottom() + extent.height());
-        for (int y = bottom; y < top; y++) {
-            int runStart = left;
-            boolean inside = false;
-            for (int x = left; x <= right; x++) {
-                boolean next = x < right && footprint.contains(x + .5, y + .5);
-                if (inside && !next) rows.add(new Run(runStart, y, x - runStart));
-                else if (!inside && next) runStart = x;
-                inside = next;
+        int width = right - left, height = top - bottom;
+        var shape = new boolean[height + 2][width + 2];
+        for (int y = 1; y <= height; y++) {
+            for (int x = 1; x <= width; x++) shape[y][x] = footprint.contains(left + x - .5, bottom + y - .5);
+        }
+        fill = runs(shape, left, bottom, false);
+        outline = runs(shape, left, bottom, true);
+        // Dark one-pixel contrast rim outside the true footprint; never read as part of the strike.
+        var outer = new boolean[height + 4][width + 4];
+        for (int y = 0; y <= height + 1; y++) {
+            for (int x = 0; x <= width + 1; x++) {
+                outer[y + 1][x + 1] = !shape[y][x] && neighboring(shape, x, y);
             }
         }
-        fill = List.copyOf(rows);
+        keyline = runs(outer, left - 1, bottom - 1, false);
         if (footprint instanceof GroundFootprint.Lane) { r = .98f; g = .81f; b = .24f; }
         else if (footprint instanceof GroundFootprint.Circle) { r = .98f; g = .35f; b = .70f; }
         else { r = 1f; g = .42f; b = .22f; }
+    }
+
+    private static boolean neighboring(boolean[][] shape, int x, int y) {
+        return x > 0 && shape[y][x - 1] || x + 1 < shape[y].length && shape[y][x + 1]
+            || y > 0 && shape[y - 1][x] || y + 1 < shape.length && shape[y + 1][x];
+    }
+
+    private static List<Run> runs(boolean[][] shape, int left, int bottom, boolean edgeOnly) {
+        var rows = new ArrayList<Run>();
+        for (int y = 1; y < shape.length - 1; y++) {
+            int start = 1;
+            boolean inside = false;
+            for (int x = 1; x < shape[y].length; x++) {
+                boolean next = shape[y][x] && (!edgeOnly
+                    || !shape[y][x - 1] || !shape[y][x + 1] || !shape[y - 1][x] || !shape[y + 1][x]);
+                if (inside && !next) rows.add(new Run(left + start - 1, bottom + y - 1, x - start));
+                else if (!inside && next) start = x;
+                inside = next;
+            }
+        }
+        return List.copyOf(rows);
     }
 
     void drawFill(SpriteBatch batch, Texture pixel, int ticksRemaining, int startupTicks, boolean active, boolean reduced) {
         float remaining = remaining(ticksRemaining, startupTicks);
         batch.begin();
         batch.setColor(r, g, b, warningOpacity(remaining, active, reduced));
-        for (var run : fill) batch.draw(pixel, run.x(), run.y(), run.width(), 1);
+        drawRuns(batch, pixel, fill);
+        batch.setColor(.10f, .07f, .07f, 1f);
+        drawRuns(batch, pixel, keyline);
+        batch.setColor(r, .35f + .65f * g, .23f + .77f * b, 1f);
+        drawRuns(batch, pixel, outline);
         batch.setColor(1, 1, 1, 1);
         batch.end();
+    }
+
+    void protectOutline(SpriteBatch batch, Texture pixel) {
+        batch.begin();
+        batch.setColor(1, 1, 1, 1);
+        drawRuns(batch, pixel, outline);
+        drawRuns(batch, pixel, keyline);
+        batch.end();
+    }
+
+    private static void drawRuns(SpriteBatch batch, Texture pixel, List<Run> runs) {
+        for (var run : runs) batch.draw(pixel, run.x(), run.y(), run.width(), 1);
     }
 
     static float warningOpacity(float remaining, boolean active, boolean reduced) {

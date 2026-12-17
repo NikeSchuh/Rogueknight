@@ -23,6 +23,7 @@ final class WorldLighting implements Disposable {
         .addBasicColorTextureAttachment(Pixmap.Format.RGBA8888)
         .addBasicStencilRenderBuffer()
         .build();
+    private final WorldEmissive emissive = new WorldEmissive();
     private final ShapeRenderer shadowMesh = new ShapeRenderer();
     private final Texture falloff = createFalloff();
     private final ShaderProgram shader = createShader();
@@ -102,6 +103,10 @@ final class WorldLighting implements Disposable {
         }
     }
 
+    void renderEmissive(SpriteBatch batch, Runnable sources, Runnable protection) {
+        emissive.render(batch, sources, protection);
+    }
+
     ShaderProgram shader() { return shader; }
 
     /** Called with the composite shader active and unit zero reserved for the world. */
@@ -114,6 +119,7 @@ final class WorldLighting implements Disposable {
         texture.bind(1);
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
         shader.setUniformi("u_lights", 1);
+        emissive.bindForComposite(shader);
         // Keep player silhouettes, collision boundaries, and attack cues readable away from lights.
         shader.setUniformf("u_ambient", .52f, .52f, .60f);
     }
@@ -157,7 +163,8 @@ final class WorldLighting implements Disposable {
             falloff.dispose();
             shadowMesh.dispose();
         } finally {
-            buffer.dispose();
+            try { emissive.dispose(); }
+            finally { buffer.dispose(); }
         }
     }
 }

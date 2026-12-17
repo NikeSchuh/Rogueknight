@@ -172,6 +172,13 @@ final class EnemyCombatant {
         }
     }
 
+    void protectWarning(SpriteBatch batch, Texture pixel) {
+        if (warningVisible()) {
+            warning.protectOutline(batch, pixel);
+            drawCue(batch, pixel);
+        }
+    }
+
     Bounds cueBounds() {
         return warningVisible() && decision.state() == State.TELEGRAPH ? warning.cueBounds() : null;
     }

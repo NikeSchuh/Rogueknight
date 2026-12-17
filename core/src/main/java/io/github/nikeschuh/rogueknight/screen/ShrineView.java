@@ -26,8 +26,28 @@ final class ShrineView {
             batch.draw(pixel, x - 2, y + 17, 4, 6);
             batch.setColor(1f, .85f, .43f, 1f);
             batch.draw(pixel, x - 1, y + 17, 2, 4);
+            batch.setColor(.57f, .29f, .13f, 1f);
+            rune(batch, pixel, x, y + 7);
         }
         batch.setColor(1, 1, 1, 1);
         batch.end();
+    }
+    static void drawEmissive(SpriteBatch batch, Texture pixel, List<Target> shrines) {
+        if (shrines.isEmpty()) return;
+        batch.begin();
+        batch.setColor(.92f, .48f, .13f, .48f);
+        for (var shrine : shrines) {
+            rune(batch, pixel, Math.round(shrine.centerX()), Math.round(shrine.centerY()) + 7);
+        }
+        batch.setColor(1, 1, 1, 1);
+        batch.end();
+    }
+
+    private static void rune(SpriteBatch batch, Texture pixel, float x, float y) {
+        batch.draw(pixel, x, y + 2, 1, 2);
+        batch.draw(pixel, x - 2, y + 1, 1, 1);
+        batch.draw(pixel, x + 2, y + 1, 1, 1);
+        batch.draw(pixel, x - 1, y, 3, 1);
+        batch.draw(pixel, x, y - 2, 1, 2);
     }
 }

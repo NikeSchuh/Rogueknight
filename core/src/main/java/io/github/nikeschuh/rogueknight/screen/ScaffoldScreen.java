@@ -846,6 +846,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var room = travel.room();
         double actorX = play.drawX();
         double actorY = play.drawY();
+        var actorSprite = assets.rowan().sprite(rowan.pose());
         var offset = shake.offset(play.ticks(), pauseMenu.open() ? 0 : access.cameraShake());
         worldView.follow(actorX + offset.x(), actorY + offset.y());
         if (input.active() && input.focus() == Focus.GAMEPLAY && !rowan.fallenOrFalling()) {
@@ -882,7 +883,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (rowan.dodgeInvulnerable()) CombatPreview.dodgeRing(batch, combatPixel, actorX, actorY);
             else if (rowan.stunned()) CombatPreview.stunMarks(batch, combatPixel, actorX, actorY);
             rowan.activeSwordArc(actorX, actorY).ifPresent(arc -> CombatPreview.sweep(batch, combatRegion, arc, meleeWalls));
-            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose()), actorX, actorY, delta, flash(1));
+            depthRenderer.draw(batch, actorSprite, actorX, actorY, delta, flash(1));
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
@@ -891,7 +892,39 @@ public final class ScaffoldScreen extends ScreenAdapter {
             worldFramebuffer.end();
         }
         worldLighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
+        worldLighting.renderEmissive(batch, () -> {
+            ShrineView.drawEmissive(batch, combatPixel, room.shrines());
+            drawWispEmission(room);
+            hitFeedback.drawEmissive(batch, combatPixel, play.ticks(), access.reducedFlashes());
+        }, () -> {
+            if (floorZone != null) floorZone.protectWarning(batch, combatPixel);
+            if (enemyPreview != null) protectEnemy(enemyPreview);
+            for (var enemy : encounterEnemies) protectEnemy(enemy);
+            CombatPreview.dummies(batch, combatPixel, sparringTargets);
+            RoomDepthRenderer.protectActor(batch, actorSprite, actorX, actorY);
+        });
         worldFramebuffer.present(batch, bounds, worldLighting);
+    }
+
+    private void protectEnemy(EnemyCombatant enemy) {
+        enemy.protectWarning(batch, combatPixel);
+        enemy.draw(batch, combatPixel, false);
+    }
+
+    private void drawWispEmission(RoomMap room) {
+        if (!room.hasSpellWisps()) return;
+        batch.begin();
+        for (var source : room.lights()) {
+            if (!source.spellWisp()) continue;
+            float x = source.light().x(), y = source.light().y();
+            batch.setColor(.19f, .52f, 1f, .25f);
+            batch.draw(combatPixel, x - 5, y - 1, 10, 2);
+            batch.draw(combatPixel, x - 1, y - 5, 2, 10);
+            batch.setColor(.33f, .75f, 1f, .55f);
+            batch.draw(combatPixel, x - 2, y - 2, 4, 4);
+        }
+        batch.setColor(1, 1, 1, 1);
+        batch.end();
     }
 
     private void drawSpellWisps(RoomMap room) {

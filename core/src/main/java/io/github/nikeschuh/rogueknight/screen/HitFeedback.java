@@ -1,5 +1,6 @@
 package io.github.nikeschuh.rogueknight.screen;
 
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -15,6 +16,7 @@ import java.util.Map;
 final class HitFeedback {
     private static final int NUMBER_TICKS = 30;
     private static final int FLASH_TICKS = 5;
+    private static final int SPARK_TICKS = 14;
     private static final int MAX_TARGETS = 8;
     private final Map<Long, Mark> marks = new LinkedHashMap<>();
     private final GlyphLayout layout = new GlyphLayout();
@@ -35,6 +37,24 @@ final class HitFeedback {
     boolean flashes(long id, long now) {
         var mark = marks.get(id);
         return mark != null && now - mark.tick() < FLASH_TICKS;
+    }
+
+    void drawEmissive(SpriteBatch batch, Texture pixel, long now, boolean reduced) {
+        if (marks.isEmpty()) return;
+        batch.begin();
+        for (var mark : marks.values()) {
+            int age = (int) (now - mark.tick());
+            if (age < 0 || age >= SPARK_TICKS) continue;
+            float x = Math.round(mark.point().x()), y = Math.round(mark.point().y());
+            float alpha = (1 - age / (float) SPARK_TICKS) * (reduced ? .38f : .76f);
+            batch.setColor(1, .61f, .27f, alpha);
+            float reach = 10 + age / 3;
+            batch.draw(pixel, x + reach, y + 4 + age / 3, 2, 1);
+            batch.draw(pixel, x - reach - 1, y + 8 + age / 4, 2, 1);
+            batch.draw(pixel, x + 5, y + 17 + age / 3, 1, 2);
+        }
+        batch.setColor(1, 1, 1, 1);
+        batch.end();
     }
 
     static Bounds place(double x, double y, double width, double height, List<Bounds> blocked, Bounds screen) {
