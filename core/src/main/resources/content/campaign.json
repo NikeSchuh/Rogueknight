@@ -1,9 +1,10 @@
 {
   "regions": [
-    {"id":"rogueknight:region/ashwick", "rooms":["rogueknight:room/ashwick-entry"]}
+    {"id":"rogueknight:region/ashwick", "rooms":["rogueknight:room/ashwick-entry","rogueknight:room/ashwick-courtyard"]}
   ],
   "rooms": [
-    {"id":"rogueknight:room/ashwick-entry", "region":"rogueknight:region/ashwick", "actors":["rogueknight:actor/bellguard"]}
+    {"id":"rogueknight:room/ashwick-entry", "region":"rogueknight:region/ashwick", "actors":["rogueknight:actor/bellguard"]},
+    {"id":"rogueknight:room/ashwick-courtyard", "region":"rogueknight:region/ashwick", "actors":[]}
   ],
   "actors": [
     {"id":"rogueknight:actor/bellguard"}

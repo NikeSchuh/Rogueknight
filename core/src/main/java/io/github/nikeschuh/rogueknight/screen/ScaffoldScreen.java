@@ -22,13 +22,16 @@ import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
 import io.github.nikeschuh.rogueknight.world.InteractionTargeting;
 import io.github.nikeschuh.rogueknight.world.FootCollision;
+import io.github.nikeschuh.rogueknight.world.RoomTravel;
 
 /** Temporary screen content; every visit owns its own graphics resources. */
 public final class ScaffoldScreen extends ScreenAdapter {
     private final Route route;
     private final boolean logLifecycle;
     private final GameAssets assets;
-    private final PlaySimulation play;
+    private PlaySimulation play;
+    private RoomTravel travel;
+    private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
     private final ActionInput input;
     private final BooleanSupplier paused;
@@ -53,16 +56,16 @@ public final class ScaffoldScreen extends ScreenAdapter {
         this.assets = assets;
         this.input = input;
         this.paused = paused;
-        play = route == Route.PLAY ? startRoom(assets.room()) : null;
+
     }
 
     @Override
     public void show() {
         batch = new SpriteBatch();
         font = new BitmapFont();
-        if (play != null) {
-            mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
-            depthRenderer = new RoomDepthRenderer(assets.room().map());
+        if (route == Route.PLAY) {
+            travel = new RoomTravel(assets.rooms(), RoomTravel.ENTRY);
+            loadRoom(travel.room().player());
             rowan = new TextureRegion(assets.preview());
             highlightPixel = makeHighlightPixel();
             if (logLifecycle) {
@@ -70,6 +73,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 verifyCollisions(assets.room());
                 depthRenderer.verifyArch();
                 verifyInteractionTurn(assets.room());
+                verifyRoomTravel();
                 Gdx.app.log("Room", "Verified Ashwick arch order and fade on the north and south sides.");
             }
         }
@@ -103,7 +107,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var title = switch (route) {
             case BOOT -> "Rogueknight is starting";
             case TITLE -> "Rogueknight";
-            case PLAY -> "Rogueknight | Play";
+            case PLAY -> "Rogueknight | " + travel.room().title();
         };
         var hint = switch (route) {
             case BOOT -> "Loading assets: " + assets.percentLoaded() + "%";
@@ -130,6 +134,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (selectedTarget != null) font.draw(batch, "[E] " + selectedTarget.prompt(), 0, 29, width, Align.center, false);
         }
         batch.end();
+        if (pendingArrival != null) {
+            loadRoom(pendingArrival.spawn());
+            pendingArrival = null;
+        }
         if (logLifecycle && route == Route.TITLE && !loggedPreview) {
             loggedPreview = true;
             Gdx.app.log("Assets", "Rendered " + assets.previewLabel());
@@ -151,7 +159,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var bounds = worldView.bounds();
         if (bounds.width() == 0) return;
 
-        var room = assets.room();
+        var room = travel.room();
         double actorX = play.drawX();
         double actorY = play.drawY();
         worldView.follow(actorX, actorY);
@@ -192,8 +200,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
             facingX = walkX;
             facingY = walkY;
         }
-        selectedTarget = InteractionTargeting.select(assets.room().interactables(), x, y, facingX, facingY).orElse(null);
-        if (input.takePress(Action.INTERACT) && selectedTarget != null) lastAction = selectedTarget.prompt();
+        travel.updatePosition(x, y);
+        selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
+            .filter(target -> !travel.locked(target.id())).toList(), x, y, facingX, facingY).orElse(null);
+        if (input.takePress(Action.INTERACT) && selectedTarget != null) {
+            pendingArrival = travel.enter(selectedTarget.id()).orElse(null);
+            if (pendingArrival == null) lastAction = selectedTarget.prompt();
+        }
     }
 
     private Texture makeHighlightPixel() {
@@ -230,9 +243,34 @@ public final class ScaffoldScreen extends ScreenAdapter {
         Gdx.app.log("Room", "Verified one interaction prompt at a time: " + door.prompt() + " -> " + brazier.prompt());
     }
 
-    private PlaySimulation startRoom(RoomMap room) {
-        var spawn = room.player();
-        return new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y());
+    private void loadRoom(RoomMap.Spawn spawn) {
+        var room = travel.room();
+        if (mapRenderer != null) mapRenderer.dispose();
+        mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);
+        depthRenderer = new RoomDepthRenderer(room.map());
+        play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y());
+        selectedTarget = null;
+        lastAction = "";
+        lastFrameNanos = System.nanoTime();
+        input.clearPresses();
+    }
+
+    private void verifyRoomTravel() {
+        var route = new RoomTravel(assets.rooms(), RoomTravel.ENTRY);
+        var outside = route.enter("door").orElseThrow();
+        if (!outside.room().equals(RoomTravel.COURTYARD)
+            || !outside.spawn().equals(route.room().spawns().get("from-entry"))
+            || route.enter("courtyard-return").isPresent()) {
+            throw new IllegalStateException("Courtyard arrival or re-entry lock did not work");
+        }
+        route.updatePosition(outside.spawn().x(), outside.spawn().y() - 26);
+        var inside = route.enter("courtyard-return").orElseThrow();
+        if (!inside.room().equals(RoomTravel.ENTRY)
+            || !inside.spawn().equals(route.room().spawns().get("from-courtyard"))
+            || route.enter("door").isPresent()) {
+            throw new IllegalStateException("Named Ashwick return point or re-entry lock did not work");
+        }
+        Gdx.app.log("Room", "Verified courtyard round trip, named arrival spawns, and no immediate re-entry either way.");
     }
 
     private void verifyCollisions(RoomMap room) {

@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.world;
 
 import com.badlogic.gdx.maps.MapLayer;
+import io.github.nikeschuh.rogueknight.content.ContentId;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
@@ -18,6 +19,8 @@ public final class RoomMap {
     public record Spawn(float x, float y) {}
 
     private final TiledMap map;
+    private final Map<String, DoorLink> doors = new LinkedHashMap<>();
+    public record DoorLink(ContentId destinationRoom, String destinationSpawn, String arrivalDoor) {}
     private final int ground;
     private final int walls;
     private final int overheads;
@@ -74,6 +77,16 @@ public final class RoomMap {
             var previous = targets.putIfAbsent(id,
                 new InteractionTargeting.Target(id, prompt, new Box(b.x, b.y, b.width, b.height)));
             if (previous != null) throw new IllegalArgumentException(file + ": duplicate interactable '" + id + "'");
+            var destination = object.getProperties().get("destinationRoom", String.class);
+            var arrival = object.getProperties().get("destinationSpawn", String.class);
+            var reverse = object.getProperties().get("arrivalDoor", String.class);
+            if (destination != null || arrival != null || reverse != null) {
+                if (destination == null || destination.isBlank() || arrival == null || arrival.isBlank()
+                    || reverse == null || reverse.isBlank()) {
+                    throw new IllegalArgumentException(file + ": incomplete door link for '" + id + "'");
+                }
+                doors.put(id, new DoorLink(new ContentId(destination), arrival, reverse));
+            }
         }
         return List.copyOf(targets.values());
     }
@@ -97,6 +110,8 @@ public final class RoomMap {
     }
 
     public TiledMap map() { return map; }
+    public String title() { return map.getProperties().get("title", "Rogueknight", String.class); }
+    public Map<String, DoorLink> doors() { return Map.copyOf(doors); }
     public float width() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getWidth() * layer.getTileWidth(); }
     public float height() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getHeight() * layer.getTileHeight(); }
     public int[] underActors() { return new int[]{ground, walls}; }

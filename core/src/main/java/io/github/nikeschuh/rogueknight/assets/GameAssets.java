@@ -9,6 +9,10 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.world.RoomTravel;
+import io.github.nikeschuh.rogueknight.content.ContentId;
+
+import java.util.Map;
 
 /** Game-lifetime assets shared by screens. Access and dispose on the render thread. */
 public final class GameAssets implements Disposable {
@@ -16,12 +20,14 @@ public final class GameAssets implements Disposable {
     private static final String MISSING_STONE = "textures/dev/missing-stone.png";
 
     private static final String ROOM = "maps/ashwick-entry.tmx";
+    private static final String COURTYARD = "maps/ashwick-courtyard.tmx";
     private final AssetManager manager;
     private final String previewPath;
     private String failureReport;
     private Texture placeholder;
     private boolean ready;
     private RoomMap room;
+    private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
 
     public GameAssets(boolean simulateMissing) {
@@ -40,6 +46,7 @@ public final class GameAssets implements Disposable {
         roomOptions.textureMinFilter = Texture.TextureFilter.Nearest;
         roomOptions.textureMagFilter = Texture.TextureFilter.Nearest;
         manager.load(ROOM, TiledMap.class, roomOptions);
+        manager.load(COURTYARD, TiledMap.class, roomOptions);
 
         var options = new TextureLoader.TextureParameter();
         options.minFilter = Texture.TextureFilter.Nearest;
@@ -53,7 +60,12 @@ public final class GameAssets implements Disposable {
         if (!manager.update()) return false;
         if (failureReport != null) placeholder = createPlaceholder();
         try {
-            room = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
+            var entry = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
+            var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));
+            var loaded = Map.of(RoomTravel.ENTRY, entry, RoomTravel.COURTYARD, courtyard);
+            RoomTravel.verifyLinks(loaded);
+            rooms = loaded;
+            room = entry;
             Gdx.app.log("Room", "Loaded " + ROOM + ": " + room.collision().size() + " collision rectangles, "
                 + room.spawns().size() + " named spawns; player at " + room.player().x() + ", " + room.player().y());
         } catch (IllegalArgumentException error) {
@@ -74,6 +86,7 @@ public final class GameAssets implements Disposable {
     }
 
     public RoomMap room() { return room; }
+    public Map<ContentId, RoomMap> rooms() { return rooms; }
     public String roomReport() { return roomReport; }
 
     public String failureReport() {

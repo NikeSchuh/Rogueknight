@@ -1,0 +1,66 @@
+package io.github.nikeschuh.rogueknight.world;
+
+import io.github.nikeschuh.rogueknight.content.ContentId;
+
+import java.util.Map;
+import java.util.Optional;
+
+/** Arrival locks only the linked doorway until Rowan leaves the spawn area. */
+public final class RoomTravel {
+    public static final ContentId ENTRY = new ContentId("rogueknight:room/ashwick-entry");
+    public static final ContentId COURTYARD = new ContentId("rogueknight:room/ashwick-courtyard");
+    private static final double ARRIVAL_LOCK_RADIUS = 24.0;
+
+    public record Arrival(ContentId room, RoomMap.Spawn spawn) {}
+
+    private final Map<ContentId, RoomMap> rooms;
+    private ContentId currentRoom;
+    private String lockedDoor;
+    private RoomMap.Spawn lockCenter;
+
+    public RoomTravel(Map<ContentId, RoomMap> rooms, ContentId start) {
+        this.rooms = Map.copyOf(rooms);
+        if (!this.rooms.containsKey(start)) throw new IllegalArgumentException("Unknown starting room " + start);
+        currentRoom = start;
+    }
+
+    public static void verifyLinks(Map<ContentId, RoomMap> rooms) {
+        for (var entry : rooms.entrySet()) {
+            for (var door : entry.getValue().doors().entrySet()) {
+                var link = door.getValue();
+                var target = rooms.get(link.destinationRoom());
+                String label = entry.getKey() + " door '" + door.getKey() + "'";
+                if (target == null) throw new IllegalArgumentException(label + ": unknown room " + link.destinationRoom());
+                var spawn = target.spawns().get(link.destinationSpawn());
+                if (spawn == null) throw new IllegalArgumentException(label + ": unknown spawn '" + link.destinationSpawn() + "'");
+                if (!target.doors().containsKey(link.arrivalDoor())) {
+                    throw new IllegalArgumentException(label + ": unknown arrival door '" + link.arrivalDoor() + "'");
+                }
+                if (!FootCollision.forRoom(target).canStand(spawn.x(), spawn.y())) {
+                    throw new IllegalArgumentException(label + ": arrival spawn is obstructed");
+                }
+            }
+        }
+    }
+
+    public RoomMap room() { return rooms.get(currentRoom); }
+    public ContentId currentRoom() { return currentRoom; }
+    public boolean locked(String door) { return door.equals(lockedDoor); }
+
+    public void updatePosition(double x, double y) {
+        if (lockCenter != null && Math.hypot(x - lockCenter.x(), y - lockCenter.y()) > ARRIVAL_LOCK_RADIUS) {
+            lockCenter = null;
+            lockedDoor = null;
+        }
+    }
+
+    /** Call on a fresh interact press, never merely on entering the trigger. */
+    public Optional<Arrival> enter(String door) {
+        var link = room().doors().get(door);
+        if (link == null || locked(door)) return Optional.empty();
+        currentRoom = link.destinationRoom();
+        lockCenter = room().spawns().get(link.destinationSpawn());
+        lockedDoor = link.arrivalDoor();
+        return Optional.of(new Arrival(currentRoom, lockCenter));
+    }
+}

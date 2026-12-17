@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="28">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="29">
+ <properties><property name="title" value="Ashwick Entry"/></properties>
  <tileset firstgid="1" name="Ashwick" tilewidth="16" tileheight="16" tilecount="24" columns="4">
   <image source="ashwick-tiles.png" width="64" height="96"/>
  </tileset>
@@ -104,7 +105,7 @@
   <object id="25" name="entry-brazier" x="176" y="240" width="16" height="16"><properties><property name="fade" type="bool" value="false"/></properties></object>
  </objectgroup>
  <objectgroup id="8" name="interactables">
-  <object id="26" name="door" x="240" y="288" width="16" height="16"><properties><property name="prompt" value="Inspect door"/></properties></object>
+  <object id="26" name="door" x="240" y="288" width="16" height="16"><properties><property name="prompt" value="Enter courtyard"/><property name="destinationRoom" value="rogueknight:room/ashwick-courtyard"/><property name="destinationSpawn" value="from-entry"/><property name="arrivalDoor" value="courtyard-return"/></properties></object>
   <object id="27" name="brazier" x="176" y="240" width="16" height="16"><properties><property name="prompt" value="Inspect brazier"/></properties></object>
  </objectgroup>
  <objectgroup id="4" name="collision">
@@ -125,5 +126,6 @@
   <object id="11" name="player" x="220" y="252" width="8" height="8"/>
   <object id="12" name="bellguard" x="220" y="124" width="8" height="8"/>
   <object id="15" name="entry-outside" x="220" y="308" width="8" height="8"/>
+  <object id="28" name="from-courtyard" x="220" y="260" width="8" height="8"/>
  </objectgroup>
 </map>
