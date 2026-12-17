@@ -1,7 +1,6 @@
 # Rogueknight Asset Register (T013)
 
 Canonical inventory for authored and returned art, fonts, sound effects, music, and ambience. Update it when an asset arrives, before importing it into a build. IDs are permanent: changing a filename, format, or export does not change the ID. Give distinct assets and separately selectable sound takes distinct IDs. A derivative export keeps the source ID unless it is used as a separate asset.
-
 | Stable ID | Asset and location | Source / credit | Usage rights and status | Export settings |
 | --- | --- | --- | --- | --- |
 | `art.texture.dev.mossy-stone` | [Mossy stone](../core/src/main/resources/textures/dev/mossy-stone.png) | Original Rogueknight tile made for T010; no external source material | In-repo development asset. No separate public reuse license declared. | 16 × 16 RGBA PNG, nearest sampling, no mipmaps. Atlas export uses the T011 padding settings. |
@@ -16,13 +15,43 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.map.ashwick.entry` | [Ashwick entry room](../core/src/main/resources/maps/ashwick-entry.tmx) | Original Rogueknight layout authored for T021 | In-repo game data. No separate public reuse license declared. | Orthogonal finite Tiled TMX, 28 × 20 cells at 16 px, CSV layers and rectangle objects. |
 | `art.tileset.ashwick.courtyard` | [Courtyard tiles](../core/src/main/resources/maps/courtyard-tiles.png) | Original Rogueknight pixel-art tiles authored for T027 | In-repo art. No external source or separate public reuse license declared. | 64 × 32 RGBA PNG sheet; eight 16 × 16 tiles; nearest sampling, no mipmaps. |
 | `art.map.ashwick.courtyard` | [Ashwick test courtyard](../core/src/main/resources/maps/ashwick-courtyard.tmx) | Original Rogueknight layout authored for T027 | In-repo game data. No separate public reuse license declared. | Orthogonal finite Tiled TMX, 24 × 18 cells at 16 px; CSV layers, linked door and named arrivals. |
-
 | `art.actor.rowan.idle` | [Idle sheet](../core/src/main/resources/sprites/actors/rowan-idle.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-idle.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 64 × 96 RGBA PNG; 2 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
 | `art.actor.rowan.travel` | [Travel sheet](../core/src/main/resources/sprites/actors/rowan-travel.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-travel.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 128 × 96 RGBA PNG; 4 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
-
 | `art.actor.rowan.attack.slash` | [Slash sheet](../core/src/main/resources/sprites/actors/rowan-attack-slash.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-attack-slash.json) | Original T031 pixel art by Cortex for Rogueknight; extends T030 Rowan; no external source material | In-repo art. No separate public reuse license declared. | 96 × 96 RGBA PNG; 3 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+| `art.actor.rowan.dodge` | [Dodge sheet](../core/src/main/resources/sprites/actors/rowan-dodge.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-dodge.json) | Original T032 pixel art by Cortex for Rogueknight; extends T030 Rowan; no external source material | In-repo art. No separate public reuse license declared. | 128 × 96 RGBA PNG; 4 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+| `art.actor.rowan.stagger` | [Stagger sheet](../core/src/main/resources/sprites/actors/rowan-stagger.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-stagger.json) | Original T032 pixel art by Cortex for Rogueknight; extends T030 Rowan; no external source material | In-repo art. No separate public reuse license declared. | 64 × 96 RGBA PNG; 2 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+| `art.actor.rowan.fall` | [Fall sheet](../core/src/main/resources/sprites/actors/rowan-fall.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-fall.json) | Original T032 pixel art by Cortex for Rogueknight; extends T030 Rowan; no external source material | In-repo art. No separate public reuse license declared. | 96 × 96 RGBA PNG; 3 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+| `art.font.ui.small` | `ui/hud-small.fnt` and RGBA PNG | DejaVu Sans Regular; baked with `core/tools/bake-ui-font.py` | Bitstream Vera permission notice and public-domain DejaVu changes; notice shipped beside atlas. | Native 16 px, 512 × 512 RGBA; nearest, no mipmaps. |
+| `art.font.ui.value` | `ui/hud-value.fnt` and RGBA PNG | DejaVu Sans Bold; same export tool | Same bundled notice as small face. | Native 20 px, 512 × 512 RGBA; nearest, no mipmaps. |
+| `art.ui.panel.rogue` | `RogueSkin` nine-patch | Original procedural UI art | In-repo art. | 7 × 7 RGBA8888 with one-pixel border; nearest. |
+| `art.ui.ironwork.portrait-bezel` | `ui/ironwork/portrait-bezel.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 48 × 48 RGBA PNG, nearest sampling; 36 px centered transparent opening. |
+| `art.ui.ironwork.portrait` | `ui/ironwork/portrait.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 36 × 36 RGBA PNG, nearest sampling; Rowan steel helm and cobalt mantle. |
+| `art.ui.ironwork.resource-frame` | `ui/ironwork/resource-frame.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 20 × 12 RGBA PNG, nearest sampling; nine-patch splits left/right 3 px and top/bottom 2 px. |
+| `art.ui.ironwork.ability-socket` | `ui/ironwork/ability-socket.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 36 × 36 RGBA PNG, nearest sampling; 20 px icon well. |
+| `art.ui.ironwork.tooltip` | `ui/ironwork/tooltip.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 20 × 20 RGBA PNG, nearest sampling; nine-patch splits 5 px on all sides. |
+| `art.ui.ironwork.sword` | `ui/ironwork/sword.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 20 × 20 RGBA PNG, nearest sampling; sword icon. |
+| `art.ui.ironwork.dodge` | `ui/ironwork/dodge.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 20 × 20 RGBA PNG, nearest sampling; dodge icon. |
+| `art.ui.ironwork.flask` | `ui/ironwork/flask.png` | Original Cortex art for T057 | In-repo art; no separate public reuse license declared. | 20 × 20 RGBA PNG, nearest sampling; flask icon. |
+| `audio.test.bus.music` | `audio/bus-check/music.wav` | Original synthetic cue generated by `core/tools/bake-bus-check.py` | In-repo test asset; no third-party source. | 44.1 kHz mono 16-bit PCM; 440 ms; non-looping. |
+| `audio.test.bus.ambience` | `audio/bus-check/ambience.wav` | Original synthetic cue generated by `core/tools/bake-bus-check.py` | In-repo test asset; no third-party source. | 44.1 kHz mono 16-bit PCM; 440 ms; non-looping. |
+| `audio.test.bus.interface` | `audio/bus-check/interface.wav` | Original synthetic cue generated by `core/tools/bake-bus-check.py` | In-repo test asset; no third-party source. | 44.1 kHz mono 16-bit PCM; 440 ms; non-looping. |
+| `audio.test.bus.combat` | `audio/bus-check/combat.wav` | Original synthetic cue generated by `core/tools/bake-bus-check.py` | In-repo test asset; no third-party source. | 44.1 kHz mono 16-bit PCM; 440 ms; non-looping. |
+| `audio.combat.boss-warning` | `audio/bus-check/boss-warning.wav` | Original synthetic warning cue made for T063 | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 440 ms, non-looping. |
+| `audio.combat.sword` | `audio/combat/sword.wav` | Original synthesis for T064 via `core/tools/bake-combat-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 190 ms, non-looping. |
+| `audio.combat.impact` | `audio/combat/impact.wav` | Original synthesis for T064 via `core/tools/bake-combat-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 160 ms, non-looping. |
+| `audio.combat.dodge` | `audio/combat/dodge.wav` | Original synthesis for T064 via `core/tools/bake-combat-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 230 ms, non-looping. |
+| `audio.combat.hurt` | `audio/combat/hurt.wav` | Original synthesis for T064 via `core/tools/bake-combat-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 250 ms, non-looping. |
+| `audio.footsteps.wood` | `audio/footsteps/wood.wav` | Original synthesis for T065 via `core/tools/bake-footsteps.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 104 ms. |
+| `audio.footsteps.stone` | `audio/footsteps/stone.wav` | Original synthesis for T065 via the same script | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 82 ms. |
+| `art.tileset.ashwick.board` | `maps/ashwick-board.png` | Original T065 pixel tile | In-repo art. | 16 × 16 RGBA, nearest, annotated as wood in Tiled. |
+| `audio.interface.select` | `audio/interface/select.wav` | Original synthesis for T066 via `core/tools/bake-interface-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 86 ms, non-looping. |
+| `audio.interface.cancel` | `audio/interface/cancel.wav` | Original synthesis for T066 via `core/tools/bake-interface-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 93 ms, non-looping. |
+| `audio.interface.failed` | `audio/interface/failed.wav` | Original synthesis for T066 via `core/tools/bake-interface-sfx.py` | In-repo art; no third-party source. | 44.1 kHz mono 16-bit PCM, 112 ms, non-looping. |
 
-**Audio inventory:** No sound files, music, or ambience have been received or imported as of T013. Add one row per sound or separately selectable variant on arrival. Use IDs such as `audio.sfx.<name>`, `audio.music.<name>`, and `audio.ambience.<name>`. These are naming examples, not reservations or assets.
+| `art.title.ashwick-hearth` | `title/hearth.png` | Original Cortex-directed illustration for T075 | In-repo art; no separate public reuse license declared. | 480 × 270 PNG, nearest, no mipmaps. |
+| `art.title.ashwick-flame` | `title/hearth.json` and 5 `flame-*.png` frames | Original Cortex-authored overlays for T075 | In-repo art; no separate public reuse license declared. | 43 × 27 RGBA PNG, nearest; 805 ms loop. |
+
+**Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist
 

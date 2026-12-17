@@ -9,11 +9,20 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Matrix4;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
 import io.github.nikeschuh.rogueknight.simulation.FixedStepClock;
+import io.github.nikeschuh.rogueknight.combat.DamageFormula.Defense;
+import io.github.nikeschuh.rogueknight.combat.Faction;
+import io.github.nikeschuh.rogueknight.combat.EnemyPerception;
+import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Point;
+import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Ranges;
+import io.github.nikeschuh.rogueknight.combat.HitDetection.Bounds;
+import io.github.nikeschuh.rogueknight.combat.HitDetection.Target;
+import io.github.nikeschuh.rogueknight.combat.ResourcePool;
 import io.github.nikeschuh.rogueknight.world.FootCollision;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 final class DevelopmentOverlay implements PlayDebugView {
     private final ShapeRenderer lines = new ShapeRenderer();
@@ -26,6 +35,44 @@ final class DevelopmentOverlay implements PlayDebugView {
     @Override public boolean frame(boolean allowToggle) {
         if (allowToggle && Gdx.input.isKeyJustPressed(Input.Keys.F3)) visible = !visible;
         return visible;
+    }
+
+    @Override public boolean enemyCombatPreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F11); }
+
+    @Override public boolean navigationPreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F10); }
+
+    @Override public boolean audioProbe() { return Gdx.input.isKeyJustPressed(Input.Keys.F1); }
+
+    @Override public boolean hudStatsPreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F2); }
+
+    @Override public boolean bossStrike() { return Gdx.input.isKeyJustPressed(Input.Keys.F4); }
+
+    @Override public boolean floorZonePreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F5); }
+
+    @Override public boolean projectilePreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F12); }
+
+    @Override public boolean testStrike() { return Gdx.input.isKeyJustPressed(Input.Keys.F6); }
+
+    @Override public ActorPreview actorPreview() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F7)) return ActorPreview.STAGGER;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F8)) return ActorPreview.FALL;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F9)) return ActorPreview.RESET;
+        return ActorPreview.NONE;
+    }
+
+    @Override public EnemyPerception perceptionScout(RoomMap room) {
+        return "Ashwick Entry".equals(room.title())
+            ? new EnemyPerception(new Point(96, 104), new Ranges(112, 68, 128)) : null;
+    }
+
+    @Override public List<Target> sparringTargets(RoomMap room) {
+        if (!"Ashwick Entry".equals(room.title())) return List.of();
+        return List.of(dummy(2, 224, 43), dummy(3, 264, 36));
+    }
+
+    private static Target dummy(long id, double x, double y) {
+        return new Target(id, Faction.ENEMY, new Bounds(x - 5, y - 5, 10, 10),
+            new ResourcePool(100), new Defense(0, Map.of()));
     }
 
     @Override public void world(Matrix4 projection, RoomMap room, List<Pivot> propPivots, double playerX, double playerY) {

@@ -5,9 +5,34 @@ import com.badlogic.gdx.Gdx;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
+import io.github.nikeschuh.rogueknight.audio.AudioBuses;
+import io.github.nikeschuh.rogueknight.audio.AudioProbe;
+import io.github.nikeschuh.rogueknight.audio.InterfaceCue;
+import io.github.nikeschuh.rogueknight.audio.VolumeOptions;
+import io.github.nikeschuh.rogueknight.audio.VolumeOptions.Channel;
+import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.content.ContentLoader;
 import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
+import io.github.nikeschuh.rogueknight.save.SaveNotice;
+import io.github.nikeschuh.rogueknight.save.SaveSlots;
+import io.github.nikeschuh.rogueknight.save.SaveStore;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot;
+import io.github.nikeschuh.rogueknight.world.RoomTravel;
+import io.github.nikeschuh.rogueknight.ui.TitleMenu;
+import io.github.nikeschuh.rogueknight.ui.PauseMenu;
+import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
+import io.github.nikeschuh.rogueknight.ui.TitleMenu.Page;
+import io.github.nikeschuh.rogueknight.ui.TitleMenuView;
+import io.github.nikeschuh.rogueknight.ui.SaveSlotMenu;
+import io.github.nikeschuh.rogueknight.ui.SlotConfirmationView;
+import io.github.nikeschuh.rogueknight.ui.TitleMenu.SlotAction;
+import io.github.nikeschuh.rogueknight.world.FootCollision;
+import java.time.Clock;
+import java.io.IOException;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
+import java.util.List;
+import java.nio.file.Path;
 
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -18,17 +43,45 @@ public final class RogueknightGame extends ApplicationAdapter {
     private final boolean smokeTest;
     private final ScreenRouter screens;
     private final boolean simulateMissing;
+    private final boolean halfSpeed;
+    private final LongSupplier seeds;
+    private final SaveSlots slots;
+    private List<SaveSlots.Summary> slotRows = List.of();
+    private SaveNotice saveNotice = SaveNotice.EMPTY;
+    private SaveSnapshot activeSave;
+    private ScaffoldScreen playScreen;
+    private final TitleMenu titleMenu = new TitleMenu();
+    private SaveStore.Revision confirmedRevision;
+    private int activeSlot;
+    private long nextAutosaveAttempt;
     private final ActionInput input = new ActionInput();
     private GameAssets assets;
-    private boolean playPaused;
+    private final AudioBuses audio = new AudioBuses();
+    private AudioProbe audioProbe;
+    private VolumeOptions volumeOptions;
+    private Channel draggedVolume;
+    private long lastVolumePreview;
+    private final PauseMenu pauseMenu = new PauseMenu();
+    private String pauseError = "";
     private boolean bootReady;
     private int smokePasses;
 
-    public RogueknightGame(boolean smokeTest, boolean simulateMissing, LongSupplier seeds, Supplier<PlayDebugView> debugFactory) {
+    public RogueknightGame(boolean smokeTest, boolean simulateMissing, boolean halfSpeed,
+                           LongSupplier seeds, Supplier<PlayDebugView> debugFactory, Path savePath) {
         this.smokeTest = smokeTest;
         this.simulateMissing = simulateMissing;
-        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest, assets, input, () -> playPaused,
-            route == Route.PLAY ? seeds.getAsLong() : 0L, route == Route.PLAY ? debugFactory.get() : null));
+        this.halfSpeed = halfSpeed;
+        this.slots = new SaveSlots(savePath, Clock.systemUTC());
+        this.seeds = seeds;
+        screens = new ScreenRouter(route -> {
+            boolean playRoute = route == Route.PLAY;
+            long seed = playRoute ? activeSave != null ? activeSave.seed() : seeds.getAsLong() : 0L;
+            var screen = new ScaffoldScreen(route, smokeTest, assets, input, pauseMenu, volumeOptions, () -> pauseError, seed,
+                playRoute ? debugFactory.get() : null, audioProbe, halfSpeed,
+                () -> slotRows, titleMenu, () -> !audio.mix(AudioBuses.Bus.INTERFACE).muted(), () -> saveNotice, activeSave);
+            playScreen = playRoute ? screen : null;
+            return screen;
+        });
     }
 
     @Override
@@ -37,7 +90,10 @@ public final class RogueknightGame extends ApplicationAdapter {
         var content = ContentLoader.loadBundled();
         Gdx.app.log("Content", "Loaded " + content.enemies().size() + " enemies and "
             + content.encounters().size() + " encounters.");
-        assets = new GameAssets(simulateMissing);
+        assets = new GameAssets(simulateMissing, content);
+        audioProbe = new AudioProbe(audio);
+        volumeOptions = new VolumeOptions(audio, Gdx.app.getPreferences("rogueknight-ui"));
+        audio.setMuted(AudioBuses.Bus.INTERFACE, Gdx.app.getPreferences("rogueknight-ui").getBoolean("mute-interface", false));
         screens.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         screens.goTo(Route.BOOT);
     }
@@ -52,8 +108,13 @@ public final class RogueknightGame extends ApplicationAdapter {
         screens.render(Gdx.graphics.getDeltaTime());
         if (screens.route() == Route.BOOT) {
             // Draw the completed progress/report before changing screens.
-            if (bootReady) screens.goTo(Route.TITLE);
-            else bootReady = assets.update();
+            if (bootReady) {
+                if (!smokeTest) {
+                    refreshTitleSlots();
+                    titleMenu.home(slotRows);
+                }
+                screens.goTo(Route.TITLE);
+            } else bootReady = assets.update();
             input.clearPresses();
             return;
         }
@@ -64,25 +125,426 @@ public final class RogueknightGame extends ApplicationAdapter {
 
         switch (screens.route()) {
             case BOOT -> throw new IllegalStateException("Boot is handled by the loader");
-            case TITLE -> {
-                if (input.takePress(Action.CONFIRM) && assets.room() != null) {
-                    input.clear();
-                    playPaused = false;
-                    screens.goTo(Route.PLAY);
-                } else if (input.takePress(Action.PAUSE)) Gdx.app.exit();
-            }
+            case TITLE -> updateTitle();
             case PLAY -> {
-                if (input.takePress(Action.PAUSE)) {
-                    playPaused = !playPaused;
-                    input.clear();
-                }
-                else if (playPaused && input.takePress(Action.CONFIRM)) {
-                    input.clear();
-                    screens.goTo(Route.TITLE);
-                }
+                var shrine = playScreen.takeShrineRequest();
+                if (shrine != null) saveActiveSlot(shrine);
+                else if (pauseMenu.open()) updatePauseMenu();
+                else if (input.takePress(Action.PAUSE)) pausePlay(true);
+                else if (input.takePress(Action.SAVE)) saveActiveSlot(null);
+                flushAutosave(false);
             }
         }
         input.clearPresses();
+    }
+
+    private void pausePlay(boolean sound) {
+        if (pauseMenu.open()) return;
+        pauseMenu.enter(PauseMenu.Page.MAIN);
+        pauseError = "";
+        input.suppressUntilRelease();
+        if (sound) audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void updatePauseMenu() {
+        if (pauseMenu.page() == PauseMenu.Page.AUDIO) {
+            updateVolumeOptions(pauseMenu::back);
+            return;
+        }
+        if (input.takePress(Action.PAUSE)) {
+            pauseMenu.back();
+            pauseError = "";
+            input.suppressUntilRelease();
+            audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+            return;
+        }
+        if (pauseMenu.page() == PauseMenu.Page.MAIN && input.takePress(Action.SAVE)) {
+            saveActiveSlot(null);
+            return;
+        }
+        if (input.takePress(Action.WALK_UP)) pauseMenu.move(-1);
+        if (input.takePress(Action.WALK_DOWN)) pauseMenu.move(1);
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int choice = PauseMenuView.rowAt(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(),
+                aim.screenX(), aim.screenY(), pauseMenu);
+            if (choice < 0) return;
+            pauseMenu.select(choice);
+        } else if (!input.takePress(Action.CONFIRM)) return;
+        input.suppressUntilRelease();
+        pauseError = "";
+
+        switch (pauseMenu.page()) {
+            case MAIN -> {
+                var page = switch (pauseMenu.selected()) {
+                    case 0 -> PauseMenu.Page.CLOSED;
+                    case 1 -> PauseMenu.Page.OPTIONS;
+                    case 2 -> PauseMenu.Page.RETURN_TO_SHRINE;
+                    default -> PauseMenu.Page.SAVE_AND_QUIT;
+                };
+                pauseMenu.enter(page);
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            }
+            case OPTIONS -> {
+                activateOption(pauseMenu.selected(), () -> pauseMenu.enter(PauseMenu.Page.AUDIO), pauseMenu::back);
+                playScreen.reloadDisplayOptions();
+            }
+            case RETURN_TO_SHRINE -> {
+                if (pauseMenu.selected() == 0) pauseMenu.back();
+                else {
+                    playScreen.returnToShrine();
+                    pauseMenu.enter(PauseMenu.Page.CLOSED);
+                }
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            }
+            case SAVE_AND_QUIT -> {
+                if (pauseMenu.selected() == 0) {
+                    pauseMenu.back();
+                    audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+                } else saveAndQuit();
+            }
+            case CLOSED, AUDIO -> {}
+        }
+    }
+
+    private void saveAndQuit() {
+        try {
+            saveSnapshot(playScreen.saveAtResumeShrine());
+            Gdx.app.exit();
+        } catch (IOException failure) {
+            pauseError = "Save failed. The game is still open.";
+            Gdx.app.error("Save", "Could not save before quitting", failure);
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+        }
+    }
+
+    private void refreshTitleSlots() { slotRows = slots.list(this::playable); }
+
+    private boolean playable(SaveSnapshot.Player player) {
+        var room = assets.rooms().get(player.roomId());
+        return room != null && FootCollision.forRoom(room).canStand(player.x(), player.y());
+    }
+
+    private void updateTitle() {
+        if (titleMenu.page() == Page.AUDIO) {
+            updateVolumeOptions(titleMenu::back);
+            return;
+        }
+        if (titleMenu.confirmation() != null) {
+            updateSlotConfirmation();
+            return;
+        }
+        if (input.takePress(Action.PAUSE)) {
+            if (titleMenu.page() == Page.MAIN || assets.room() == null) Gdx.app.exit();
+            else {
+                titleMenu.back();
+                saveNotice = SaveNotice.EMPTY;
+                audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+            }
+            return;
+        }
+        if (assets.room() == null || slotRows.isEmpty()) return;
+        int direction = input.takePress(Action.WALK_UP) ? -1 : input.takePress(Action.WALK_DOWN) ? 1 : 0;
+        if (direction != 0) {
+            titleMenu.move(direction);
+            saveNotice = SaveNotice.EMPTY;
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+        }
+        boolean picking = titleMenu.page() == Page.NEW_GAME || titleMenu.page() == Page.LOAD_GAME;
+        if (picking && input.takePress(Action.DELETE_SLOT)) {
+            requestSlotChange(SlotAction.DELETE, titleMenu.selected() + 1);
+            return;
+        }
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int width = Gdx.graphics.getWidth();
+            boolean buttons = titleMenu.page() == Page.MAIN || titleMenu.page() == Page.OPTIONS;
+            int row = buttons ? TitleMenuView.rowAt(width, aim.screenX(), aim.screenY(), titleMenu.rowCount())
+                : SaveSlotMenu.rowAt(width, aim.screenX(), aim.screenY());
+            if (row < 0) return;
+            titleMenu.select(row);
+            saveNotice = SaveNotice.EMPTY;
+            if (picking && SaveSlotMenu.deleteHit(width, aim.screenX())) {
+                requestSlotChange(SlotAction.DELETE, row + 1);
+                return;
+            }
+        }
+        if (pointer.isEmpty() && !input.takePress(Action.CONFIRM)) return;
+        switch (titleMenu.page()) {
+            case MAIN -> activateMain();
+            case NEW_GAME -> {
+                int slot = titleMenu.selected() + 1;
+                if (slotRows.get(slot - 1).occupied()) requestSlotChange(SlotAction.OVERWRITE, slot);
+                else openSlot(slot, true);
+            }
+            case LOAD_GAME -> openSlot(titleMenu.selected() + 1, false);
+            case OPTIONS -> activateOption(titleMenu.selected(), () -> titleMenu.open(Page.AUDIO, 0), titleMenu::back);
+            case AUDIO -> {}
+        }
+    }
+
+    private void activateMain() {
+        refreshTitleSlots();
+        switch (TitleMenu.Command.values()[titleMenu.selected()]) {
+            case NEW_GAME -> openTitlePage(Page.NEW_GAME, slotRows.stream().filter(TitleMenu::canCreate)
+                .findFirst().map(slot -> slot.number() - 1).orElse(0));
+            case CONTINUE -> TitleMenu.continueSlot(slotRows).ifPresentOrElse(
+                slot -> openSlot(slot, false), () -> audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed));
+            case LOAD_GAME -> openTitlePage(Page.LOAD_GAME, TitleMenu.continueSlot(slotRows).orElse(1) - 1);
+            case OPTIONS -> openTitlePage(Page.OPTIONS, 0);
+            case QUIT -> Gdx.app.exit();
+        }
+    }
+
+    private void requestSlotChange(SlotAction action, int slot) {
+        refreshTitleSlots();
+        if (!slotRows.get(slot - 1).occupied()) {
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+            return;
+        }
+        try {
+            confirmedRevision = slots.revision(slot);
+            if (!confirmedRevision.occupied()) throw new IOException("Slot is now empty");
+            titleMenu.confirm(action, slot);
+            input.suppressUntilRelease();
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+        } catch (IOException failure) {
+            reportSlotChangeFailure(failure);
+        }
+    }
+
+    private void updateSlotConfirmation() {
+        if (input.takePress(Action.PAUSE)) {
+            cancelSlotChange();
+            return;
+        }
+        if (input.takePress(Action.WALK_LEFT)) titleMenu.chooseConfirmation(false);
+        if (input.takePress(Action.WALK_RIGHT)) titleMenu.chooseConfirmation(true);
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int button = SlotConfirmationView.buttonAt(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), aim.screenX(), aim.screenY());
+            if (button < 0) return;
+            titleMenu.chooseConfirmation(button == 1);
+        } else if (!input.takePress(Action.CONFIRM)) return;
+        var change = titleMenu.confirmation();
+        if (!change.destructiveSelected()) {
+            cancelSlotChange();
+            return;
+        }
+
+        var revision = confirmedRevision;
+        confirmedRevision = null;
+        titleMenu.cancelConfirmation();
+        input.suppressUntilRelease();
+        try {
+            if (change.action() == SlotAction.OVERWRITE) {
+                startSlot(change.slot(), slots.overwrite(change.slot(), newRun(), revision));
+            } else {
+                slots.delete(change.slot(), revision);
+                refreshTitleSlots();
+                saveNotice = new SaveNotice("Slot " + change.slot() + " deleted", "", false);
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            }
+        } catch (IOException failure) {
+            reportSlotChangeFailure(failure);
+        }
+    }
+
+    private void cancelSlotChange() {
+        titleMenu.cancelConfirmation();
+        confirmedRevision = null;
+        input.suppressUntilRelease();
+        audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+    }
+
+    private void reportSlotChangeFailure(IOException failure) {
+        refreshTitleSlots();
+        var reason = SaveNotice.failure(failure);
+        saveNotice = failure instanceof SaveStore.SlotChanged
+            ? new SaveNotice("Slot changed; review it again", "No change was applied by the game.", true)
+            : failure.getCause() instanceof io.github.nikeschuh.rogueknight.save.SaveCodec.UnsupportedVersion ? reason
+            : new SaveNotice("Could not change the slot", "Check the save directory before retrying.", true);
+        audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+        Gdx.app.error("Save", "Confirmed slot operation failed", failure);
+    }
+
+    private SaveSnapshot newRun() {
+        var spawn = assets.room().player();
+        return SaveSlots.newRun(seeds.getAsLong(), RoomTravel.ENTRY, spawn.x(), spawn.y());
+    }
+
+    private void startSlot(int slot, SaveSnapshot snapshot) {
+        activeSlot = slot;
+        activeSave = snapshot;
+        nextAutosaveAttempt = 0;
+        input.suppressUntilRelease();
+        pauseMenu.enter(PauseMenu.Page.CLOSED);
+        screens.goTo(Route.PLAY);
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void openTitlePage(Page page, int selected) {
+        titleMenu.open(page, selected);
+        saveNotice = SaveNotice.EMPTY;
+        input.suppressUntilRelease();
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void activateOption(int selected, Runnable audioPage, Runnable back) {
+        var prefs = Gdx.app.getPreferences("rogueknight-ui");
+        switch (selected) {
+            case 0 -> prefs.putBoolean("damage-numbers", !prefs.getBoolean("damage-numbers", true)).flush();
+            case 1 -> {
+                boolean muted = !audio.mix(AudioBuses.Bus.INTERFACE).muted();
+                audio.setMuted(AudioBuses.Bus.INTERFACE, muted);
+                prefs.putBoolean("mute-interface", muted).flush();
+            }
+            case 2 -> {
+                volumeOptions.begin();
+                draggedVolume = null;
+                lastVolumePreview = 0;
+                audioPage.run();
+                input.suppressUntilRelease();
+            }
+            default -> back.run();
+        }
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void updateVolumeOptions(Runnable back) {
+        if (input.takePress(Action.PAUSE)) {
+            closeVolumeOptions(false, back);
+            return;
+        }
+
+        if (input.takePress(Action.WALK_UP)) volumeOptions.move(-1);
+        if (input.takePress(Action.WALK_DOWN)) volumeOptions.move(1);
+        int width = Gdx.graphics.getWidth();
+        int height = Gdx.graphics.getHeight();
+        var channels = Channel.values();
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var at = pointer.get();
+            int row = VolumeOptionsView.rowAt(width, height, at.screenX(), at.screenY());
+            if (row >= channels.length) {
+                closeVolumeOptions(row == channels.length, back);
+                return;
+            }
+            if (row >= 0) {
+                volumeOptions.select(row);
+                if (VolumeOptionsView.onTrack(width, at.screenX())) {
+                    draggedVolume = channels[row];
+                    previewVolume(channels[row], VolumeOptionsView.sliderValue(width, at.screenX()));
+                } else audioProbe.preview(channels[row].previewBus());
+            }
+        }
+        if (draggedVolume != null && input.menuPointerDown()) {
+            input.aim().ifPresent(aim -> previewVolume(draggedVolume, VolumeOptionsView.sliderValue(width, aim.screenX())));
+        } else draggedVolume = null;
+
+        int row = volumeOptions.selected();
+        if (row < channels.length) {
+            var channel = channels[row];
+            if (input.takePress(Action.WALK_LEFT)) previewVolume(channel, volumeOptions.value(channel) - 5);
+            if (input.takePress(Action.WALK_RIGHT)) previewVolume(channel, volumeOptions.value(channel) + 5);
+        }
+        if (input.takePress(Action.CONFIRM)) {
+            if (row < channels.length) audioProbe.preview(channels[row].previewBus());
+            else closeVolumeOptions(row == channels.length, back);
+        }
+    }
+
+    private void previewVolume(Channel channel, int value) {
+        if (!volumeOptions.preview(channel, value)) return;
+        long now = System.nanoTime();
+        if (lastVolumePreview == 0 || now - lastVolumePreview >= 120_000_000L) {
+            audioProbe.preview(channel.previewBus());
+            lastVolumePreview = now;
+        }
+    }
+
+    private void closeVolumeOptions(boolean apply, Runnable back) {
+        audioProbe.stopPreview();
+        if (apply) volumeOptions.apply();
+        else volumeOptions.cancel();
+        draggedVolume = null;
+        input.suppressUntilRelease();
+        back.run();
+        audioProbe.interfaceCue(apply ? InterfaceCue.SELECT : InterfaceCue.CANCEL, halfSpeed);
+    }
+
+    private void openSlot(int slot, boolean creating) {
+        var summary = slotRows.get(slot - 1);
+        if (creating ? !TitleMenu.canCreate(summary) : !TitleMenu.canLoad(summary)) {
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+            return;
+        }
+        try {
+            SaveSnapshot selected;
+            if (creating) {
+                selected = slots.createNew(slot, newRun());
+            } else {
+                selected = slots.load(slot).orElseThrow(() -> new IOException("Slot no longer exists")).snapshot();
+                if (!playable(selected.player())) {
+                    saveNotice = SaveNotice.UNAVAILABLE_LOCATION;
+                    audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+                    return;
+                }
+            }
+            startSlot(slot, selected);
+        } catch (IOException failure) {
+            saveNotice = SaveNotice.failure(failure);
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+        }
+    }
+
+    private void saveActiveSlot(Shrine shrine) {
+        var snapshot = playScreen.snapshot(shrine);
+        if (activeSlot == 0 || snapshot == null) {
+            playScreen.saveMessage(shrine == null ? "Cannot save right now" : "Cannot rest right now", false);
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+            return;
+        }
+        try {
+            saveSnapshot(snapshot);
+            if (shrine != null) playScreen.applyShrineRest(shrine);
+            playScreen.saveMessage((shrine == null ? "Saved to slot " : "Rested and saved to slot ") + activeSlot, true);
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+        } catch (IOException failure) {
+            playScreen.saveMessage(shrine == null ? "Could not save slot " + activeSlot : "Shrine save failed", false);
+            Gdx.app.error("Save", "Could not write slot " + activeSlot, failure);
+            audioProbe.interfaceCue(InterfaceCue.FAILED, halfSpeed);
+        }
+    }
+
+    private void saveSnapshot(SaveSnapshot snapshot) throws IOException {
+        slots.write(activeSlot, snapshot);
+        activeSave = snapshot;
+        playScreen.autosave().saved();
+        nextAutosaveAttempt = 0;
+    }
+
+    private boolean flushAutosave(boolean force) {
+        if (activeSlot == 0 || playScreen == null || !playScreen.autosave().pending()) return true;
+        long now = System.nanoTime();
+        if (!force && nextAutosaveAttempt != 0 && now - nextAutosaveAttempt < 0) return false;
+        try {
+            if (playScreen.autosave().flush(() -> playScreen.autosaveSnapshot(activeSave),
+                    snapshot -> slots.write(activeSlot, snapshot))) {
+                playScreen.saveMessage("Progress autosaved", true);
+                Gdx.app.log("Save", "Progress autosaved to slot " + activeSlot);
+            }
+            nextAutosaveAttempt = 0;
+            return true;
+        } catch (IOException failure) {
+            nextAutosaveAttempt = now + 2_000_000_000L;
+            playScreen.saveMessage("Autosave failed; will retry", false);
+            Gdx.app.error("Save", "Could not autosave slot " + activeSlot, failure);
+            return false;
+        }
     }
 
     private void advanceSmokeTest() {
@@ -104,15 +566,22 @@ public final class RogueknightGame extends ApplicationAdapter {
         }
     }
 
+    public boolean windowCloseRequested() {
+        if (smokeTest || playScreen == null) return true;
+        if (!pauseMenu.open()) playScreen.updateBrazierChoice();
+        return flushAutosave(true);
+    }
+
     public void windowFocused(boolean focused) {
         input.windowFocused(focused);
-        if (!focused && !smokeTest && screens.route() == Route.PLAY) playPaused = true;
+        if (!focused && !smokeTest && screens.route() == Route.PLAY) pausePlay(false);
     }
 
     @Override
     public void pause() {
+        if (!smokeTest) flushAutosave(true);
         input.lifecycleRunning(false);
-        if (!smokeTest && screens.route() == Route.PLAY) playPaused = true;
+        if (!smokeTest && screens.route() == Route.PLAY) pausePlay(false);
         screens.pause();
     }
 
@@ -124,11 +593,14 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (volumeOptions != null) volumeOptions.cancel();
+        if (!smokeTest) flushAutosave(true);
         input.clear();
         if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
         try {
             screens.close();
         } finally {
+            if (audioProbe != null) audioProbe.dispose();
             if (assets != null) assets.dispose();
         }
     }

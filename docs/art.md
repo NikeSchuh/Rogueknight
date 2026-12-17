@@ -133,3 +133,21 @@ full duration and keep that frame visible.
 Rowan's `idle` and `travel` sheets ship in `sprites/actors` with their original JSON.
 Diagonal travel uses the corresponding north/south row; east mirrors west.
 Turning in place keeps the new facing, and Rowan idles if the foot box is blocked.
+
+Rowan's `dodge`, `stagger`, and `fall` are one-shots with four, two, and
+three frames per facing. Each uses the idle/travel/slash pivot at [16,28] in
+the authored cell. Use a brighter blue fold or torn edge to separate the mantle
+from dark ground, even in the low roll and final fall. A fall holds its final pose.
+
+## Title backdrop
+
+The title screen uses a 16:9 hearth illustration: an unoccupied room, a
+cool-lit door with Elin's red thread caught in it, and a quiet amber fire.
+The center is reserved for the menu. The illustration is fitted with nearest
+filtering and does not change the menu's hit areas. Only a small transparent
+flame patch animates, so the floor, walls, door and typography stay still.
+
+`title/hearth.json` declares the backdrop size and flame rectangle in
+top-left pixel coordinates. Individual RGBA PNGs and frame durations in
+milliseconds define one loop. Keep the patch inside the image and avoid a
+visible pause or a bright screen-wide pulse at wrap.

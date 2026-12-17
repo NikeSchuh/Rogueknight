@@ -1,0 +1,33 @@
+{
+  "image": "hearth.png",
+  "width": 480,
+  "height": 270,
+  "flame": {
+    "x": 43,
+    "y": 171,
+    "width": 43,
+    "height": 27,
+    "frames": [
+      {
+        "file": "flame-0.png",
+        "durationMs": 170
+      },
+      {
+        "file": "flame-1.png",
+        "durationMs": 130
+      },
+      {
+        "file": "flame-2.png",
+        "durationMs": 165
+      },
+      {
+        "file": "flame-3.png",
+        "durationMs": 155
+      },
+      {
+        "file": "flame-4.png",
+        "durationMs": 185
+      }
+    ]
+  }
+}

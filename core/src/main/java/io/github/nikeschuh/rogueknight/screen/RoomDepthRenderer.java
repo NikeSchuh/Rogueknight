@@ -72,7 +72,7 @@ final class RoomDepthRenderer {
         }
     }
 
-    void draw(SpriteBatch batch, Sprite actorSprite, double actorX, double actorY, float delta) {
+    void draw(SpriteBatch batch, Sprite actorSprite, double actorX, double actorY, float delta, boolean flash) {
         var actor = actorAnchor(actorY);
         var pixels = actorPixels(actorSprite, actorX, actorY);
         order.clear();
@@ -86,7 +86,7 @@ final class RoomDepthRenderer {
         for (var draw : order) {
             var prop = draw.prop();
             if (prop == null) {
-                batch.setColor(1f, 1f, 1f, 1f);
+                batch.setColor(1f, flash ? .56f : 1f, flash ? .38f : 1f, 1f);
                 batch.draw(actorSprite.region(), pixels.x(), pixels.y(), pixels.width(), pixels.height());
             } else {
                 batch.setColor(1f, 1f, 1f, prop.alpha);

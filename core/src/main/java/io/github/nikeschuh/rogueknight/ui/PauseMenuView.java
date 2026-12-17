@@ -1,0 +1,91 @@
+package io.github.nikeschuh.rogueknight.ui;
+
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.utils.Align;
+
+public final class PauseMenuView {
+    private static final int WIDTH = 448;
+    private static final int HEIGHT = 342;
+    private static final int ROW_HEIGHT = 36;
+    private static final int ROW_STEP = 46;
+    private PauseMenuView() {}
+
+    private static int x(int width) { return (width - WIDTH) / 2; }
+    private static int y(int height) { return (height - HEIGHT) / 2; }
+    private static int firstButtonTop(int height, boolean confirmation) {
+        return y(height) + HEIGHT - (confirmation ? 176 : 100);
+    }
+
+    public static int rowAt(int width, int height, int mouseX, int mouseY, PauseMenu menu) {
+        int dy = firstButtonTop(height, menu.confirmation()) - (height - 1 - mouseY) - 1;
+        int row = dy / ROW_STEP;
+        return mouseX >= x(width) + 22 && mouseX < x(width) + WIDTH - 22
+            && dy >= 0 && row < menu.rows() && dy % ROW_STEP < ROW_HEIGHT ? row : -1;
+    }
+
+    public static void draw(SpriteBatch batch, Skin skin, Texture pixel, int width, int height, PauseMenu menu,
+                            String shrine, boolean damage, boolean interfaceSound, String error, io.github.nikeschuh.rogueknight.audio.VolumeOptions audio) {
+        batch.setColor(0, 0, 0, .54f);
+        batch.draw(pixel, 0, 0, width, height);
+        batch.setColor(1,1,1,1);
+
+        if (menu.page() == PauseMenu.Page.AUDIO) {
+            VolumeOptionsView.draw(batch, skin, width, height, audio);
+            return;
+        }
+        int left = x(width), top = y(height) + HEIGHT, textX = left + 22;
+        int content = WIDTH - 44;
+        skin.getDrawable("menu-scrim").draw(batch, left, y(height), WIDTH, HEIGHT);
+        var title = skin.getFont("value");
+        var font = skin.getFont("small");
+        title.setColor(skin.getColor("ivory"));
+        font.setColor(skin.getColor("ivory"));
+        String[] labels;
+        switch (menu.page()) {
+            case MAIN -> {
+                title.draw(batch, "Paused", textX, top - 26);
+                font.draw(batch, "Last shrine: " + shrine, textX, top - 58);
+                labels = new String[]{"Resume", "Options", "Return to Shrine", "Save and Quit"};
+            }
+            case OPTIONS -> {
+                title.draw(batch, "Options", textX, top - 26);
+                font.draw(batch, "Changes are saved automatically", textX, top - 58);
+                labels = new String[]{"Damage numbers: " + (damage ? "On" : "Off"),
+                    "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Back"};
+            }
+            case RETURN_TO_SHRINE -> {
+                title.draw(batch, "Return to Shrine?", textX, top - 26);
+                font.draw(batch, "Resume at " + shrine + ".", textX, top - 62, content, Align.left, true);
+                font.draw(batch, "Ordinary fights reset. Your discoveries and choices stay. This does not save.",
+                    textX, top - 112, content, Align.left, true);
+                labels = new String[]{"Cancel", "Return to Shrine"};
+            }
+            case SAVE_AND_QUIT -> {
+                title.draw(batch, "Save and Quit?", textX, top - 26);
+                font.draw(batch, "Continue will resume at " + shrine + ", not where you paused.",
+                    textX, top - 62, content, Align.left, true);
+                font.draw(batch, "Your progress is saved before the game closes.", textX, top - 120, content, Align.left, true);
+                labels = new String[]{"Cancel", "Save and Quit"};
+            }
+            case CLOSED -> { return; }
+            default -> throw new IllegalStateException("Unknown pause menu state");
+        }
+        int rowTop = firstButtonTop(height, menu.confirmation());
+        for (int i = 0; i < labels.length; i++) {
+            skin.getDrawable(i == menu.selected() ? "hover" : "panel")
+                .draw(batch, textX, rowTop - ROW_HEIGHT, content, ROW_HEIGHT);
+            font.draw(batch, labels[i], textX + 13, rowTop - 9);
+            rowTop -= ROW_STEP;
+        }
+        if (!error.isEmpty()) {
+            font.setColor(1f, .68f, .54f, 1f);
+            font.draw(batch, error, textX, y(height) + 55, content, Align.left, true);
+            font.setColor(skin.getColor("ivory"));
+        }
+        font.draw(batch, "Up/Down select   |   Enter confirm   |   Esc back", textX, y(height) + 31);
+        font.setColor(1,1,1,1);
+        title.setColor(1,1,1,1);
+    }
+}

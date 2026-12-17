@@ -30,3 +30,12 @@ tasks.register('verifyTestReplay', JavaExec) {
     systemProperty 'java.awt.headless', 'true'
     args layout.buildDirectory.file('replays/test-session.json').get().asFile.absolutePath
 }
+
+tasks.register('compareCombatStats', JavaExec) {
+    group = 'verification'
+    description = 'Display Rowan’s before/after attributes in a headless test fixture.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.combat.CombatStatsFixture'
+    systemProperty 'java.awt.headless', 'true'
+}

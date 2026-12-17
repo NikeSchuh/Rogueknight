@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="29">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="31">
  <properties><property name="title" value="Ashwick Entry"/></properties>
  <tileset firstgid="1" name="Ashwick" tilewidth="16" tileheight="16" tilecount="24" columns="4">
   <image source="ashwick-tiles.png" width="64" height="96"/>
+ </tileset>
+ <tileset firstgid="25" name="Ashwick boards" tilewidth="16" tileheight="16" tilecount="1" columns="1">
+  <image source="ashwick-board.png" width="16" height="16"/>
+  <tile id="0"><properties><property name="surface" value="wood"/></properties></tile>
  </tileset>
  <layer id="1" name="ground" width="28" height="20"><data encoding="csv">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -19,9 +23,9 @@
 0,5,4,4,4,4,4,4,4,4,4,6,1,1,1,1,6,4,5,4,4,4,4,4,4,4,4,0,
 0,5,3,5,1,5,3,2,1,4,3,6,1,1,1,1,6,4,5,2,5,4,5,2,1,4,3,0,
 0,4,2,4,5,4,2,5,2,4,2,6,1,1,1,1,6,4,2,4,2,5,2,4,5,4,2,0,
-0,4,1,2,3,4,1,5,3,4,1,6,1,1,1,1,6,4,1,2,3,4,1,2,5,4,1,0,
-0,4,4,4,4,4,4,5,5,5,4,6,1,1,1,1,6,4,4,4,4,4,4,4,5,5,5,0,
-0,4,3,5,1,4,3,2,1,4,3,6,1,1,1,1,6,4,3,2,5,4,3,2,1,4,3,0,
+0,4,1,2,3,4,1,5,3,4,25,25,25,1,1,1,6,4,1,2,3,4,1,2,5,4,1,0,
+0,4,4,4,4,4,4,5,5,5,25,25,25,1,1,1,6,4,4,4,4,4,4,4,5,5,5,0,
+0,4,3,5,1,4,3,2,1,4,25,25,25,1,1,1,6,4,3,2,5,4,3,2,1,4,3,0,
 0,4,2,4,2,5,2,4,2,4,5,6,1,1,1,1,6,5,2,4,2,4,5,4,2,4,2,0,
 0,4,1,2,5,4,1,2,3,5,1,6,22,22,22,22,6,4,1,2,3,5,1,2,3,4,5,0,
 0,0,0,0,0,0,0,0,0,0,0,0,6,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -107,6 +111,11 @@
  <objectgroup id="8" name="interactables">
   <object id="26" name="door" x="240" y="288" width="16" height="16"><properties><property name="prompt" value="Enter courtyard"/><property name="destinationRoom" value="rogueknight:room/ashwick-courtyard"/><property name="destinationSpawn" value="from-entry"/><property name="arrivalDoor" value="courtyard-return"/></properties></object>
   <object id="27" name="brazier" x="176" y="240" width="16" height="16"><properties><property name="prompt" value="Inspect brazier"/></properties></object>
+  <object id="29" name="lantern-shrine" x="284" y="248" width="16" height="16"><properties>
+   <property name="prompt" value="Rest and save"/>
+   <property name="shrine" type="bool" value="true"/>
+   <property name="respawnSpawn" value="player"/>
+  </properties></object>
  </objectgroup>
  <objectgroup id="4" name="collision">
  <object id="1" name="solid-1" x="16" y="16" width="416" height="16"/>
@@ -120,6 +129,7 @@
  <object id="9" name="solid-9" x="112" y="208" width="16" height="16"/>
  <object id="10" name="solid-10" x="320" y="208" width="16" height="16"/>
  <object id="13" name="bed" x="65" y="113" width="30" height="30"/>
+ <object id="30" name="shrine-base" x="285" y="252" width="14" height="8"/>
  <object id="14" name="open-door-leaf" x="240" y="288" width="16" height="16"/>
  </objectgroup>
  <objectgroup id="5" name="spawns">

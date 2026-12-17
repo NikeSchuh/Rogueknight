@@ -6,6 +6,7 @@ import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import org.junit.jupiter.api.Test;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 
 import java.util.Map;
 
@@ -40,6 +41,22 @@ final class RoomTravelTest {
         assertTrue(error.getMessage().contains("door 'door': unknown spawn 'typo'"));
     }
 
+    @Test
+    void deathReturnsToTheSavedShrineAndClearsDoorLock() {
+        var rooms = Map.of(ENTRY, room("door", COURTYARD, "from-entry", "gate", "from-courtyard"),
+            COURTYARD, room("gate", ENTRY, "from-courtyard", "door", "from-entry"));
+        var travel = new RoomTravel(rooms, ENTRY);
+        travel.enter("door").orElseThrow();
+        assertTrue(travel.locked("gate"));
+        var shrine = new Shrine(COURTYARD, new ContentId("rogueknight:shrine/test-shrine"));
+        assertEquals(new RoomTravel.Arrival(COURTYARD, new RoomMap.Spawn(28, 36)), travel.resolveShrine(shrine));
+        assertTrue(travel.locked("gate"), "previewing the resume point cannot unlock a doorway");
+        assertEquals(new RoomTravel.Arrival(COURTYARD, new RoomMap.Spawn(28, 36)), travel.respawn(shrine));
+        assertFalse(travel.locked("gate"));
+        var obsolete = new Shrine(COURTYARD, new ContentId("rogueknight:shrine/removed"));
+        assertEquals(new RoomTravel.Arrival(ENTRY, rooms.get(ENTRY).player()), travel.respawn(obsolete));
+    }
+
     private static RoomMap room(String door, ContentId destination, String destinationSpawn, String reverse, String spawn) {
         var map = new TiledMap();
         for (String name : new String[]{"ground", "walls", "overheads"}) {
@@ -57,6 +74,9 @@ final class RoomTravelTest {
             marker.setName(name);
             spawns.getObjects().add(marker);
         }
+        var returnPoint = new RectangleMapObject(24, 32, 8, 8);
+        returnPoint.setName("shrine-return");
+        spawns.getObjects().add(returnPoint);
         map.getLayers().add(spawns);
         var targets = new MapLayer();
         targets.setName("interactables");
@@ -67,6 +87,12 @@ final class RoomTravelTest {
         marker.getProperties().put("destinationSpawn", destinationSpawn);
         marker.getProperties().put("arrivalDoor", reverse);
         targets.getObjects().add(marker);
+        var shrine = new RectangleMapObject(20, 32, 16, 16);
+        shrine.setName("test-shrine");
+        shrine.getProperties().put("prompt", "Rest and save");
+        shrine.getProperties().put("shrine", true);
+        shrine.getProperties().put("respawnSpawn", "shrine-return");
+        targets.getObjects().add(shrine);
         map.getLayers().add(targets);
         return new RoomMap("room.tmx", map);
     }

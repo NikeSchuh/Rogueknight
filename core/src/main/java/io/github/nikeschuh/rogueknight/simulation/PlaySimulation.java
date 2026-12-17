@@ -1,25 +1,36 @@
 package io.github.nikeschuh.rogueknight.simulation;
 
+import io.github.nikeschuh.rogueknight.combat.CombatAttributes;
+import io.github.nikeschuh.rogueknight.combat.DerivedCombatStats;
 import io.github.nikeschuh.rogueknight.world.FootCollision;
 
 import java.util.function.LongConsumer;
 
 /** Bare movement used by the play scaffold, independent of input and rendering APIs. */
 public final class PlaySimulation {
-    private static final double SPEED_PER_TICK = 96.0 / FixedStepClock.TICKS_PER_SECOND;
     private final FixedStepClock clock = new FixedStepClock();
     @FunctionalInterface
     public interface MovementObserver {
         void afterStep(WalkDirection direction, boolean moved);
     }
 
+    public record Motion(double dx, double dy) {}
+    @FunctionalInterface
+    public interface MotionOverride {
+        /** Null uses normal walking; otherwise the supplied per-tick displacement also sweeps colliders. */
+        Motion displacement();
+    }
+
     private final FootCollision collision;
+    private final CombatAttributes attributes;
     private final MovementObserver movementObserver;
+    private final MotionOverride motionOverride;
     private double x;
     private double y;
     private double previousX;
     private double previousY;
     private long ticks;
+    private boolean walked;
 
     public PlaySimulation() {
         this(null, 0, 0);
@@ -30,11 +41,23 @@ public final class PlaySimulation {
     }
 
     public PlaySimulation(FootCollision collision, double x, double y, MovementObserver movementObserver) {
+        this(collision, x, y, movementObserver, CombatAttributes.forRowan());
+    }
+
+    public PlaySimulation(FootCollision collision, double x, double y, MovementObserver movementObserver,
+                          CombatAttributes attributes) {
+        this(collision, x, y, movementObserver, attributes, () -> null);
+    }
+
+    public PlaySimulation(FootCollision collision, double x, double y, MovementObserver movementObserver,
+                          CombatAttributes attributes, MotionOverride motionOverride) {
         if (collision != null && !collision.canStand(x, y)) {
             throw new IllegalArgumentException("Player footprint does not fit at spawn (" + x + ", " + y + ")");
         }
         this.collision = collision;
+        this.attributes = java.util.Objects.requireNonNull(attributes);
         this.movementObserver = java.util.Objects.requireNonNull(movementObserver);
+        this.motionOverride = java.util.Objects.requireNonNull(motionOverride);
         previousX = this.x = x;
         previousY = this.y = y;
     }
@@ -60,8 +83,17 @@ public final class PlaySimulation {
     }
 
     private void step(WalkDirection direction) {
-        move(direction.unitX() * SPEED_PER_TICK, direction.unitY() * SPEED_PER_TICK);
-        movementObserver.afterStep(direction, x != previousX || y != previousY);
+        var motion = motionOverride.displacement();
+        if (motion != null) {
+            move(motion.dx(), motion.dy());
+        } else {
+            double speed = DerivedCombatStats.moveSpeedFor(attributes.value(CombatAttributes.Attribute.AGILITY))
+                / FixedStepClock.TICKS_PER_SECOND;
+            move(direction.unitX() * speed, direction.unitY() * speed);
+        }
+        boolean displaced = x != previousX || y != previousY;
+        walked = motion == null && displaced;
+        movementObserver.afterStep(direction, displaced);
     }
 
     private void move(double dx, double dy) {
@@ -77,6 +109,8 @@ public final class PlaySimulation {
         }
         ticks++;
     }
+
+    public boolean walked() { return walked; }
 
     public double x() { return x; }
     public double y() { return y; }

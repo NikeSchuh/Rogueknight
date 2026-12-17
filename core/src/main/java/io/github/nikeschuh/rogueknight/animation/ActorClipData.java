@@ -33,21 +33,26 @@ public final class ActorClipData {
     }
 
     public static ActorClipData parseLoop(String source, String json, int width, int height, int frameCount) {
-        return parse(source, json, width, height, frameCount, false);
+        return parse(source, json, width, height, frameCount, true, false);
     }
 
     public static ActorClipData parseSlash(String source, String json, int width, int height) {
-        return parse(source, json, width, height, 3, true);
+        return parse(source, json, width, height, 3, false, true);
     }
 
-    private static ActorClipData parse(String source, String json, int width, int height, int frameCount, boolean slash) {
+    public static ActorClipData parseReaction(String source, String json, int width, int height, ReactionPlayer.Kind kind) {
+        return parse(source, json, width, height, kind.frames(), false, false);
+    }
+
+    private static ActorClipData parse(String source, String json, int width, int height, int frameCount,
+                                       boolean expectedLoop, boolean slash) {
         var errors = SpriteMetadataValidator.validate(json, new AtlasBounds(0, 0, width, height, width, height, false), slash);
         if (!errors.isEmpty()) throw new IllegalArgumentException(source + ": " + String.join("; ", errors));
         var parsed = new JsonReader().parse(json);
         int size = parsed.getInt("cellSize");
         boolean looping = parsed.getBoolean("loop");
-        if (size != 32 || looping == slash || width != Math.multiplyExact(size, frameCount)) {
-            throw new IllegalArgumentException(source + ": expected a " + (slash ? "one-shot" : "looping")
+        if (size != 32 || looping != expectedLoop || width != Math.multiplyExact(size, frameCount)) {
+            throw new IllegalArgumentException(source + ": expected a " + (expectedLoop ? "looping" : "one-shot")
                 + " 32 px sheet with " + frameCount + " columns");
         }
 
@@ -73,7 +78,8 @@ public final class ActorClipData {
                 if (slash && !anchors.containsKey("weapon")) {
                     throw new IllegalArgumentException(source + ": missing weapon anchor in " + name + " frame " + frames.size());
                 }
-                if (event != null && (!SwordSwing.CONTACT_EVENT.equals(event) || !anchors.containsKey("bladeContact"))) {
+                if (event != null && !(expectedLoop && frameCount == 4 && ActorLocomotion.FOOTFALL.equals(event))
+                    && (!SwordSwing.CONTACT_EVENT.equals(event) || !anchors.containsKey("bladeContact"))) {
                     throw new IllegalArgumentException(source + ": " + name + " cut requires blade-contact and a bladeContact anchor");
                 }
                 frames.add(new Frame(entry.getInt("column"), anchors));

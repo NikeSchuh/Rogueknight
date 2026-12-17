@@ -23,6 +23,19 @@ public final class ClipPlayer {
 
     public int frameIndex() { return frameIndex; }
 
+    /** Fraction of a one-shot still to play, independent of render cadence. */
+    public float remainingFraction() {
+        if (complete) return 0f;
+        long remaining = -timeInFrame;
+        long total = 0;
+        for (int i = 0; i < clip.frames().size(); i++) {
+            long length = clip.frames().get(i).durationMs() * (long) FixedStepClock.TICKS_PER_SECOND;
+            total += length;
+            if (i >= frameIndex) remaining += length;
+        }
+        return remaining / (float) total;
+    }
+
     /** A one-shot completes after the last frame's full hold and keeps that frame visible. */
     public boolean complete() { return complete; }
 

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "coordinateOrigin": "top-left",
+  "filter": "nearest",
+  "gameArt": "Original pixel art created for Rogueknight",
+  "palette": {
+    "outline": "#12151B",
+    "deepIron": "#222832",
+    "iron": "#363F4B",
+    "bevel": "#4C5A65",
+    "steel": "#687783",
+    "edgeLight": "#89939B",
+    "inset": "#141A22",
+    "tooltipFill": "#181D26",
+    "brassShadow": "#523B31",
+    "brass": "#96704C",
+    "brassLight": "#CCAC72",
+    "amber": "#ECC686",
+    "ivory": "#F0E5CE",
+    "cobalt": "#365E8E",
+    "blueHighlight": "#739ABC"
+  },
+  "assets": {
+    "portrait-bezel": {
+      "width": 48,
+      "height": 48,
+      "opening": {
+        "x": 6,
+        "y": 6,
+        "width": 36,
+        "height": 36
+      }
+    },
+    "resource-frame": {
+      "width": 20,
+      "height": 12,
+      "splits": {
+        "left": 3,
+        "right": 3,
+        "top": 2,
+        "bottom": 2
+      },
+      "fill": "#141A22"
+    },
+    "ability-socket": {
+      "width": 36,
+      "height": 36,
+      "content": {
+        "x": 8,
+        "y": 8,
+        "width": 20,
+        "height": 20
+      }
+    },
+    "tooltip": {
+      "width": 20,
+      "height": 20,
+      "splits": {
+        "left": 5,
+        "right": 5,
+        "top": 5,
+        "bottom": 5
+      },
+      "fill": "#181D26"
+    },
+    "portrait": {
+      "width": 36,
+      "height": 36
+    },
+    "sword": {
+      "width": 20,
+      "height": 20
+    },
+    "dodge": {
+      "width": 20,
+      "height": 20
+    },
+    "flask": {
+      "width": 20,
+      "height": 20
+    }
+  },
+  "suggestedUiColors": {
+    "text": "#F0E5CE",
+    "mutedText": "#ADB8C5",
+    "health": "#CB635B",
+    "stamina": "#DAB267",
+    "cooldown": "#89ADCA",
+    "focus": "#B7D6E4"
+  }
+}

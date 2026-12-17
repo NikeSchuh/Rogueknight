@@ -1,0 +1,73 @@
+package io.github.nikeschuh.rogueknight.save;
+
+import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** Mutable run-owned persistent progress, kept separate from transient combat state. */
+public final class RunProgress {
+    private final SaveSnapshot base;
+    private Shrine shrine;
+    private final AutosaveQueue autosave = new AutosaveQueue();
+    private final Map<ContentId, Boolean> flags;
+    private final Set<ContentId> discoveries;
+    private final Map<ContentId, Set<Tile>> exploration = new HashMap<>();
+
+    public RunProgress(SaveSnapshot base) {
+        this.base = base;
+        shrine = base.shrine();
+        flags = new HashMap<>(base.worldFlags());
+        discoveries = new HashSet<>(base.discoveredFacts());
+        base.exploration().forEach((room, tiles) -> exploration.put(room, new HashSet<>(tiles)));
+    }
+
+    public Shrine shrine() { return shrine; }
+    public AutosaveQueue autosave() { return autosave; }
+
+    public void discover(ContentId fact) {
+        if (discoveries.add(fact)) autosave.request(AutosaveQueue.Reason.DISCOVERY);
+    }
+
+    public boolean commitChoice(ContentId decision, ContentId option) {
+        if (!claimFlag(decision)) return false;
+        setFlag(option);
+        autosave.request(AutosaveQueue.Reason.CHOICE);
+        return true;
+    }
+
+    public void clearDungeon(ContentId clearFlag) {
+        if (claimFlag(clearFlag)) autosave.request(AutosaveQueue.Reason.DUNGEON_CLEAR);
+    }
+    /** A stable reward/choice flag can be claimed only once in this run. */
+    public boolean claimFlag(ContentId id) { return !Boolean.TRUE.equals(flags.put(id, true)); }
+
+    public void activateShrine(Shrine checkpoint) { shrine = checkpoint; }
+    public void setFlag(ContentId id) { flags.put(id, true); }
+    public boolean flag(ContentId id) { return flags.getOrDefault(id, false); }
+
+    public void visit(ContentId room, int x, int y) {
+        exploration.computeIfAbsent(room, key -> new HashSet<>()).add(new Tile(x, y));
+    }
+
+    public SaveSnapshot snapshot(Player player, long ticksSinceLoad) {
+        return snapshotAtShrine(player, ticksSinceLoad, shrine);
+    }
+
+    /** Merge campaign progress into the last safe save without capturing an unfinished fight. */
+    public SaveSnapshot autosaveSnapshot(SaveSnapshot anchor, long ticksSinceLoad) {
+        return snapshotAtShrine(anchor.player(), ticksSinceLoad, shrine);
+    }
+
+    public SaveSnapshot snapshotAtShrine(Player player, long ticksSinceLoad, Shrine checkpoint) {
+        long prior = Math.max(0, base.playTicks());
+        long playTicks = ticksSinceLoad > Long.MAX_VALUE - prior ? Long.MAX_VALUE : ticksSinceLoad + prior;
+        return new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, base.seed(), checkpoint, player, base.equipment(), flags,
+            discoveries, exploration, playTicks, null);
+    }
+}

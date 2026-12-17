@@ -41,6 +41,15 @@ public final class WorldViewport {
     public double left() { return cameraX - WIDTH / 2.0; }
     public double bottom() { return cameraY - HEIGHT / 2.0; }
 
+    /** Projects a visible world position to logical screen pixels, with bottom-left origin. */
+    public Optional<Point> project(double x, double y) {
+        double localX = x - left(), localY = y - bottom();
+        if (bounds.width() == 0 || bounds.height() == 0
+            || !(localX >= 0 && localX <= WIDTH && localY >= 0 && localY <= HEIGHT)) return Optional.empty();
+        return Optional.of(new Point(bounds.x() + localX * bounds.width() / WIDTH,
+            bounds.y() + localY * bounds.height() / HEIGHT));
+    }
+
     /** Converts a logical window coordinate (mouse origin top left); ignores the black bars. */
     public Optional<Point> unproject(double mouseX, double mouseY) {
         int top = screenHeight - bounds.y() - bounds.height();

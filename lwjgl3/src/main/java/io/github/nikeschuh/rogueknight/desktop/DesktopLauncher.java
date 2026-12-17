@@ -7,6 +7,7 @@ import io.github.nikeschuh.rogueknight.RogueknightGame;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
 
 import java.util.Arrays;
+import java.nio.file.Path;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -22,18 +23,31 @@ public final class DesktopLauncher {
         var config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Rogueknight");
         config.setWindowedMode(960, 540);
+        config.setWindowSizeLimits(640, 420, -1, -1);
         config.useVsync(true);
+        if (Arrays.asList(args).contains("--audio-smoke")) {
+            new Lwjgl3Application(new AudioBusCheck(), config);
+            return;
+        }
+        if (Arrays.asList(args).contains("--audio-crowd-smoke")) {
+            new Lwjgl3Application(new AudioCrowdCheck(), config);
+            return;
+        }
         var smokeTest = Arrays.asList(args).contains("--smoke");
         var simulateMissing = Arrays.asList(args).contains("--missing-development-texture");
+        Path savePath = Path.of(System.getProperty("user.home"), ".rogueknight", "saves", "slot.json");
         LongSupplier seeds = () -> ThreadLocalRandom.current().nextLong();
         for (String arg : args) {
-            if (arg.startsWith("--seed=")) {
+            if (arg.startsWith("--save=")) savePath = Path.of(arg.substring("--save=".length()));
+            else if (arg.startsWith("--seed=")) {
                 long fixedSeed = Long.parseLong(arg.substring("--seed=".length()));
                 seeds = () -> fixedSeed;
             }
         }
-        var game = new RogueknightGame(smokeTest, simulateMissing, seeds, debugFactory);
+        var halfSpeed = Arrays.asList(args).contains("--half-speed");
+        var game = new RogueknightGame(smokeTest, simulateMissing, halfSpeed, seeds, debugFactory, savePath);
         config.setWindowListener(new Lwjgl3WindowAdapter() {
+            @Override public boolean closeRequested() { return game.windowCloseRequested(); }
             @Override public void focusLost() { game.windowFocused(false); }
             @Override public void focusGained() { game.windowFocused(true); }
         });

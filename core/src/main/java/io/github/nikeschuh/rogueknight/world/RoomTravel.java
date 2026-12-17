@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.world;
 
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +53,21 @@ public final class RoomTravel {
             lockCenter = null;
             lockedDoor = null;
         }
+    }
+
+    /** Resolves the saved shrine without moving Rowan or touching the door lock. */
+    public Arrival resolveShrine(Shrine shrine) {
+        var destination = rooms.get(shrine.roomId());
+        var spawn = destination == null ? null : destination.shrineSpawn(shrine.shrineId());
+        return spawn == null ? new Arrival(ENTRY, rooms.get(ENTRY).player()) : new Arrival(shrine.roomId(), spawn);
+    }
+
+    public Arrival respawn(Shrine shrine) {
+        var arrival = resolveShrine(shrine);
+        currentRoom = arrival.room();
+        lockedDoor = null;
+        lockCenter = null;
+        return arrival;
     }
 
     /** Call on a fresh interact press, never merely on entering the trigger. */

@@ -26,7 +26,8 @@
             9,
             19
           ]
-        }
+        },
+        "event": "footfall"
       },
       {
         "column": 2,
@@ -46,7 +47,8 @@
             11,
             20
           ]
-        }
+        },
+        "event": "footfall"
       }
     ],
     "west": [
@@ -68,7 +70,8 @@
             9,
             19
           ]
-        }
+        },
+        "event": "footfall"
       },
       {
         "column": 2,
@@ -88,7 +91,8 @@
             11,
             20
           ]
-        }
+        },
+        "event": "footfall"
       }
     ],
     "north": [
@@ -110,7 +114,8 @@
             22,
             18
           ]
-        }
+        },
+        "event": "footfall"
       },
       {
         "column": 2,
@@ -130,7 +135,8 @@
             20,
             19
           ]
-        }
+        },
+        "event": "footfall"
       }
     ]
   }

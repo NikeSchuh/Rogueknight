@@ -19,6 +19,12 @@ public final class RoomMap {
     public record Spawn(float x, float y) {}
 
     private final TiledMap map;
+    private final String source;
+    private final List<EncounterSpawns.Marker> encounterMarkers;
+    private final int enemyCap;
+    private final int safeArrivalRadius;
+    private final List<InteractionTargeting.Target> shrines = new ArrayList<>();
+    private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
     private final Map<String, DoorLink> doors = new LinkedHashMap<>();
     public record DoorLink(ContentId destinationRoom, String destinationSpawn, String arrivalDoor) {}
     private final int ground;
@@ -30,6 +36,9 @@ public final class RoomMap {
 
     public RoomMap(String file, TiledMap map) {
         this.map = map;
+        source = file;
+        enemyCap = nonnegativeInt(file, "enemyCap", 4);
+        safeArrivalRadius = nonnegativeInt(file, "safeArrivalRadius", 64);
         ground = tileLayer(file, "ground");
         walls = tileLayer(file, "walls");
         overheads = tileLayer(file, "overheads");
@@ -44,22 +53,49 @@ public final class RoomMap {
         }
         collision = List.copyOf(boxes);
         var names = new LinkedHashMap<String, Spawn>();
+        var markers = new ArrayList<EncounterSpawns.Marker>();
         for (var object : objectLayer(file, "spawns").getObjects()) {
             var name = object.getName();
             if (name == null || name.isBlank() || !(object instanceof RectangleMapObject rectangle)) {
                 throw new IllegalArgumentException(file + ": spawns must be named rectangles");
             }
             var b = rectangle.getRectangle();
-            if (names.putIfAbsent(name, new Spawn(b.x + b.width / 2, b.y + b.height / 2)) != null) {
+            var spawn = new Spawn(b.x + b.width / 2, b.y + b.height / 2);
+            if (names.putIfAbsent(name, spawn) != null) {
                 throw new IllegalArgumentException(file + ": duplicate spawn '" + name + "'");
+            }
+            var encounter = object.getProperties().get("encounter");
+            if (encounter != null) {
+                try {
+                    if (!(encounter instanceof String id)) throw new IllegalArgumentException("Expected a text ID");
+                    markers.add(new EncounterSpawns.Marker(name, new ContentId(id), spawn));
+                } catch (IllegalArgumentException error) {
+                    throw new IllegalArgumentException(file + ": invalid encounter on spawn '" + name + "': "
+                        + error.getMessage(), error);
+                }
             }
         }
         if (!names.containsKey("player")) {
             throw new IllegalArgumentException(file + ": missing player spawn named 'player' in layer 'spawns'");
         }
         spawns = Map.copyOf(names);
+        encounterMarkers = List.copyOf(markers);
         interactables = loadInteractables(file);
     }
+
+    private int nonnegativeInt(String file, String key, int fallback) {
+        var value = map.getProperties().get(key);
+        if (value == null) return fallback;
+        if (!(value instanceof Integer n) || n < 0) {
+            throw new IllegalArgumentException(file + ": " + key + " must be a nonnegative Tiled integer");
+        }
+        return n;
+    }
+
+    public String source() { return source; }
+    public List<EncounterSpawns.Marker> encounterMarkers() { return encounterMarkers; }
+    public int enemyCap() { return enemyCap; }
+    public int safeArrivalRadius() { return safeArrivalRadius; }
 
     private List<InteractionTargeting.Target> loadInteractables(String file) {
         var layer = map.getLayers().get("interactables");
@@ -80,6 +116,19 @@ public final class RoomMap {
             var destination = object.getProperties().get("destinationRoom", String.class);
             var arrival = object.getProperties().get("destinationSpawn", String.class);
             var reverse = object.getProperties().get("arrivalDoor", String.class);
+            var refill = object.getProperties().get("shrine", Boolean.class);
+            if (Boolean.TRUE.equals(refill)) {
+                if (destination != null || arrival != null || reverse != null) {
+                    throw new IllegalArgumentException(file + ": shrine '" + id + "' cannot also be a door");
+                }
+                var spawnName = object.getProperties().get("respawnSpawn", String.class);
+                var spawn = spawnName == null ? player() : spawns.get(spawnName);
+                if (spawn == null || !FootCollision.forRoom(this).canStand(spawn.x(), spawn.y())) {
+                    throw new IllegalArgumentException(file + ": shrine '" + id + "' has a missing or blocked respawn");
+                }
+                shrineSpawns.put(new ContentId("rogueknight:shrine/" + id), spawn);
+                shrines.add(targets.get(id));
+            }
             if (destination != null || arrival != null || reverse != null) {
                 if (destination == null || destination.isBlank() || arrival == null || arrival.isBlank()
                     || reverse == null || reverse.isBlank()) {
@@ -90,6 +139,10 @@ public final class RoomMap {
         }
         return List.copyOf(targets.values());
     }
+
+    public Spawn shrineSpawn(ContentId shrineId) { return shrineSpawns.get(shrineId); }
+
+    public List<InteractionTargeting.Target> shrines() { return List.copyOf(shrines); }
 
     public List<InteractionTargeting.Target> interactables() { return interactables; }
 
@@ -114,6 +167,10 @@ public final class RoomMap {
     public Map<String, DoorLink> doors() { return Map.copyOf(doors); }
     public float width() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getWidth() * layer.getTileWidth(); }
     public float height() { var layer = (TiledMapTileLayer) map.getLayers().get(ground); return layer.getHeight() * layer.getTileHeight(); }
+    public FootstepSurface surfaceAt(double x, double y) {
+        return FootstepSurface.at((TiledMapTileLayer) map.getLayers().get(ground), x, y);
+    }
+
     public int[] underActors() { return new int[]{ground, walls}; }
     public int[] overActors() { return new int[]{overheads}; }
     public List<Box> collision() { return collision; }

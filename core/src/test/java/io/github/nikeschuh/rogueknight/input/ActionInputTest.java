@@ -74,4 +74,32 @@ final class ActionInputTest {
         input.keyDown(Input.Keys.ENTER);
         assertTrue(input.takePress(CONFIRM));
     }
+    @Test
+    void heldMenuConfirmCannotRepeatAcrossScreenChanges() {
+        var input = new ActionInput();
+        input.keyDown(Input.Keys.ENTER);
+        assertTrue(input.takePress(CONFIRM));
+        input.suppressUntilRelease();
+        for (int repeat = 0; repeat < 20; repeat++) {
+            input.keyDown(Input.Keys.ENTER);
+            assertFalse(input.takePress(CONFIRM));
+        }
+        input.keyUp(Input.Keys.ENTER);
+        input.keyDown(Input.Keys.ENTER);
+        assertTrue(input.takePress(CONFIRM));
+        assertFalse(input.takePress(CONFIRM));
+    }
+
+    @Test
+    void releasingSuppressedAliasDoesNotClearFreshMovementInput() {
+        var input = new ActionInput();
+        input.keyDown(Input.Keys.A);
+        input.suppressUntilRelease();
+        assertEquals(0, input.walkX());
+        input.keyDown(Input.Keys.LEFT);
+        input.keyUp(Input.Keys.A);
+        assertEquals(-1, input.walkX());
+        input.keyUp(Input.Keys.LEFT);
+        assertEquals(0, input.walkX());
+    }
 }

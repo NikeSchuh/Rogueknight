@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "seed": "-9223372036854775808",
+  "shrine": {"room": "rogueknight:room/ashwick-entry", "id": "rogueknight:shrine/lantern-shrine"},
+  "player": {
+    "room": "rogueknight:room/ashwick-courtyard", "x": 192.25, "y": 224, "facing": "east",
+    "health": 92, "focus": 55, "stamina": 77, "flaskCharges": 2,
+    "baseAttributes": {"vitality": 10, "agility": 10, "faith": 10, "tech": 10}
+  },
+  "equipment": {"rogueknight:slot/weapon": "rogueknight:item/starter-sword"},
+  "worldFlags": {"rogueknight:flag/watch-cleared": true, "rogueknight:flag/east-gate-open": false},
+  "discoveredFacts": ["rogueknight:fact/bellguard-windup"],
+  "exploration": {
+    "rogueknight:room/ashwick-entry": [[14, 4]],
+    "rogueknight:room/ashwick-courtyard": [[12, 14], [12, 13]]
+  }
+}

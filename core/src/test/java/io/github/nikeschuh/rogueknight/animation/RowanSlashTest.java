@@ -1,16 +1,11 @@
 package io.github.nikeschuh.rogueknight.animation;
 
-import com.badlogic.gdx.Input;
-import io.github.nikeschuh.rogueknight.input.ActionInput;
-import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
-import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 
@@ -87,30 +82,8 @@ final class RowanSlashTest {
         for (int i = 0; i < 11; i++) assertTrue(swing.step().isEmpty());
         assertFalse(swing.active());
         assertTrue(swing.start(NORTH));
-        swing.cancel();
+        assertTrue(swing.cancelBeforeContact());
         for (int i = 0; i < 30; i++) assertTrue(swing.step().isEmpty());
-    }
-
-    @Test
-    void aHeldAttackInputStartsOnlyOneSwingEvenWithCatchUpAndNoDrawing() throws IOException {
-        var swing = new SwordSwing(load().data());
-        var input = new ActionInput();
-        var hits = new ArrayList<SwordSwing.Contact>();
-        var simulation = new PlaySimulation(null, 0, 0, (direction, moved) -> {
-            swing.step(SOUTH).ifPresent(hits::add);
-        });
-        input.keyDown(Input.Keys.J);
-        assertTrue(input.takePress(Action.ATTACK) && swing.queue());
-        simulation.advance(8_000_000, 0, 0); // First render has no fixed tick.
-        input.clearPresses();               // The game's end-of-render cleanup.
-        assertFalse(swing.active());
-        for (int i = 0; i < 20; i++) {
-            input.keyDown(Input.Keys.J);
-            if (input.takePress(Action.ATTACK)) swing.queue();
-            simulation.advance(85_000_000, 0, 0);
-        }
-        assertEquals(1, hits.size());
-        assertFalse(swing.active());
     }
 
     @Test

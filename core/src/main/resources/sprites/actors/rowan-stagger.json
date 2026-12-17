@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 100,
+        "anchors": {}
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {}
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 100,
+        "anchors": {}
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {}
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 100,
+        "anchors": {}
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {}
+      }
+    ]
+  }
+}

@@ -73,10 +73,13 @@ public final class SpriteMetadataValidator {
             } else if (attack && cell == 64 && events.isEmpty()) {
                 errors.add("rows." + facing + " boss attack must declare an event frame");
             } else if (!attack && !events.isEmpty()) {
-                errors.add("rows." + facing + " has an attack event in a non-attack clip");
+                boolean travelFootfalls = cell == 32 && row.size == 4 && loop != null
+                    && loop.isBoolean() && loop.asBoolean()
+                    && events.equals(List.of(new EventFrame(1, "footfall"), new EventFrame(3, "footfall")));
+                if (!travelFootfalls) errors.add("rows." + facing + " has invalid non-attack events");
             }
             if (firstEvents == null) firstEvents = events;
-            else if (!firstEvents.equals(events)) errors.add("rows." + facing + " attack events differ from the first facing");
+            else if (!firstEvents.equals(events)) errors.add("rows." + facing + " events differ from the first facing");
         }
         return List.copyOf(errors);
     }
