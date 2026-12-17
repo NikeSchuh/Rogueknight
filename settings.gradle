@@ -1,0 +1,2 @@
+rootProject.name = 'Rogueknight'
+include 'core', 'desktop'
