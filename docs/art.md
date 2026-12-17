@@ -58,6 +58,28 @@ Put a same-basename UTF-8 JSON file beside each animation PNG (e.g. `rowan-slash
 
 **Review an export:** Check that the PNG dimensions fit three whole rows and that every JSON column is in range. Preview all four facings at native scale. Feet should stay registered across frames, and the second west weapon anchor at `[6, 21]` should land at `[26, 21]` when viewed facing east.
 
+## Clip names and frame budgets (T005)
+
+For ordinary foes, the counts below are **per facing**. Use the same clip names and frame order in all three authored rows. Keep east mirrored from west as specified above. Export filenames as `<actor-id>-<clip>.png` with a matching `.json`.
+
+| Clip name | Frames | Playback | Pose order |
+| --- | ---: | --- | --- |
+| `idle` | 2 | Loop | Rest, then a small breath or weight shift. |
+| `travel` | 4 | Loop | First contact, passing pose, opposite contact, opposite passing pose. |
+| `attack-<move-id>` | 3 | Once | Tell (index 0), strike (index 1), recover (index 2). One clip per move; lengthen a tell by changing its duration, not its frame count. |
+| `defeat` | 2 | Once | Buckle, then settle. Hold the final pose until the foe is removed. |
+
+### Attack events
+
+An attack event fires **once, on entry to frame index 1** (the second frame, strike). The tell and recover frames do not trigger damage, projectiles, or a new hit. Use the same event index in every facing. In each attack JSON row, add an `event` string only to the strike frame entry. The event belongs to the logical frame entry, not the PNG column: columns may be remapped without moving the trigger. The event is not repeated by rendering the same frame and must still fire if an update advances past the strike frame. If the attack is interrupted before the strike, discard its pending event.
+
+| Foe and move | Clip name | Event and result |
+| --- | --- | --- |
+| Bellguard: clapper sweep | `attack-clapper-sweep` | Index 1: `clapper-sweep` activates the melee sweep once in the direction of the tell. |
+| Fen Scribe: frost line | `attack-frost-line` | Index 1: `frost-line` releases the frost along the lane traced in the tell. |
+
+For the existing `rowan-slash` JSON example above, the two poses shown per facing are an abbreviated metadata example, not an ordinary-foe attack template. If that clip is used in game, the slash event goes on its second frame in each facing. Bosses may use longer clips; each boss attack must document its own event frame(s) separately.
+
 ## Light, color, and combat readability
 
 - **Bright silhouettes.** Give Rowan a pale shoulder and enemies a clear head or weapon edge. A thin selective rim is enough; don't outline every prop. Avoid equally bright flooring beneath a fight.
