@@ -10,24 +10,26 @@ public final class PauseMenuView {
     private static final int HEIGHT = 342;
     private static final int ROW_HEIGHT = 36;
     private static final int ROW_STEP = 46;
+    private static int step(PauseMenu menu) { return menu.page() == PauseMenu.Page.OPTIONS ? 36 : ROW_STEP; }
     private PauseMenuView() {}
 
     private static int x(int width) { return (width - WIDTH) / 2; }
     private static int y(int height) { return (height - HEIGHT) / 2; }
-    private static int firstButtonTop(int height, boolean confirmation) {
-        return y(height) + HEIGHT - (confirmation ? 176 : 100);
+    private static int firstButtonTop(int height, PauseMenu menu) {
+        return y(height) + HEIGHT - (menu.confirmation() ? 176 : menu.page() == PauseMenu.Page.OPTIONS ? 90 : 100);
     }
 
     public static int rowAt(int width, int height, int mouseX, int mouseY, PauseMenu menu) {
-        int dy = firstButtonTop(height, menu.confirmation()) - (height - 1 - mouseY) - 1;
-        int row = dy / ROW_STEP;
+        int dy = firstButtonTop(height, menu) - (height - 1 - mouseY) - 1;
+        int row = dy / step(menu);
         return mouseX >= x(width) + 22 && mouseX < x(width) + WIDTH - 22
-            && dy >= 0 && row < menu.rows() && dy % ROW_STEP < ROW_HEIGHT ? row : -1;
+            && dy >= 0 && row < menu.rows() && dy % step(menu) < ROW_HEIGHT ? row : -1;
     }
 
     public static void draw(SpriteBatch batch, Skin skin, Texture pixel, int width, int height, PauseMenu menu,
                             String shrine, boolean damage, boolean interfaceSound, String error, io.github.nikeschuh.rogueknight.audio.VolumeOptions audio,
-                            io.github.nikeschuh.rogueknight.display.DisplayOptions display, int displaySelection) {
+                            io.github.nikeschuh.rogueknight.display.DisplayOptions display, int displaySelection,
+                            io.github.nikeschuh.rogueknight.input.ActionInput input, int controlSelection, String controlNotice) {
         batch.setColor(0, 0, 0, .54f);
         batch.draw(pixel, 0, 0, width, height);
         batch.setColor(1,1,1,1);
@@ -38,6 +40,10 @@ public final class PauseMenuView {
         }
         if (menu.page() == PauseMenu.Page.DISPLAY) {
             DisplayOptionsView.draw(batch, skin, width, height, display, displaySelection);
+            return;
+        }
+        if (menu.page() == PauseMenu.Page.CONTROLS) {
+            ControlsView.draw(batch, skin, width, height, input.bindings(), controlSelection, input.capturingKey(), controlNotice);
             return;
         }
         int left = x(width), top = y(height) + HEIGHT, textX = left + 22;
@@ -56,9 +62,9 @@ public final class PauseMenuView {
             }
             case OPTIONS -> {
                 title.draw(batch, "Options", textX, top - 26);
-                font.draw(batch, "Changes are saved automatically", textX, top - 58);
+                font.draw(batch, "Gameplay, audio, and display settings", textX, top - 58);
                 labels = new String[]{"Damage numbers: " + (damage ? "On" : "Off"),
-                    "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Back"};
+                    "Interface sounds: " + (interfaceSound ? "On" : "Off"), "Audio", "Display", "Controls", "Back"};
             }
             case RETURN_TO_SHRINE -> {
                 title.draw(batch, "Return to Shrine?", textX, top - 26);
@@ -77,12 +83,12 @@ public final class PauseMenuView {
             case CLOSED -> { return; }
             default -> throw new IllegalStateException("Unknown pause menu state");
         }
-        int rowTop = firstButtonTop(height, menu.confirmation());
+        int rowTop = firstButtonTop(height, menu);
         for (int i = 0; i < labels.length; i++) {
             skin.getDrawable(i == menu.selected() ? "hover" : "panel")
                 .draw(batch, textX, rowTop - ROW_HEIGHT, content, ROW_HEIGHT);
             font.draw(batch, labels[i], textX + 13, rowTop - 9);
-            rowTop -= ROW_STEP;
+            rowTop -= step(menu);
         }
         if (!error.isEmpty()) {
             font.setColor(1f, .68f, .54f, 1f);

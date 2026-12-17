@@ -11,12 +11,15 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
     }
 
     /** Logical window mouse coordinates. Project them through the current world viewport. */
     public record Aim(int screenX, int screenY) {}
 
+    private final KeyBindings bindings = new KeyBindings();
+    private boolean capture;
+    private Integer captured;
     private final Set<Integer> keys = new HashSet<>();
     private final Set<Integer> buttons = new HashSet<>();
     private final Set<Integer> suppressedKeys = new HashSet<>();
@@ -27,6 +30,29 @@ public final class ActionInput extends InputAdapter {
     private Aim menuClick;
     private boolean focused = true;
     private boolean running = true;
+
+    public KeyBindings bindings() { return bindings; }
+    public boolean capturingKey() { return capture; }
+
+    public void beginKeyCapture() {
+        suppressUntilRelease();
+        captured = null;
+        capture = true;
+    }
+
+    public Optional<Integer> takeCapturedKey() {
+        var key = captured;
+        captured = null;
+        return Optional.ofNullable(key);
+    }
+
+    public void endKeyCapture() {
+        capture = false;
+        captured = null;
+        suppressUntilRelease();
+    }
+
+    public boolean takeMenuBack() { return takePress(Action.MENU_BACK) | takePress(Action.PAUSE); }
 
     public boolean active() { return focused && running; }
     public boolean held(Action action) { return action == Action.AIM ? aim != null : held.containsKey(action); }
@@ -61,6 +87,7 @@ public final class ActionInput extends InputAdapter {
     public void clear() {
         suppressedKeys.clear();
         suppressedButtons.clear();
+        captured = null;
         resetActive();
     }
 
@@ -76,16 +103,26 @@ public final class ActionInput extends InputAdapter {
     public void clearPresses() { pressed.clear(); }
 
     @Override public boolean keyDown(int code) {
+        if (!active()) return false;
+        if (suppressedKeys.contains(code)) return true;
+        if (capture) {
+            if (keys.add(code) && captured == null) captured = code;
+            return true;
+        }
         var action = binding(code);
-        if (!active() || action == null) return false;
-        if (!suppressedKeys.contains(code) && keys.add(code)) press(action);
+        if (action == null && code != Input.Keys.ESCAPE) return false;
+        if (keys.add(code)) {
+            if (action != null) press(action);
+            if (code == Input.Keys.ESCAPE) pressed.add(Action.MENU_BACK);
+        }
         return true;
     }
 
     @Override public boolean keyUp(int code) {
+        if (suppressedKeys.remove(code)) return true;
+        if (!keys.remove(code)) return false;
         var action = binding(code);
-        if (action == null) return false;
-        if (!suppressedKeys.remove(code) && keys.remove(code)) release(action);
+        if (!capture && action != null) release(action);
         return true;
     }
 
@@ -136,20 +173,13 @@ public final class ActionInput extends InputAdapter {
 
     private Action binding(int code) {
         return switch (code) {
-            case Input.Keys.A, Input.Keys.LEFT -> Action.WALK_LEFT;
-            case Input.Keys.D, Input.Keys.RIGHT -> Action.WALK_RIGHT;
-            case Input.Keys.W, Input.Keys.UP -> Action.WALK_UP;
-            case Input.Keys.S, Input.Keys.DOWN -> Action.WALK_DOWN;
-            case Input.Keys.E -> Action.INTERACT;
-            case Input.Keys.J -> Action.ATTACK;
-            case Input.Keys.H -> Action.HEAL;
-            case Input.Keys.K -> Action.SAVE;
-            case Input.Keys.N -> Action.TOGGLE_DAMAGE_NUMBERS;
-            case Input.Keys.SPACE -> Action.DODGE;
-            case Input.Keys.ESCAPE -> Action.PAUSE;
+            case Input.Keys.LEFT -> Action.WALK_LEFT;
+            case Input.Keys.RIGHT -> Action.WALK_RIGHT;
+            case Input.Keys.UP -> Action.WALK_UP;
+            case Input.Keys.DOWN -> Action.WALK_DOWN;
             case Input.Keys.ENTER -> Action.CONFIRM;
             case Input.Keys.FORWARD_DEL -> Action.DELETE_SLOT;
-            default -> null;
+            default -> bindings.action(code);
         };
     }
 }

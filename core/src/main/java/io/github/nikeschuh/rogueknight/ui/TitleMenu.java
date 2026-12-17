@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.OptionalInt;
 
 public final class TitleMenu {
-    public enum Page { MAIN, NEW_GAME, LOAD_GAME, OPTIONS, AUDIO, DISPLAY }
+    public enum Page { MAIN, NEW_GAME, LOAD_GAME, OPTIONS, AUDIO, DISPLAY, CONTROLS }
     public enum Command {
         NEW_GAME("New Game"), CONTINUE("Continue"), LOAD_GAME("Load Game"), OPTIONS("Options"), QUIT("Quit");
 
@@ -42,20 +42,22 @@ public final class TitleMenu {
         return switch (page) {
             case MAIN -> Command.values().length;
             case NEW_GAME, LOAD_GAME -> 3;
-            case OPTIONS -> 5;
-            case AUDIO, DISPLAY -> 0;
+            case OPTIONS -> 6;
+            case AUDIO, DISPLAY, CONTROLS -> 0;
         };
     }
 
     public void move(int direction) { selected = Math.floorMod(selected + direction, rowCount()); }
 
     public void back() {
-        if (page == Page.AUDIO || page == Page.DISPLAY) { open(Page.OPTIONS, page == Page.AUDIO ? 2 : 3); return; }
+        if (page == Page.AUDIO || page == Page.DISPLAY || page == Page.CONTROLS) {
+            open(Page.OPTIONS, page == Page.AUDIO ? 2 : page == Page.DISPLAY ? 3 : 4); return;
+        }
         open(Page.MAIN, switch (page) {
             case NEW_GAME -> Command.NEW_GAME.ordinal();
             case LOAD_GAME -> Command.LOAD_GAME.ordinal();
             case OPTIONS -> Command.OPTIONS.ordinal();
-            case MAIN, AUDIO, DISPLAY -> selected;
+            case MAIN, AUDIO, DISPLAY, CONTROLS -> selected;
         });
     }
 

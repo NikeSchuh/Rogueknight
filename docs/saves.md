@@ -152,3 +152,12 @@ you select **Keep Changes**. Escape or **Revert** rolls it back immediately.
 Only kept modes are restored at startup; unsupported saved modes are ignored.
 The 640 × 360 world remains letterboxed and mouse aim uses the resized world
 viewport, rather than the whole window.
+
+## Controls
+
+**Options → Controls** edits the primary keyboard bindings. Choose an action
+and press the new key; the change is saved immediately and the HUD labels use
+it on the next frame. An occupied key is rejected with the name of its current
+action. **Restore Defaults** restores all primary bindings. Arrow keys, Enter,
+Esc (menu back), and Delete remain available for menu navigation. Mouse aiming
+and left-click attack remain available alongside the keyboard shortcuts.

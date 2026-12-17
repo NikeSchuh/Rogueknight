@@ -1,6 +1,8 @@
 package io.github.nikeschuh.rogueknight.ui;
 
 import com.badlogic.gdx.Gdx;
+import io.github.nikeschuh.rogueknight.input.KeyBindings;
+import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
@@ -25,6 +27,7 @@ import java.util.List;
 /** Anchors HUD furniture to the edges of a screen-pixel viewport, not to the world. */
 public final class CombatHud implements Disposable {
     private final Stage stage;
+    private final KeyBindings bindings;
     private final Table choice;
     private final Label tendFlame;
     private final Label bankEmbers;
@@ -49,13 +52,15 @@ public final class CombatHud implements Disposable {
     private static final class Slot {
         final Table actor;
         final Label cost;
+        final Label key;
         final ActionMask mask;
         final String description;
         String reason = "";
 
-        Slot(Table actor, Label cost, ActionMask mask, String description) {
+        Slot(Table actor, Label key, Label cost, ActionMask mask, String description) {
             this.actor = actor;
             this.cost = cost;
+            this.key = key;
             this.mask = mask;
             this.description = description;
         }
@@ -93,7 +98,8 @@ public final class CombatHud implements Disposable {
         }
     }
 
-    public CombatHud(Skin skin, Batch batch, TextureRegion pixel) {
+    public CombatHud(Skin skin, Batch batch, TextureRegion pixel, KeyBindings bindings) {
+        this.bindings = bindings;
         stage = new Stage(new ScreenViewport(), batch);
 
         var statsAnchor = anchor();
@@ -118,9 +124,9 @@ public final class CombatHud implements Disposable {
         var hotbarAnchor = anchor();
         hotbarAnchor.bottom().left().pad(18);
         var hotbar = new Table(skin);
-        sword = addSlot(hotbar, skin, pixel, "sword", "J / LMB", "Short sword");
-        dodge = addSlot(hotbar, skin, pixel, "dodge", "Space", "Dodge");
-        flask = addSlot(hotbar, skin, pixel, "flask", "H", "Healing flask (1 charge)");
+        sword = addSlot(hotbar, skin, pixel, "sword", bindings.label(Control.ATTACK) + " / LMB", "Short sword");
+        dodge = addSlot(hotbar, skin, pixel, "dodge", bindings.label(Control.DODGE), "Dodge");
+        flask = addSlot(hotbar, skin, pixel, "flask", bindings.label(Control.HEAL), "Healing flask (1 charge)");
         hotbarAnchor.add(hotbar);
 
         tooltip = new Table(skin);
@@ -183,12 +189,13 @@ public final class CombatHud implements Disposable {
         var mask = new ActionMask(pixel);
         stack.add(mask);
         slot.add(stack).size(36).row();
-        slot.add(new Label(key, skin)).padTop(3);
+        var keyLabel = new Label(key, skin);
+        slot.add(keyLabel).padTop(3);
         slot.row();
         var cost = new Label("", skin);
         slot.add(cost);
         row.add(slot).bottom().minWidth(72).padRight(5);
-        var entry = new Slot(slot, cost, mask, description);
+        var entry = new Slot(slot, keyLabel, cost, mask, description);
         slots.add(entry);
         return entry;
     }
@@ -221,7 +228,10 @@ public final class CombatHud implements Disposable {
         dodge.sync(rowan.actionStatus(Clip.DODGE));
         flask.sync(healingFlask, resources.health());
         prompt.setVisible(interaction != null);
-        if (interaction != null) interact.setText("[E] " + interaction);
+        if (interaction != null) interact.setText("[" + bindings.label(Control.INTERACT) + "] " + interaction);
+        sword.key.setText(bindings.label(Control.ATTACK) + " / LMB");
+        dodge.key.setText(bindings.label(Control.DODGE));
+        flask.key.setText(bindings.label(Control.HEAL));
         stage.getViewport().apply();
         choice.setVisible(choiceSelection >= 0);
         if (choiceSelection >= 0) {

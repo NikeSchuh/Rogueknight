@@ -2,7 +2,7 @@ package io.github.nikeschuh.rogueknight.ui;
 
 public final class PauseMenu {
     public enum Page {
-        CLOSED(0), MAIN(4), OPTIONS(5), AUDIO(0), DISPLAY(0), RETURN_TO_SHRINE(2), SAVE_AND_QUIT(2);
+        CLOSED(0), MAIN(4), OPTIONS(6), AUDIO(0), DISPLAY(0), CONTROLS(0), RETURN_TO_SHRINE(2), SAVE_AND_QUIT(2);
         final int rows;
         Page(int rows) { this.rows = rows; }
     }
@@ -20,8 +20,8 @@ public final class PauseMenu {
     public void move(int direction) { selected = Math.floorMod(selected + direction, rows()); }
 
     public void back() {
-        if (page == Page.AUDIO || page == Page.DISPLAY) {
-            int option = page == Page.AUDIO ? 2 : 3;
+        if (page == Page.AUDIO || page == Page.DISPLAY || page == Page.CONTROLS) {
+            int option = page == Page.AUDIO ? 2 : page == Page.DISPLAY ? 3 : 4;
             enter(Page.OPTIONS); select(option); return;
         }
         int previous = switch (page) {
