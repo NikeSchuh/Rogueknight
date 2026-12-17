@@ -107,7 +107,7 @@ On macOS/Linux use `./gradlew`. Use a unique region name with the `-attack-` nam
 
 | Asset | Design |
 | --- | --- |
-| **Sir Rowan** | A short, square silhouette with a pale mantle over one shoulder, a charcoal half-cape cut diagonally at the hem, and a scuffed round shield with a single offset brass rivet. The mantle and cape make his facing readable without a face close-up. |
+| **Sir Rowan** | A short, square silhouette in pale steel, with a torn cobalt mantle, a clearly outlined sword hand, and a round offhand shield with an offset brass rivet. The blue folds and pale helmet help distinguish the front, back, and profile at gameplay scale. |
 | **Bellguard** | A tall ruined sentinel whose split bell helmet leans to one side. One heavy arm draws a blunt clapper behind its body before the sweep; the leading foot plants first. Use a dull copper body and a bright chipped rim on the helmet. |
 | **Fen Scribe** | A low, reed-cloaked creature carrying a slate on its back. It unfolds two long arms before tracing an icy line across the floor. Its spreading silhouette reads differently from the Bellguard's planted windup. |
 | **Ashwick Crypt** | A sunken axially laid crypt with offset ribs in the ceiling, amber braziers carved from cracked drain basins, and a shrine shaped like a stone hand cradling a coal. Dark outer aisles frame a broad central fight lane. |
@@ -126,3 +126,7 @@ Draw only reads `frameIndex()`. Entry events are returned in order even if the r
 never draws their frames. A first-frame event fires on the first positive advance and
 again on each wrap of a looping clip. One-shot clips complete after the final frame's
 full duration and keep that frame visible.
+
+Rowan's `idle` and `travel` sheets ship in `sprites/actors` with their original JSON.
+Diagonal travel uses the corresponding north/south row; east mirrors west.
+Turning in place keeps the new facing, and Rowan idles if the foot box is blocked.

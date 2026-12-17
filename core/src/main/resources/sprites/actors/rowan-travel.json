@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": true,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            10,
+            19
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            9,
+            19
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            10,
+            20
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            11,
+            20
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            10,
+            19
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            9,
+            19
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            10,
+            20
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            11,
+            20
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            21,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            22,
+            18
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 110,
+        "anchors": {
+          "weapon": [
+            21,
+            19
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 90,
+        "anchors": {
+          "weapon": [
+            20,
+            19
+          ]
+        }
+      }
+    ]
+  }
+}

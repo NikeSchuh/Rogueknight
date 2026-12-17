@@ -5,8 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
-import io.github.nikeschuh.rogueknight.world.FootCollision;
-import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.assets.ActorSpriteSet.Sprite;
 import io.github.nikeschuh.rogueknight.world.SceneDepth;
 import io.github.nikeschuh.rogueknight.world.SceneDepth.Anchor;
 import io.github.nikeschuh.rogueknight.world.SceneDepth.Bounds;
@@ -73,9 +72,9 @@ final class RoomDepthRenderer {
         }
     }
 
-    void draw(SpriteBatch batch, TextureRegion actorSprite, double actorX, double actorY, float delta) {
+    void draw(SpriteBatch batch, Sprite actorSprite, double actorX, double actorY, float delta) {
         var actor = actorAnchor(actorY);
-        var pixels = actorPixels(actorX, actorY);
+        var pixels = actorPixels(actorSprite, actorX, actorY);
         order.clear();
         for (var prop : props) {
             prop.alpha = SceneDepth.fade(prop.alpha, SceneDepth.targetAlpha(prop.anchor, prop.bounds, prop.fades, actor, pixels), delta);
@@ -88,7 +87,7 @@ final class RoomDepthRenderer {
             var prop = draw.prop();
             if (prop == null) {
                 batch.setColor(1f, 1f, 1f, 1f);
-                batch.draw(actorSprite, pixels.x(), pixels.y(), pixels.width(), pixels.height());
+                batch.draw(actorSprite.region(), pixels.x(), pixels.y(), pixels.width(), pixels.height());
             } else {
                 batch.setColor(1f, 1f, 1f, prop.alpha);
                 for (var tile : prop.tiles) batch.draw(tile.region(), tile.x(), tile.y());
@@ -104,14 +103,14 @@ final class RoomDepthRenderer {
             .toList();
     }
 
-    void verifyArch() {
+    void verifyArch(Sprite sprite) {
         var arch = props.stream().filter(p -> p.anchor.id().equals("south-arch")).findFirst().orElseThrow();
         float center = arch.bounds.x() + arch.bounds.width() / 2;
         float behind = arch.anchor.footY() + 8;
         float inFront = arch.anchor.footY() - 5;
-        if (SceneDepth.targetAlpha(arch.anchor, arch.bounds, arch.fades, actorAnchor(behind), actorPixels(center, behind))
+        if (SceneDepth.targetAlpha(arch.anchor, arch.bounds, arch.fades, actorAnchor(behind), actorPixels(sprite, center, behind))
                 != SceneDepth.FADED_ALPHA
-            || SceneDepth.targetAlpha(arch.anchor, arch.bounds, arch.fades, actorAnchor(inFront), actorPixels(center, inFront)) != 1f
+            || SceneDepth.targetAlpha(arch.anchor, arch.bounds, arch.fades, actorAnchor(inFront), actorPixels(sprite, center, inFront)) != 1f
             || SceneDepth.BACK_TO_FRONT.compare(actorAnchor(behind), arch.anchor) >= 0
             || SceneDepth.BACK_TO_FRONT.compare(actorAnchor(inFront), arch.anchor) <= 0) {
             throw new IllegalStateException("Ashwick arch depth or fade is wrong");
@@ -122,8 +121,8 @@ final class RoomDepthRenderer {
         return new Anchor("rowan", (float) y, true);
     }
 
-    private static Bounds actorPixels(double x, double y) {
-        int size = RoomMap.PLAYER_SIZE;
-        return new Bounds(Math.round(x) - size / 2, Math.round(y) - FootCollision.HEIGHT / 2, size, size);
+    private static Bounds actorPixels(Sprite sprite, double x, double y) {
+        return new Bounds(Math.round(x) - sprite.pivotX(), Math.round(y) - sprite.pivotY(),
+            sprite.region().getRegionWidth(), sprite.region().getRegionHeight());
     }
 }

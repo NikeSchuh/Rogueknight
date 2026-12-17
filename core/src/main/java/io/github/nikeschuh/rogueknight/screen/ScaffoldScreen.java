@@ -14,7 +14,7 @@ import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import io.github.nikeschuh.rogueknight.animation.ActorLocomotion;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
@@ -44,7 +44,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private String lastAction = "";
     private OrthogonalTiledMapRenderer mapRenderer;
     private RoomDepthRenderer depthRenderer;
-    private TextureRegion rowan;
+    private ActorLocomotion rowan;
     private Texture highlightPixel;
     private InteractionTargeting.Target selectedTarget;
     private ActionInput.Aim lastAim;
@@ -72,13 +72,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font = new BitmapFont();
         if (route == Route.PLAY) {
             travel = new RoomTravel(assets.rooms(), RoomTravel.ENTRY);
+            rowan = assets.rowan().newLocomotion();
             loadRoom(travel.room().player());
-            rowan = new TextureRegion(assets.preview());
             highlightPixel = makeHighlightPixel();
             if (logLifecycle) {
                 verifyDoorway(assets.room());
                 verifyCollisions(assets.room());
-                depthRenderer.verifyArch();
+                depthRenderer.verifyArch(assets.rowan().sprite(rowan.pose()));
                 verifyInteractionTurn(assets.room());
                 verifyRoomTravel();
                 Gdx.app.log("Room", "Verified Ashwick arch order and fade on the north and south sides.");
@@ -184,7 +184,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.setView(batch.getProjectionMatrix(), (float) worldView.left(), (float) worldView.bottom(),
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
-            depthRenderer.draw(batch, rowan, actorX, actorY, delta);
+            depthRenderer.draw(batch, assets.rowan().sprite(rowan.pose()), actorX, actorY, delta);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
@@ -261,7 +261,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);
         depthRenderer = new RoomDepthRenderer(room.map());
         if (play != null) completedRoomTicks += play.ticks();
-        play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y());
+        play = new PlaySimulation(FootCollision.forRoom(room), spawn.x(), spawn.y(), rowan::step);
         selectedTarget = null;
         lastAction = "";
         lastFrameNanos = System.nanoTime();

@@ -8,7 +8,13 @@ import java.util.function.LongConsumer;
 public final class PlaySimulation {
     private static final double SPEED_PER_TICK = 96.0 / FixedStepClock.TICKS_PER_SECOND;
     private final FixedStepClock clock = new FixedStepClock();
+    @FunctionalInterface
+    public interface MovementObserver {
+        void afterStep(WalkDirection direction, boolean moved);
+    }
+
     private final FootCollision collision;
+    private final MovementObserver movementObserver;
     private double x;
     private double y;
     private double previousX;
@@ -20,10 +26,15 @@ public final class PlaySimulation {
     }
 
     public PlaySimulation(FootCollision collision, double x, double y) {
+        this(collision, x, y, (direction, moved) -> {});
+    }
+
+    public PlaySimulation(FootCollision collision, double x, double y, MovementObserver movementObserver) {
         if (collision != null && !collision.canStand(x, y)) {
             throw new IllegalArgumentException("Player footprint does not fit at spawn (" + x + ", " + y + ")");
         }
         this.collision = collision;
+        this.movementObserver = java.util.Objects.requireNonNull(movementObserver);
         previousX = this.x = x;
         previousY = this.y = y;
     }
@@ -50,6 +61,7 @@ public final class PlaySimulation {
 
     private void step(WalkDirection direction) {
         move(direction.unitX() * SPEED_PER_TICK, direction.unitY() * SPEED_PER_TICK);
+        movementObserver.afterStep(direction, x != previousX || y != previousY);
     }
 
     private void move(double dx, double dy) {

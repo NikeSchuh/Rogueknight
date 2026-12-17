@@ -17,6 +17,9 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.tileset.ashwick.courtyard` | [Courtyard tiles](../core/src/main/resources/maps/courtyard-tiles.png) | Original Rogueknight pixel-art tiles authored for T027 | In-repo art. No external source or separate public reuse license declared. | 64 × 32 RGBA PNG sheet; eight 16 × 16 tiles; nearest sampling, no mipmaps. |
 | `art.map.ashwick.courtyard` | [Ashwick test courtyard](../core/src/main/resources/maps/ashwick-courtyard.tmx) | Original Rogueknight layout authored for T027 | In-repo game data. No separate public reuse license declared. | Orthogonal finite Tiled TMX, 24 × 18 cells at 16 px; CSV layers, linked door and named arrivals. |
 
+| `art.actor.rowan.idle` | [Idle sheet](../core/src/main/resources/sprites/actors/rowan-idle.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-idle.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 64 × 96 RGBA PNG; 2 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+| `art.actor.rowan.travel` | [Travel sheet](../core/src/main/resources/sprites/actors/rowan-travel.png) and [metadata](../core/src/main/resources/sprites/actors/rowan-travel.json) | Original T030 pixel art by Cortex for Rogueknight; no external source material | In-repo art. No separate public reuse license declared. | 128 × 96 RGBA PNG; 4 frames × 3 facings; 32 px cells, nearest, no mipmaps, foot pivot [16,28]. |
+
 **Audio inventory:** No sound files, music, or ambience have been received or imported as of T013. Add one row per sound or separately selectable variant on arrival. Use IDs such as `audio.sfx.<name>`, `audio.music.<name>`, and `audio.ambience.<name>`. These are naming examples, not reservations or assets.
 
 ## Intake checklist

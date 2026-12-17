@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": true,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 650,
+        "anchors": {
+          "weapon": [
+            10,
+            19
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 220,
+        "anchors": {
+          "weapon": [
+            9,
+            18
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 650,
+        "anchors": {
+          "weapon": [
+            10,
+            19
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 220,
+        "anchors": {
+          "weapon": [
+            9,
+            18
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 650,
+        "anchors": {
+          "weapon": [
+            21,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 220,
+        "anchors": {
+          "weapon": [
+            22,
+            17
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
+import io.github.nikeschuh.rogueknight.animation.ActorClipData;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
 import io.github.nikeschuh.rogueknight.world.RoomTravel;
 import io.github.nikeschuh.rogueknight.content.ContentId;
@@ -19,6 +20,9 @@ public final class GameAssets implements Disposable {
     private static final String STONE = "textures/dev/mossy-stone.png";
     private static final String MISSING_STONE = "textures/dev/missing-stone.png";
 
+    private static final String ROWAN_IDLE = "sprites/actors/rowan-idle";
+    private static final String ROWAN_TRAVEL = "sprites/actors/rowan-travel";
+
     private static final String ROOM = "maps/ashwick-entry.tmx";
     private static final String COURTYARD = "maps/ashwick-courtyard.tmx";
     private final AssetManager manager;
@@ -26,6 +30,7 @@ public final class GameAssets implements Disposable {
     private String failureReport;
     private Texture placeholder;
     private boolean ready;
+    private ActorSpriteSet rowan;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
@@ -52,6 +57,8 @@ public final class GameAssets implements Disposable {
         options.minFilter = Texture.TextureFilter.Nearest;
         options.magFilter = Texture.TextureFilter.Nearest;
         manager.load(previewPath, Texture.class, options);
+        manager.load(ROWAN_IDLE + ".png", Texture.class, options);
+        manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
     }
 
     /** Pumps asynchronous loading and creates the fallback only once, on the render thread. */
@@ -59,6 +66,9 @@ public final class GameAssets implements Disposable {
         if (ready) return true;
         if (!manager.update()) return false;
         if (failureReport != null) placeholder = createPlaceholder();
+        var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
+        var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
+        rowan = new ActorSpriteSet(clip(ROWAN_IDLE, idle, 2), idle, clip(ROWAN_TRAVEL, travel, 4), travel);
         try {
             var entry = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
             var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));
@@ -85,6 +95,13 @@ public final class GameAssets implements Disposable {
         return placeholder != null ? placeholder : manager.get(previewPath, Texture.class);
     }
 
+    private static ActorClipData clip(String stem, Texture sheet, int frames) {
+        String path = stem + ".json";
+        return ActorClipData.parseLoop(path, Gdx.files.classpath(path).readString("UTF-8"),
+            sheet.getWidth(), sheet.getHeight(), frames);
+    }
+
+    public ActorSpriteSet rowan() { return rowan; }
     public RoomMap room() { return room; }
     public Map<ContentId, RoomMap> rooms() { return rooms; }
     public String roomReport() { return roomReport; }
