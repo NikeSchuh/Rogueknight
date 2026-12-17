@@ -88,3 +88,18 @@ A replay offers the committed reply without paying its effects again, even
 if its original condition has since changed. Node-entry effects have their
 own once-per-save receipt. Keep IDs stable across revisions: the selected
 reply, receipts, and durable effects are written in one save snapshot.
+
+## Committed outcomes in the world
+
+A choice has exactly one selected child outcome. Doors, other interactables,
+and encounter markers can use the Tiled text property "requiresOutcome" with
+the complete selected outcome ID. A conditional door stays inspectable when
+barred; "barredPrompt" overrides its closed-state hint. Other conditional
+props and encounter markers stay inactive until the required result is
+committed. Later dialogue's "decision_made" reads the same result. Orphan
+outcome flags, or an imported choice with contradictory flags, do not unlock
+either branch.
+
+Keep the Ashwick brazier lit to open the watch postern and enable its extra
+encounter marker on the courtyard side. Banking the embers leaves the
+postern barred. The main courtyard door stays available either way.

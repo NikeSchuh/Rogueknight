@@ -57,7 +57,41 @@ final class RoomTravelTest {
         assertEquals(new RoomTravel.Arrival(ENTRY, rooms.get(ENTRY).player()), travel.respawn(obsolete));
     }
 
+    @Test
+    void mutuallyExclusiveBrazierOutcomesControlDoorAfterReload() {
+        var choice = new ContentId("rogueknight:choice/ashwick-brazier");
+        var tend = new ContentId(choice + "/tend");
+        var bank = new ContentId(choice + "/bank");
+        var rooms = Map.of(ENTRY, room("door", COURTYARD, "from-entry", "gate", "from-courtyard", tend),
+            COURTYARD, room("gate", ENTRY, "from-courtyard", "door", "from-entry", tend));
+        RoomTravel.verifyLinks(rooms);
+
+        for (var option : java.util.List.of(tend, bank)) {
+            var base = io.github.nikeschuh.rogueknight.save.SaveSlots.newRun(93, ENTRY, 44, 52);
+            var run = new io.github.nikeschuh.rogueknight.save.RunProgress(base);
+            assertTrue(run.commitChoice(choice, option));
+            assertFalse(run.commitChoice(choice, option.equals(tend) ? bank : tend));
+            var encoded = io.github.nikeschuh.rogueknight.save.SaveCodec.encode(run.snapshot(base.player(), 10));
+            var loaded = new io.github.nikeschuh.rogueknight.save.RunProgress(
+                io.github.nikeschuh.rogueknight.save.SaveCodec.decode(encoded));
+            var travel = new RoomTravel(rooms, ENTRY, loaded.outcomes());
+            assertEquals(option, loaded.outcomes().selected(choice).orElseThrow());
+            assertEquals(option.equals(tend), travel.propAvailable("door"));
+            assertEquals(option.equals(tend), travel.enter("door").isPresent());
+            assertEquals(option.equals(tend) ? COURTYARD : ENTRY, travel.currentRoom());
+        }
+        var invalid = io.github.nikeschuh.rogueknight.save.ChoiceOutcomes.from(Map.of(choice, true, tend, true, bank, true));
+        assertFalse(invalid.test(tend));
+        assertFalse(invalid.test(bank));
+        assertFalse(io.github.nikeschuh.rogueknight.save.ChoiceOutcomes.from(Map.of(tend, true)).test(tend));
+    }
+
     private static RoomMap room(String door, ContentId destination, String destinationSpawn, String reverse, String spawn) {
+        return room(door, destination, destinationSpawn, reverse, spawn, null);
+    }
+
+    private static RoomMap room(String door, ContentId destination, String destinationSpawn, String reverse, String spawn,
+                                ContentId required) {
         var map = new TiledMap();
         for (String name : new String[]{"ground", "walls", "overheads"}) {
             var layer = new TiledMapTileLayer(8, 8, 16, 16);
@@ -86,6 +120,7 @@ final class RoomTravelTest {
         marker.getProperties().put("destinationRoom", destination.toString());
         marker.getProperties().put("destinationSpawn", destinationSpawn);
         marker.getProperties().put("arrivalDoor", reverse);
+        if (required != null) marker.getProperties().put("requiresOutcome", required.value());
         targets.getObjects().add(marker);
         var shrine = new RectangleMapObject(20, 32, 16, 16);
         shrine.setName("test-shrine");

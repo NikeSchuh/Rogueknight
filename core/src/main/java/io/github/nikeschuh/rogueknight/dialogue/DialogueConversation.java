@@ -29,7 +29,7 @@ public final class DialogueConversation {
 
     private List<DialogueNode.Reply> available(boolean committed) {
         if (committed) {
-            return node.replies().stream().filter(reply -> run.flag(node.optionId(reply))).limit(1).toList();
+            return node.replies().stream().filter(reply -> run.outcomes().test(node.optionId(reply))).limit(1).toList();
         }
         return node.availableReplies(new DialogueContext(run.discoveries(), run.worldFlags(), run.equipment()));
     }

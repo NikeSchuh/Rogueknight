@@ -18,6 +18,7 @@ public final class RunProgress {
     private final SaveSnapshot base;
     private Shrine shrine;
     private final AutosaveQueue autosave = new AutosaveQueue();
+    private ChoiceOutcomes outcomes;
     private final Map<ContentId, Boolean> flags;
     private final Set<ContentId> discoveries;
     private final Map<ContentId, Set<Tile>> exploration = new HashMap<>();
@@ -81,7 +82,15 @@ public final class RunProgress {
 
     public JournalNotes journal() { return new JournalNotes(factSources, seenEnemies, readEntries); }
 
+    public ChoiceOutcomes outcomes() {
+        if (outcomes == null) outcomes = ChoiceOutcomes.from(flags);
+        return outcomes;
+    }
+
     public boolean commitChoice(ContentId decision, ContentId option) {
+        if (!ChoiceOutcomes.parent(option).filter(decision::equals).isPresent()) {
+            throw new IllegalArgumentException("Outcome must be a child of its choice ID");
+        }
         if (!claimFlag(decision)) return false;
         setFlag(option);
         autosave.request(AutosaveQueue.Reason.CHOICE);
@@ -112,6 +121,7 @@ public final class RunProgress {
                 case REVEAL_FACT -> nextFacts.add(effect.id());
             }
         }
+        outcomes = null;
         flags.clear();
         flags.putAll(nextFlags);
         discoveries.clear();
@@ -124,12 +134,19 @@ public final class RunProgress {
         if (claimFlag(clearFlag)) autosave.request(AutosaveQueue.Reason.DUNGEON_CLEAR);
     }
     /** A stable reward/choice flag can be claimed only once in this run. */
-    public boolean claimFlag(ContentId id) { return !Boolean.TRUE.equals(flags.put(id, true)); }
+    public boolean claimFlag(ContentId id) {
+        outcomes = null;
+        return !Boolean.TRUE.equals(flags.put(id, true));
+    }
 
     public void activateShrine(Shrine checkpoint) { shrine = checkpoint; }
-    public void setFlag(ContentId id) { flags.put(id, true); }
+    public void setFlag(ContentId id) {
+        outcomes = null;
+        flags.put(id, true);
+    }
     public boolean dialogueFlag(ContentId id, boolean enabled) {
         if (flag(id) == enabled) return false;
+        outcomes = null;
         flags.put(id, enabled);
         autosave.request(AutosaveQueue.Reason.CHOICE);
         return true;

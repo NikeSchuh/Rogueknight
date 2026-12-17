@@ -2,6 +2,8 @@ package io.github.nikeschuh.rogueknight.world;
 
 import com.badlogic.gdx.maps.MapLayer;
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.save.ChoiceOutcomes;
+import com.badlogic.gdx.maps.MapProperties;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
@@ -30,6 +32,8 @@ public final class RoomMap {
     private final List<InteractionTargeting.Target> evidenceMarkers = new ArrayList<>();
     private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
     private final Map<String, DoorLink> doors = new LinkedHashMap<>();
+    private final Map<String, ContentId> propOutcomes = new LinkedHashMap<>();
+    private final Map<String, String> barredPrompts = new LinkedHashMap<>();
     public record DoorLink(ContentId destinationRoom, String destinationSpawn, String arrivalDoor) {}
     private final int ground;
     private final int walls;
@@ -72,7 +76,7 @@ public final class RoomMap {
             if (encounter != null) {
                 try {
                     if (!(encounter instanceof String id)) throw new IllegalArgumentException("Expected a text ID");
-                    markers.add(new EncounterSpawns.Marker(name, new ContentId(id), spawn));
+                    markers.add(new EncounterSpawns.Marker(name, new ContentId(id), spawn, outcome(object.getProperties())));
                 } catch (IllegalArgumentException error) {
                     throw new IllegalArgumentException(file + ": invalid encounter on spawn '" + name + "': "
                         + error.getMessage(), error);
@@ -85,6 +89,15 @@ public final class RoomMap {
         spawns = Map.copyOf(names);
         encounterMarkers = List.copyOf(markers);
         interactables = loadInteractables(file);
+    }
+
+    private static ContentId outcome(MapProperties properties) {
+        var raw = properties.get("requiresOutcome");
+        if (raw == null) return null;
+        if (!(raw instanceof String text)) throw new IllegalArgumentException("requiresOutcome must be a text ID");
+        var id = new ContentId(text);
+        if (ChoiceOutcomes.parent(id).isEmpty()) throw new IllegalArgumentException("requiresOutcome must name a choice outcome");
+        return id;
     }
 
     private int nonnegativeInt(String file, String key, int fallback) {
@@ -117,6 +130,14 @@ public final class RoomMap {
             var previous = targets.putIfAbsent(id,
                 new InteractionTargeting.Target(id, prompt, new Box(b.x, b.y, b.width, b.height)));
             if (previous != null) throw new IllegalArgumentException(file + ": duplicate interactable '" + id + "'");
+            try {
+                var required = outcome(object.getProperties());
+                if (required != null) propOutcomes.put(id, required);
+            } catch (IllegalArgumentException error) {
+                throw new IllegalArgumentException(file + ": interactable '" + id + "': " + error.getMessage(), error);
+            }
+            var barred = object.getProperties().get("barredPrompt", String.class);
+            if (barred != null && !barred.isBlank()) barredPrompts.put(id, barred);
             var source = object.getProperties().get("factSource", String.class);
             if (source != null) {
                 try { factSources.put(id, new ContentId(source)); }
@@ -162,6 +183,10 @@ public final class RoomMap {
         }
         return List.copyOf(targets.values());
     }
+
+    public ContentId propOutcome(String prop) { return propOutcomes.get(prop); }
+
+    public String barredPrompt(String door) { return barredPrompts.getOrDefault(door, "Door barred"); }
 
     public Map<String, ContentId> dialogueNodes() { return Map.copyOf(dialogueNodes); }
     public ContentId dialogueNode(String target) { return dialogueNodes.get(target); }

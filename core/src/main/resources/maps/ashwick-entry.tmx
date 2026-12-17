@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="33">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="35">
  <properties><property name="title" value="Ashwick Entry"/></properties>
  <tileset firstgid="1" name="Ashwick" tilewidth="16" tileheight="16" tilecount="24" columns="4">
   <image source="ashwick-tiles.png" width="64" height="96"/>
@@ -109,6 +109,14 @@
   <object id="25" name="entry-brazier" x="176" y="240" width="16" height="16"><properties><property name="fade" type="bool" value="false"/></properties></object>
  </objectgroup>
  <objectgroup id="8" name="interactables">
+  <object id="33" name="watch-postern" x="381" y="184" width="16" height="16"><properties>
+   <property name="prompt" value="Enter watch postern"/>
+   <property name="barredPrompt" value="Watch postern: barred"/>
+   <property name="requiresOutcome" value="rogueknight:choice/ashwick-brazier/tend"/>
+   <property name="destinationRoom" value="rogueknight:room/ashwick-courtyard"/>
+   <property name="destinationSpawn" value="from-watch-postern"/>
+   <property name="arrivalDoor" value="watch-postern-return"/>
+  </properties></object>
   <object id="32" name="watch-tablet" x="196" y="212" width="12" height="12"><properties>
    <property name="prompt" value="Inspect watch tablet"/>
    <property name="factSource" value="rogueknight:source/ashwick-watch-tablet"/>
@@ -143,6 +151,7 @@
  <object id="14" name="open-door-leaf" x="240" y="288" width="16" height="16"/>
  </objectgroup>
  <objectgroup id="5" name="spawns">
+  <object id="34" name="from-watch-postern" x="368" y="188" width="8" height="8"/>
   <object id="11" name="player" x="220" y="252" width="8" height="8"/>
   <object id="12" name="bellguard" x="220" y="124" width="8" height="8"/>
   <object id="15" name="entry-outside" x="220" y="308" width="8" height="8"/>

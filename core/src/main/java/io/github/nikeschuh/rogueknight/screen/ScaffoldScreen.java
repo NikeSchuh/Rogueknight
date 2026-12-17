@@ -230,7 +230,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 : startingSave;
             runProgress = new RunProgress(initial);
             var savedPlayer = initial.player();
-            travel = new RoomTravel(assets.rooms(), savedPlayer.roomId());
+            travel = new RoomTravel(assets.rooms(), savedPlayer.roomId(), option -> runProgress.outcomes().test(option));
             attributes = new CombatAttributes(savedPlayer.baseAttributes());
             resources = new CombatResources(DerivedCombatStats.from(attributes.effective()));
             resources.health().drain(Math.max(0, resources.health().capacity() - savedPlayer.health()));
@@ -374,7 +374,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (hud != null) {
             boolean hudActive = input.active() && input.focus() == Focus.GAMEPLAY;
             hud.draw(delta, resources, rowan, flask,
-                selectedTarget == null || !hudActive ? null : selectedTarget.prompt(),
+                selectedTarget == null || !hudActive ? null : travel.propAvailable(selectedTarget.id())
+                    ? selectedTarget.prompt() : travel.room().barredPrompt(selectedTarget.id()),
                 hudActive, bossHud(hudActive), access.textScale(),
                 access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
             if (input.focus() == Focus.JOURNAL) {
@@ -845,8 +846,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
-            EvidenceView.draw(batch, combatPixel, room.evidenceMarkers());
-            EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers());
+            OutcomeDoorView.draw(batch, combatPixel, travel);
+            EvidenceView.draw(batch, combatPixel, room.evidenceMarkers().stream()
+                .filter(marker -> travel.propAvailable(marker.id())).toList());
+            EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers().stream()
+                .filter(marker -> travel.propAvailable(marker.id())).toList());
             if (floorZone != null) floorZone.draw(batch, combatPixel, access.reducedFlashes());
             if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel, access.reducedFlashes());
             for (var enemy : encounterEnemies) enemy.drawWarning(batch, combatPixel, access.reducedFlashes());
@@ -908,11 +912,17 @@ public final class ScaffoldScreen extends ScreenAdapter {
         travel.updatePosition(x, y);
         selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
             .filter(target -> !travel.locked(target.id()))
+            .filter(target -> travel.propAvailable(target.id()) || travel.room().doors().containsKey(target.id()))
             .filter(target -> (travel.room().factSource(target.id()) == null && travel.room().dialogueNode(target.id()) == null)
                 || SolidOcclusion.clear(x, y, target.centerX(), target.centerY(), meleeWalls))
             .toList(), x, y, facingX, facingY).orElse(null);
         if (input.takePress(Action.INTERACT)) {
             if (selectedTarget == null) {
+                failedAction();
+                return;
+            }
+            if (!travel.propAvailable(selectedTarget.id())) {
+                hud.showNotice(travel.room().barredPrompt(selectedTarget.id()), false);
                 failedAction();
                 return;
             }
@@ -1101,7 +1111,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var roomId = travel.currentRoom();
         var roomIds = assets.rooms().keySet().stream().map(Object::toString).sorted().toList();
         long roomOffset = (long) roomIds.indexOf(roomId.toString()) << 32;
-        var placements = EncounterSpawns.plan(room, roomId, spawn, runSeed, assets.content());
+        var placements = EncounterSpawns.plan(room, roomId, spawn, runSeed, assets.content(), runProgress.outcomes());
         for (var placement : placements) {
             long id = 1000L + roomOffset + placement.markerIndex();
             var flag = new ContentId("rogueknight:flag/defeated/" + roomId.value().replace(':', '/')

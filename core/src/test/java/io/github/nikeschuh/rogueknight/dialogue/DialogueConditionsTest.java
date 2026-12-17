@@ -28,13 +28,13 @@ class DialogueConditionsTest {
     void knowsOnlyTheCurrentSaveAndMatchesExactDecisionAndEquippedItem() {
         var catalog = ContentLoader.loadBundled();
         var node = catalog.dialogueNode(NODE).orElseThrow();
-        assertTrue(node.availableReplies(new DialogueContext(Set.of(), Map.of(BANK, true), SWORD)).isEmpty());
+        assertTrue(node.availableReplies(new DialogueContext(Set.of(), Map.of(DECISION, true, BANK, true), SWORD)).isEmpty());
         var noChoice = node.availableReplies(new DialogueContext(Set.of(FACT), Map.of(DECISION, true, TEND, true), SWORD));
         assertEquals(4, noChoice.size());
         assertFalse(noChoice.stream().anyMatch(reply -> reply.id().equals("ask-about-ashwick")));
         assertTrue(noChoice.stream().anyMatch(reply -> reply.id().equals("trust-choice")));
         var differentItem = Map.of(id("slot/weapon"), id("item/training-blade"));
-        var noSword = node.availableReplies(new DialogueContext(Set.of(FACT), Map.of(BANK, true), differentItem));
+        var noSword = node.availableReplies(new DialogueContext(Set.of(FACT), Map.of(DECISION, true, BANK, true), differentItem));
         assertEquals(4, noSword.size());
         assertFalse(noSword.stream().anyMatch(reply -> reply.id().equals("trust-choice")));
         assertTrue(noSword.stream().anyMatch(reply -> reply.id().equals("ask-about-ashwick")));

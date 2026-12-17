@@ -38,7 +38,7 @@ class DialogueContentTest {
         var bank = rogue("choice/ashwick-brazier/bank");
         var sword = rogue("item/starter-sword");
         var weapon = rogue("slot/weapon");
-        var context = new DialogueContext(Set.of(fact), Map.of(bank, true), Map.of(weapon, sword));
+        var context = new DialogueContext(Set.of(fact), Map.of(rogue("choice/ashwick-brazier"), true, bank, true), Map.of(weapon, sword));
         var replies = opening.availableReplies(context);
         assertEquals(5, replies.size());
         var reply = replies.get(0);
@@ -49,7 +49,7 @@ class DialogueContentTest {
         assertEquals(elin.speaker(), followUp.speaker());
         assertTrue(followUp.text().contains("Ashwick"));
         assertTrue(opening.fallbackIfNoReplies(context).isEmpty());
-        assertEquals(4, opening.availableReplies(new DialogueContext(Set.of(fact), Map.of(bank, true, asked, true), Map.of(weapon, sword))).size());
+        assertEquals(4, opening.availableReplies(new DialogueContext(Set.of(fact), Map.of(rogue("choice/ashwick-brazier"), true, bank, true, asked, true), Map.of(weapon, sword))).size());
     }
 
     @Test

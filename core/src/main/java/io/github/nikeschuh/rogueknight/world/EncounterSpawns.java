@@ -9,10 +9,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /** Resolves authored Tiled markers to a deterministic, collision-safe spawn plan. */
 public final class EncounterSpawns {
-    public record Marker(String name, ContentId encounter, RoomMap.Spawn feet) {}
+    public record Marker(String name, ContentId encounter, RoomMap.Spawn feet, ContentId requiresOutcome) {
+        public boolean enabled(Predicate<ContentId> choice) { return requiresOutcome == null || choice.test(requiresOutcome); }
+    }
     public record Placement(int markerIndex, Marker marker, Enemy enemy) {}
 
     private EncounterSpawns() {}
@@ -28,6 +31,11 @@ public final class EncounterSpawns {
 
     public static List<Placement> plan(RoomMap room, ContentId roomId, RoomMap.Spawn arrival,
                                        long seed, ContentCatalog content) {
+        return plan(room, roomId, arrival, seed, content, ignored -> false);
+    }
+
+    public static List<Placement> plan(RoomMap room, ContentId roomId, RoomMap.Spawn arrival,
+                                       long seed, ContentCatalog content, Predicate<ContentId> outcome) {
         validate(room, content);
         if (room.enemyCap() == 0) return List.of();
         var random = new RunRandom(seed ^ roomId.toString().hashCode());
@@ -36,6 +44,7 @@ public final class EncounterSpawns {
         var groups = new TreeMap<String, List<Integer>>();
         for (int i = 0; i < ordered.size(); i++) {
             var marker = ordered.get(i);
+            if (!marker.enabled(outcome)) continue;
             var feet = marker.feet();
             if (Math.hypot(feet.x() - arrival.x(), feet.y() - arrival.y()) <= room.safeArrivalRadius()
                 || !collision.canStand(feet.x(), feet.y())) continue;

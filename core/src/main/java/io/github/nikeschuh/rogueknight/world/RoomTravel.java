@@ -5,6 +5,7 @@ import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** Arrival locks only the linked doorway until Rowan leaves the spawn area. */
 public final class RoomTravel {
@@ -15,11 +16,17 @@ public final class RoomTravel {
     public record Arrival(ContentId room, RoomMap.Spawn spawn) {}
 
     private final Map<ContentId, RoomMap> rooms;
+    private final Predicate<ContentId> outcome;
     private ContentId currentRoom;
     private String lockedDoor;
     private RoomMap.Spawn lockCenter;
 
     public RoomTravel(Map<ContentId, RoomMap> rooms, ContentId start) {
+        this(rooms, start, ignored -> false);
+    }
+
+    public RoomTravel(Map<ContentId, RoomMap> rooms, ContentId start, Predicate<ContentId> outcome) {
+        this.outcome = outcome;
         this.rooms = Map.copyOf(rooms);
         if (!this.rooms.containsKey(start)) throw new IllegalArgumentException("Unknown starting room " + start);
         currentRoom = start;
@@ -48,6 +55,11 @@ public final class RoomTravel {
     public ContentId currentRoom() { return currentRoom; }
     public boolean locked(String door) { return door.equals(lockedDoor); }
 
+    public boolean propAvailable(String prop) {
+        var required = room().propOutcome(prop);
+        return required == null || outcome.test(required);
+    }
+
     public void updatePosition(double x, double y) {
         if (lockCenter != null && Math.hypot(x - lockCenter.x(), y - lockCenter.y()) > ARRIVAL_LOCK_RADIUS) {
             lockCenter = null;
@@ -73,7 +85,7 @@ public final class RoomTravel {
     /** Call on a fresh interact press, never merely on entering the trigger. */
     public Optional<Arrival> enter(String door) {
         var link = room().doors().get(door);
-        if (link == null || locked(door)) return Optional.empty();
+        if (link == null || locked(door) || !propAvailable(door)) return Optional.empty();
         currentRoom = link.destinationRoom();
         lockCenter = room().spawns().get(link.destinationSpawn());
         lockedDoor = link.arrivalDoor();

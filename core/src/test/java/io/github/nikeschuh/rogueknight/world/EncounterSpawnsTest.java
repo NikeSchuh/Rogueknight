@@ -57,7 +57,28 @@ final class EncounterSpawnsTest {
         assertTrue(failure.getMessage().contains("not-found"));
     }
 
+    @Test
+    void conditionalMarkerParticipatesOnlyForItsExactOutcome() {
+        var room = room(false, WATCH, 2, "rogueknight:choice/ashwick-brazier/tend");
+        var tend = new ContentId("rogueknight:choice/ashwick-brazier/tend");
+        var bank = new ContentId("rogueknight:choice/ashwick-brazier/bank");
+        var content = ContentLoader.loadBundled();
+        var seeds = java.util.stream.LongStream.range(0, 30).toArray();
+        boolean included = false;
+        for (long seed : seeds) {
+            assertFalse(EncounterSpawns.plan(room, ROOM, room.player(), seed, content, bank::equals)
+                .stream().anyMatch(placement -> placement.marker().name().equals("far")));
+            included |= EncounterSpawns.plan(room, ROOM, room.player(), seed, content, tend::equals)
+                .stream().anyMatch(placement -> placement.marker().name().equals("far"));
+        }
+        assertTrue(included);
+    }
+
     private RoomMap room(boolean reversed, String group, int cap) {
+        return room(reversed, group, cap, null);
+    }
+
+    private RoomMap room(boolean reversed, String group, int cap, String required) {
         var map = new TiledMap();
         map.getProperties().put("enemyCap", cap);
         map.getProperties().put("safeArrivalRadius", 32);
@@ -76,6 +97,8 @@ final class EncounterSpawnsTest {
             marker("near", 62, 30, group), marker("in-wall", 120, 120, group),
             marker("north", 52, 144, group), marker("east", 142, 56, group), marker("far", 188, 180, group)));
         if (reversed) Collections.reverse(markers);
+        if (required != null) markers.stream().filter(marker -> marker.getName().equals("far")).findFirst().orElseThrow()
+            .getProperties().put("requiresOutcome", required);
         markers.forEach(spawns.getObjects()::add);
         map.getLayers().add(spawns);
         return new RoomMap("seed-fixture.tmx", map);
