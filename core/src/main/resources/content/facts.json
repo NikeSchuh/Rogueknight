@@ -62,5 +62,18 @@
     "observation": "The crown has been chiseled off the seal of Ashwick's watch.",
     "interpretation": "The watch may have rejected the Crown before the crypt fell.",
     "category": "world"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/elin-hearth-memory",
+    "name": "Elin's hearth memory"
+  },
+  {
+    "type": "fact",
+    "id": "rogueknight:fact/elin-hearth-signal",
+    "name": "Elin's hearth signal",
+    "sources": ["rogueknight:source/elin-hearth-memory"],
+    "observation": "The watch banked a coal for whoever came next. Elin left her thread for the same reason.",
+    "category": "people"
   }
 ]

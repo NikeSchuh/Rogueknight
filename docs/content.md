@@ -80,3 +80,11 @@ visited cannot stand in for the selected branch. An item in another save or
 not equipped does not qualify. If every reply is hidden, the panel offers
 the authored fallback, labeled Continue or End conversation. Close and Esc
 remain available on every page, even while the line is revealing.
+
+Replies at a node share a stable choice ID. Set "choiceId" explicitly when
+the choice is named elsewhere, or keep the ID derived from the node ID.
+Each selected option is stored under the choice ID plus its local reply ID.
+A replay offers the committed reply without paying its effects again, even
+if its original condition has since changed. Node-entry effects have their
+own once-per-save receipt. Keep IDs stable across revisions: the selected
+reply, receipts, and durable effects are written in one save snapshot.

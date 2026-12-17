@@ -8,11 +8,9 @@ import io.github.nikeschuh.rogueknight.save.SaveSlots;
 import io.github.nikeschuh.rogueknight.world.RoomTravel;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -55,19 +53,24 @@ class DialogueConditionsTest {
     @Test
     void missingRepliesHaveAnExitAndStaleRowsCannotRunEffects() {
         var catalog = ContentLoader.loadBundled();
-        var state = new AtomicReference<>(new DialogueContext(Set.of(FACT), Map.of(BANK, true), SWORD));
-        var effects = new ArrayList<DialogueNode.Effect>();
-        var graph = new DialogueConversation(catalog, NODE, state::get, effects::add);
+        var fresh = SaveSlots.newRun(91, RoomTravel.ENTRY, 224, 64);
+        var run = new RunProgress(fresh);
+        var noReplies = new DialogueConversation(catalog, NODE, run);
+        assertEquals(List.of("Continue"), noReplies.page().replies());
+        assertTrue(noReplies.confirm(0));
+        assertEquals("Princess Elin", noReplies.page().speaker());
+        assertEquals(List.of("End conversation"), noReplies.page().replies());
+        assertFalse(noReplies.confirm(0));
+        assertFalse(noReplies.confirm(0));
+
+        run.discover(FACT);
+        run.commitChoice(DECISION, BANK);
+        var graph = new DialogueConversation(catalog, NODE, run);
         assertEquals(5, graph.page().replies().size());
-        state.set(DialogueContext.EMPTY);
+        run.dialogueFlag(id("flag/asked-about-ashwick"), true);
         assertTrue(graph.confirm(0), "refresh stale list, do not advance or apply the old selection");
-        assertEquals(List.of("Continue"), graph.page().replies());
-        assertTrue(effects.isEmpty());
-        assertTrue(graph.confirm(0));
-        assertEquals("Princess Elin", graph.page().speaker());
-        assertEquals(List.of("End conversation"), graph.page().replies());
-        assertFalse(graph.confirm(0));
-        assertFalse(graph.confirm(0));
-        assertEquals(1, effects.size());
+        assertEquals("Sir Rowan", graph.page().speaker());
+        assertEquals(4, graph.page().replies().size());
+        assertFalse(run.knowsFact(id("fact/elin-hearth-signal")));
     }
 }

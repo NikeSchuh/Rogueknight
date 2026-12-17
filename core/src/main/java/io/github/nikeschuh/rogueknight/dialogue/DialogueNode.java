@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /** Authored dialogue data. Resolving a reply or fallback never applies effects implicitly. */
 public record DialogueNode(ContentId id, String name, ContentId speaker, String text,
-                           List<Reply> replies, List<Effect> effects, Destination fallback) {
+                           List<Reply> replies, List<Effect> effects, Destination fallback, ContentId choiceId) {
     public DialogueNode {
         Objects.requireNonNull(id, "node ID");
         Objects.requireNonNull(speaker, "speaker ID");
@@ -17,6 +17,22 @@ public record DialogueNode(ContentId id, String name, ContentId speaker, String 
         replies = List.copyOf(replies);
         effects = List.copyOf(effects);
         Objects.requireNonNull(fallback, "fallback");
+        if (!DialogueContext.isChoice(Objects.requireNonNull(choiceId, "choice ID"))) {
+            throw new IllegalArgumentException("Expected a choice ID");
+        }
+    }
+
+    public ContentId optionId(Reply reply) {
+        return new ContentId(choiceId.value() + "/" + reply.id());
+    }
+
+    public static ContentId derivedChoiceId(ContentId nodeId) { return scoped(nodeId, "choice/dialogue/"); }
+
+    public static ContentId entryEffectId(ContentId nodeId) { return scoped(nodeId, "dialogue-visit/"); }
+
+    private static ContentId scoped(ContentId id, String path) {
+        var parts = id.value().split(":", 2);
+        return new ContentId(parts[0] + ":" + path + parts[1]);
     }
 
     public record Speaker(ContentId id, String name) {

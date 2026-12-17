@@ -4,11 +4,11 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.content.ContentLoader;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
 import org.junit.jupiter.api.Test;
+import io.github.nikeschuh.rogueknight.save.RunProgress;
+import io.github.nikeschuh.rogueknight.save.SaveSlots;
+import io.github.nikeschuh.rogueknight.world.RoomTravel;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import static com.badlogic.gdx.Input.Keys.ENTER;
 import static org.junit.jupiter.api.Assertions.*;
@@ -57,18 +57,17 @@ class DialoguePanelStateTest {
 
     @Test
     void conversationRenderingIsPureAndEffectsRunOnlyOnEntryOrSelection() {
-        var effects = new ArrayList<DialogueNode.Effect>();
-        var graph = new DialogueConversation(ContentLoader.loadBundled(), id("dialogue/hearth-thread/ask"),
-            () -> new DialogueContext(Set.of(id("fact/ashwick-brazier")),
-                Map.of(id("choice/ashwick-brazier/bank"), true), Map.of(id("slot/weapon"), id("item/starter-sword"))),
-            effects::add);
+        var run = new RunProgress(SaveSlots.newRun(92, RoomTravel.ENTRY, 224, 64));
+        run.discover(id("fact/ashwick-brazier"));
+        run.commitChoice(id("choice/ashwick-brazier"), id("choice/ashwick-brazier/bank"));
+        run.autosave().saved();
+        var graph = new DialogueConversation(ContentLoader.loadBundled(), id("dialogue/hearth-thread/ask"), run);
         assertEquals(5, graph.page().replies().size());
         assertEquals("Sir Rowan", graph.page().speaker());
-        assertTrue(effects.isEmpty());
+        assertFalse(run.autosave().pending());
         assertTrue(graph.confirm(0));
         assertEquals("Princess Elin", graph.page().speaker());
-        assertEquals(2, effects.size());
+        assertTrue(run.knowsFact(id("fact/elin-hearth-signal")));
         assertFalse(graph.confirm(0));
-        assertEquals(2, effects.size());
     }
 }

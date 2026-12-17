@@ -21,7 +21,7 @@ final class DialogueContent {
     private DialogueContent() {}
 
     static DialogueNode read(JsonValue record, Location location, ContentId id, String name) {
-        fields(record, location, "node", Set.of("type", "id", "name", "speaker", "text", "replies", "effects", "fallback"));
+        fields(record, location, "node", Set.of("type", "id", "name", "speaker", "text", "replies", "effects", "fallback", "choiceId"));
         var replies = new ArrayList<Reply>();
         var ids = new HashSet<String>();
         for (var entry : array(record, "replies", location, "replies")) {
@@ -34,19 +34,25 @@ final class DialogueContent {
                 conditions(entry, location, path + ".conditions"), effects(entry, location, path + ".effects"),
                 target(entry.get("target"), location, path + ".target")));
         }
+        var field = record.get("choiceId");
+        var choice = field == null ? DialogueNode.derivedChoiceId(id) : id(field, location, "choiceId");
+        if (!DialogueContext.isChoice(choice)) throw location.error("choiceId must name a choice");
         return new DialogueNode(id, name, id(record.get("speaker"), location, "speaker"),
             string(record.get("text"), location, "text"), replies, effects(record, location, "effects"),
-            target(record.get("fallback"), location, "fallback"));
+            target(record.get("fallback"), location, "fallback"), choice);
     }
 
     static void validate(Map<ContentId, DialogueNode> nodes, Set<ContentId> speakers, Set<ContentId> facts,
                          Map<ContentId, Location> locations) {
+        var choiceKeys = new java.util.HashMap<ContentId, Location>();
         for (var node : nodes.values()) {
             var location = locations.get(node.id());
             reference(speakers, node.speaker(), "speaker", location);
             node.fallback().next().ifPresent(next -> reference(nodes.keySet(), next, "fallback", location));
             validateEffects(node.effects(), facts, "effects", location);
+            if (!node.replies().isEmpty()) uniqueChoiceKey(choiceKeys, node.choiceId(), location);
             for (var reply : node.replies()) {
+                uniqueChoiceKey(choiceKeys, node.optionId(reply), location);
                 String path = "reply '" + reply.id() + "'";
                 reply.target().next().ifPresent(next -> reference(nodes.keySet(), next, path + ".target", location));
                 for (var condition : reply.conditions()) {
@@ -59,9 +65,17 @@ final class DialogueContent {
         }
     }
 
+    private static void uniqueChoiceKey(Map<ContentId, Location> keys, ContentId key, Location location) {
+        var existing = keys.putIfAbsent(key, location);
+        if (existing != null) throw location.error("duplicate choice key '" + key + "'; first defined in " + existing);
+    }
+
     private static void validateEffects(List<Effect> effects, Set<ContentId> facts, String path, Location location) {
         for (var effect : effects) {
             if (effect.kind() == EffectKind.REVEAL_FACT) reference(facts, effect.id(), path + " fact", location);
+            else if (DialogueContext.isChoice(effect.id()) || effect.id().value().contains(":dialogue-visit/")) {
+                throw location.error(path + ": cannot mutate a reserved choice or dialogue receipt ID");
+            }
         }
     }
 

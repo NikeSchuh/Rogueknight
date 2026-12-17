@@ -38,6 +38,10 @@
           {
             "kind": "set_flag",
             "id": "rogueknight:flag/asked-about-ashwick"
+          },
+          {
+            "kind": "reveal_fact",
+            "id": "rogueknight:fact/elin-hearth-signal"
           }
         ],
         "target": "rogueknight:dialogue/hearth-thread/ashwick"
@@ -91,7 +95,8 @@
         ]
       }
     ],
-    "fallback": "rogueknight:dialogue/hearth-thread/answer"
+    "fallback": "rogueknight:dialogue/hearth-thread/answer",
+    "choiceId": "rogueknight:choice/elin-hearth-thread"
   },
   {
     "type": "dialogue-node",

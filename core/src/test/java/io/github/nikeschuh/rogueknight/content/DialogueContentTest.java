@@ -43,7 +43,8 @@ class DialogueContentTest {
         assertEquals(5, replies.size());
         var reply = replies.get(0);
         assertEquals("ask-about-ashwick", reply.id());
-        assertEquals(List.of(new Effect(EffectKind.SET_FLAG, asked)), reply.effects());
+        assertEquals(List.of(new Effect(EffectKind.SET_FLAG, asked),
+            new Effect(EffectKind.REVEAL_FACT, rogue("fact/elin-hearth-signal"))), reply.effects());
         var followUp = catalog.dialogueNode(reply.target().next().orElseThrow()).orElseThrow();
         assertEquals(elin.speaker(), followUp.speaker());
         assertTrue(followUp.text().contains("Ashwick"));

@@ -2,6 +2,8 @@ package io.github.nikeschuh.rogueknight.save;
 
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
+import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
+import java.util.List;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
@@ -82,6 +84,38 @@ public final class RunProgress {
     public boolean commitChoice(ContentId decision, ContentId option) {
         if (!claimFlag(decision)) return false;
         setFlag(option);
+        autosave.request(AutosaveQueue.Reason.CHOICE);
+        return true;
+    }
+
+    /** The receipt, selected reply, and durable effects are all written in the same snapshot. */
+    public boolean commitDialogueChoice(DialogueNode node, DialogueNode.Reply reply) {
+        if (!node.replies().contains(reply)) throw new IllegalArgumentException("Reply does not belong to node");
+        return commitDialogueEffects(node.choiceId(), node.optionId(reply), reply.effects());
+    }
+
+    public boolean applyDialogueEntry(DialogueNode node) {
+        return !node.effects().isEmpty() && commitDialogueEffects(DialogueNode.entryEffectId(node.id()), null, node.effects());
+    }
+
+    private boolean commitDialogueEffects(ContentId receipt, ContentId option, List<DialogueNode.Effect> effects) {
+        if (flag(receipt)) return false;
+        // Stage before publishing so no effect or receipt can appear in a partial autosave.
+        var nextFlags = new HashMap<>(flags);
+        var nextFacts = new HashSet<>(discoveries);
+        nextFlags.put(receipt, true);
+        if (option != null) nextFlags.put(option, true);
+        for (var effect : effects) {
+            switch (effect.kind()) {
+                case SET_FLAG -> nextFlags.put(effect.id(), true);
+                case CLEAR_FLAG -> nextFlags.put(effect.id(), false);
+                case REVEAL_FACT -> nextFacts.add(effect.id());
+            }
+        }
+        flags.clear();
+        flags.putAll(nextFlags);
+        discoveries.clear();
+        discoveries.addAll(nextFacts);
         autosave.request(AutosaveQueue.Reason.CHOICE);
         return true;
     }

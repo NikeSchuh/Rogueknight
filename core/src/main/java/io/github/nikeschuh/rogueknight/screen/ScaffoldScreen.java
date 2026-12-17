@@ -8,7 +8,6 @@ import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueConversation;
-import io.github.nikeschuh.rogueknight.dialogue.DialogueContext;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
 import io.github.nikeschuh.rogueknight.knowledge.BestiaryCounters;
 import io.github.nikeschuh.rogueknight.combat.SolidOcclusion;
@@ -982,15 +981,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void openDialogue(ContentId node) {
-        dialogue = new DialogueConversation(assets.content(), node,
-            () -> new DialogueContext(runProgress.discoveries(), runProgress.worldFlags(), runProgress.equipment()),
-            effect -> {
-                switch (effect.kind()) {
-                    case SET_FLAG -> runProgress.dialogueFlag(effect.id(), true);
-                    case CLEAR_FLAG -> runProgress.dialogueFlag(effect.id(), false);
-                    case REVEAL_FACT -> runProgress.discover(effect.id());
-                }
-            });
+        dialogue = new DialogueConversation(assets.content(), node, runProgress);
         openPanel(dialogue.page());
     }
 
