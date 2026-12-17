@@ -23,6 +23,7 @@ public final class RoomMap {
     private final int overheads;
     private final List<Box> collision;
     private final Map<String, Spawn> spawns;
+    private final List<InteractionTargeting.Target> interactables;
 
     public RoomMap(String file, TiledMap map) {
         this.map = map;
@@ -54,7 +55,30 @@ public final class RoomMap {
             throw new IllegalArgumentException(file + ": missing player spawn named 'player' in layer 'spawns'");
         }
         spawns = Map.copyOf(names);
+        interactables = loadInteractables(file);
     }
+
+    private List<InteractionTargeting.Target> loadInteractables(String file) {
+        var layer = map.getLayers().get("interactables");
+        if (layer == null) return List.of();
+        var targets = new LinkedHashMap<String, InteractionTargeting.Target>();
+        for (var object : layer.getObjects()) {
+            var id = object.getName();
+            var prompt = object.getProperties().get("prompt", String.class);
+            if (id == null || id.isBlank() || prompt == null || prompt.isBlank()
+                || !(object instanceof RectangleMapObject rectangle)) {
+                throw new IllegalArgumentException(file + ": interactables need a named rectangle and a prompt");
+            }
+            var b = rectangle.getRectangle();
+            if (!(b.width > 0 && b.height > 0)) throw new IllegalArgumentException(file + ": empty interactable '" + id + "'");
+            var previous = targets.putIfAbsent(id,
+                new InteractionTargeting.Target(id, prompt, new Box(b.x, b.y, b.width, b.height)));
+            if (previous != null) throw new IllegalArgumentException(file + ": duplicate interactable '" + id + "'");
+        }
+        return List.copyOf(targets.values());
+    }
+
+    public List<InteractionTargeting.Target> interactables() { return interactables; }
 
     private int tileLayer(String file, String name) {
         int index = map.getLayers().getIndex(name);

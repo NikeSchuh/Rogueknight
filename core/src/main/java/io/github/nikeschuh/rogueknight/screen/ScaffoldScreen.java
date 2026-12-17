@@ -6,6 +6,9 @@ import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.ScreenAdapter;
@@ -17,6 +20,7 @@ import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
 import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.world.InteractionTargeting;
 import io.github.nikeschuh.rogueknight.world.FootCollision;
 
 /** Temporary screen content; every visit owns its own graphics resources. */
@@ -33,6 +37,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private OrthogonalTiledMapRenderer mapRenderer;
     private RoomDepthRenderer depthRenderer;
     private TextureRegion rowan;
+    private Texture highlightPixel;
+    private InteractionTargeting.Target selectedTarget;
+    private ActionInput.Aim lastAim;
+    private boolean mouseFacing;
+    private double facingX;
+    private double facingY = -1;
     private boolean loggedPreview;
     private SpriteBatch batch;
     private BitmapFont font;
@@ -54,10 +64,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
             depthRenderer = new RoomDepthRenderer(assets.room().map());
             rowan = new TextureRegion(assets.preview());
+            highlightPixel = makeHighlightPixel();
             if (logLifecycle) {
                 verifyDoorway(assets.room());
                 verifyCollisions(assets.room());
                 depthRenderer.verifyArch();
+                verifyInteractionTurn(assets.room());
                 Gdx.app.log("Room", "Verified Ashwick arch order and fade on the north and south sides.");
             }
         }
@@ -115,6 +127,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 .orElse("Mouse outside world");
             font.draw(batch, coordinates, 28, height - 177);
             if (!lastAction.isEmpty()) font.draw(batch, "Input: " + lastAction, 28, height - 199);
+            if (selectedTarget != null) font.draw(batch, "[E] " + selectedTarget.prompt(), 0, 29, width, Align.center, false);
         }
         batch.end();
         if (logLifecycle && route == Route.TITLE && !loggedPreview) {
@@ -129,7 +142,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         lastFrameNanos = now;
         if (paused.getAsBoolean() || !input.active()) return;
         play.advance(elapsed, input.walkX(), input.walkY());
-        if (input.takePress(Action.INTERACT)) lastAction = "Interact";
+
         if (input.takePress(Action.ATTACK)) lastAction = "Attack";
         if (input.takePress(Action.DODGE)) lastAction = "Dodge";
     }
@@ -153,10 +166,68 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             depthRenderer.draw(batch, rowan, actorX, actorY, delta);
+            updateInteraction(play.x(), play.y());
+            if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         }
+    }
+
+    private void updateInteraction(double x, double y) {
+        selectedTarget = null;
+        if (paused.getAsBoolean() || !input.active()) return;
+
+        var aim = input.aim().orElse(null);
+        int walkX = input.walkX();
+        int walkY = input.walkY();
+        if (aim != null && !aim.equals(lastAim)) mouseFacing = true;
+        else if (walkX != 0 || walkY != 0) mouseFacing = false;
+        lastAim = aim;
+        var point = aim == null || !mouseFacing ? null : worldView.unproject(aim.screenX(), aim.screenY()).orElse(null);
+        if (point != null && (point.x() != x || point.y() != y)) {
+            facingX = point.x() - x;
+            facingY = point.y() - y;
+        } else if (walkX != 0 || walkY != 0) {
+            facingX = walkX;
+            facingY = walkY;
+        }
+        selectedTarget = InteractionTargeting.select(assets.room().interactables(), x, y, facingX, facingY).orElse(null);
+        if (input.takePress(Action.INTERACT) && selectedTarget != null) lastAction = selectedTarget.prompt();
+    }
+
+    private Texture makeHighlightPixel() {
+        var pixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        try {
+            pixel.setColor(0xffd480ff);
+            pixel.fill();
+            return new Texture(pixel);
+        } finally {
+            pixel.dispose();
+        }
+    }
+
+    private void drawHighlight(RoomMap.Box b) {
+        float x = b.x() - 2;
+        float y = b.y() - 2;
+        float w = b.width() + 4;
+        float h = b.height() + 4;
+        batch.begin();
+        batch.draw(highlightPixel, x, y, w, 1);
+        batch.draw(highlightPixel, x, y + h - 1, w, 1);
+        batch.draw(highlightPixel, x, y + 1, 1, h - 2);
+        batch.draw(highlightPixel, x + w - 1, y + 1, 1, h - 2);
+        batch.end();
+    }
+
+    private void verifyInteractionTurn(RoomMap room) {
+        var p = room.player();
+        var door = InteractionTargeting.select(room.interactables(), p.x(), p.y(), 0, -1).orElseThrow();
+        var brazier = InteractionTargeting.select(room.interactables(), p.x(), p.y(), -1, 0).orElseThrow();
+        if (!"door".equals(door.id()) || !"brazier".equals(brazier.id()) || door.prompt().equals(brazier.prompt())) {
+            throw new IllegalStateException("Ashwick interaction prompt did not change after turning");
+        }
+        Gdx.app.log("Room", "Verified one interaction prompt at a time: " + door.prompt() + " -> " + brazier.prompt());
     }
 
     private PlaySimulation startRoom(RoomMap room) {
@@ -202,6 +273,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public void dispose() {
         try {
             if (mapRenderer != null) mapRenderer.dispose();
+            if (highlightPixel != null) highlightPixel.dispose();
             if (font != null) font.dispose();
         } finally {
             font = null;
