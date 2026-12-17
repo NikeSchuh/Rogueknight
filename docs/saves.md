@@ -186,3 +186,9 @@ keys and buttons until release. A separate press is required to attack,
 choose a reply, or activate a button in the menu underneath. Choices accept
 keyboard and pointer input; clicking outside them does not attack. Suspending
 dialogue in the pause menu also preserves its current text reveal.
+
+### Field journal
+
+Open the field journal with **U** (rebindable in Controls). Select an entry and press Enter, or click it, to mark it read. A new source for a known fact adds a location without duplicating the entry and marks it unread again. The journal only shows inspected evidence and enemies actually seen in the viewport with no wall blocking line of sight; authored but undiscovered entries stay hidden. Enemy entries show their first sighting location.
+
+The optional v1 journal payload stores observed source/room IDs, first enemy sightings and read IDs per slot. Older saves still open: already-discovered facts appear unread, without guessing where they were found. Journal edits autosave as durable progress, not combat state.

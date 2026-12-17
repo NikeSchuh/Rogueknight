@@ -3,6 +3,9 @@ package io.github.nikeschuh.rogueknight.screen;
 import com.badlogic.gdx.Gdx;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
+import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
+import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
+import io.github.nikeschuh.rogueknight.knowledge.FieldJournal;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 
 import java.util.function.BooleanSupplier;
@@ -105,6 +108,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final Supplier<SaveNotice> saveNotice;
     private final SaveSnapshot startingSave;
     private RunProgress runProgress;
+    private final FieldJournalView journalView = new FieldJournalView();
+    private List<FieldJournal.Entry> journalEntries = List.of();
+    private final Map<Long, ContentId> encounterTypes = new HashMap<>();
     private final Map<Long, ContentId> encounterFlags = new HashMap<>();
     private boolean wasWalking;
     private int auditioned;
@@ -366,7 +372,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 hudActive && brazierSelection == null, bossHud(hudActive && brazierSelection == null),
                 brazierSelection == null ? -1 : brazierSelection.ordinal(), !pauseMenu.open(), access.textScale(), access.charsPerSecond(),
                 access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
-            if (pauseMenu.open()) {
+            if (input.focus() == Focus.JOURNAL) {
+                HdpiUtils.glViewport(0, 0, width, height);
+                batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+                batch.begin();
+                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, input.bindings().label(Control.JOURNAL));
+                batch.end();
+            } else if (pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
@@ -414,6 +426,25 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (brazierSelection != null) {
             stopFootsteps("choice");
             updateBrazierChoice();
+            return;
+        }
+        if (input.focus() == Focus.JOURNAL) {
+            stopFootsteps("journal");
+            if (!journalView.update(input, journalEntries, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), entry -> {
+                if (runProgress.readEntry(entry.id())) refreshJournal();
+            })) {
+                input.focus(Focus.GAMEPLAY);
+                audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+            }
+            return;
+        }
+        if (!rowan.fallenOrFalling() && input.takePress(Action.JOURNAL)) {
+            stopFootsteps("journal");
+            rowan.interruptTransient();
+            journalView.reset();
+            refreshJournal();
+            input.focus(Focus.JOURNAL);
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
             return;
         }
         if (debug != null) {
@@ -781,6 +812,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
         double actorY = play.drawY();
         var offset = shake.offset(play.ticks(), pauseMenu.open() ? 0 : access.cameraShake());
         worldView.follow(actorX + offset.x(), actorY + offset.y());
+        if (input.active() && input.focus() == Focus.GAMEPLAY && !rowan.fallenOrFalling()) {
+            observeVisibleEnemies();
+        }
         HdpiUtils.glViewport(bounds.x(), bounds.y(), bounds.width(), bounds.height());
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
         HdpiUtils.glScissor(bounds.x(), bounds.y(), bounds.width(), bounds.height());
@@ -879,8 +913,26 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
     }
 
+    private void refreshJournal() {
+        journalEntries = FieldJournal.entries(assets.content(), runProgress, id -> {
+            var room = assets.rooms().get(id);
+            return room != null ? room.title() : id.value();
+        });
+    }
+
+    private void observeVisibleEnemies() {
+        for (var enemy : encounterEnemies) {
+            if (defeats.defeated(enemy.id())) continue;
+            var point = enemy.position();
+            if (FieldJournal.canObserve(playerPoint(), point, worldView.left(), worldView.bottom(),
+                WorldViewport.WIDTH, WorldViewport.HEIGHT, meleeWalls)) {
+                runProgress.observeEnemy(encounterTypes.get(enemy.id()), travel.currentRoom());
+            }
+        }
+    }
+
     private void inspectEvidence(ContentId source) {
-        var result = FactReveal.inspect(assets.content(), runProgress, source);
+        var result = FactReveal.inspect(assets.content(), runProgress, source, travel.currentRoom());
         lastAction = result.knownHere().get(0).observation();
         if (!result.discovered().isEmpty()) {
             pendingDiscovery = result.discovered().get(0).name();
@@ -992,6 +1044,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         bossCleared = runProgress.flag(ASHWICK_BOSS_CLEAR) && travel.currentRoom().equals(RoomTravel.ENTRY);
         encounterEnemies.clear();
         encounterFlags.clear();
+        encounterTypes.clear();
         var roomId = travel.currentRoom();
         var roomIds = assets.rooms().keySet().stream().map(Object::toString).sorted().toList();
         long roomOffset = (long) roomIds.indexOf(roomId.toString()) << 32;
@@ -1001,6 +1054,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             var flag = new ContentId("rogueknight:flag/defeated/" + roomId.value().replace(':', '/')
                 + "/" + placement.marker().name());
             encounterFlags.put(id, flag);
+            encounterTypes.put(id, placement.enemy().id());
             if (!defeats.defeated(id)) {
                 encounterEnemies.add(new EnemyCombatant(room, placement.marker().feet(), id,
                     placement.enemy().name(), placement.enemy().maxHealth(), false));

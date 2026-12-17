@@ -20,7 +20,8 @@ public final class KeyBindings {
         HEAL(Action.HEAL, "Healing flask", Keys.H),
         SAVE(Action.SAVE, "Manual save", Keys.K),
         PAUSE(Action.PAUSE, "Pause", Keys.ESCAPE),
-        DAMAGE_NUMBERS(Action.TOGGLE_DAMAGE_NUMBERS, "Damage numbers", Keys.N);
+        DAMAGE_NUMBERS(Action.TOGGLE_DAMAGE_NUMBERS, "Damage numbers", Keys.N),
+        JOURNAL(Action.JOURNAL, "Field journal", Keys.U);
 
         public final Action action;
         public final String label;
@@ -81,6 +82,10 @@ public final class KeyBindings {
         var used = new HashSet<Integer>();
         for (var control : Control.values()) {
             int value = read.applyAsInt(control);
+            if (control == Control.JOURNAL && value == control.defaultKey && used.contains(value)) {
+                value = java.util.stream.IntStream.rangeClosed(Keys.A, Keys.Z)
+                    .filter(key -> !used.contains(key)).findFirst().orElse(control.defaultKey);
+            }
             if (!allowed(control, value) || !used.add(value)) {
                 restoreDefaults();
                 return;

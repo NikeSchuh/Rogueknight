@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.save;
 
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
@@ -19,11 +20,18 @@ public final class RunProgress {
     private final Set<ContentId> discoveries;
     private final Map<ContentId, Set<Tile>> exploration = new HashMap<>();
 
+    private final Map<ContentId, Map<ContentId, ContentId>> factSources = new HashMap<>();
+    private final Map<ContentId, ContentId> seenEnemies;
+    private final Set<ContentId> readEntries;
+
     public RunProgress(SaveSnapshot base) {
         this.base = base;
         shrine = base.shrine();
         flags = new HashMap<>(base.worldFlags());
         discoveries = new HashSet<>(base.discoveredFacts());
+        base.journal().sources().forEach((fact, sources) -> factSources.put(fact, new HashMap<>(sources)));
+        seenEnemies = new HashMap<>(base.journal().enemies());
+        readEntries = new HashSet<>(base.journal().read());
         base.exploration().forEach((room, tiles) -> exploration.put(room, new HashSet<>(tiles)));
     }
 
@@ -37,6 +45,29 @@ public final class RunProgress {
     }
 
     public Set<ContentId> discoveries() { return Set.copyOf(discoveries); }
+
+    public boolean observeFact(ContentId fact, ContentId source, ContentId room) {
+        boolean newlyDiscovered = discover(fact);
+        if (factSources.computeIfAbsent(fact, ignored -> new HashMap<>()).putIfAbsent(source, room) == null) {
+            readEntries.remove(fact);
+            autosave.request(AutosaveQueue.Reason.JOURNAL);
+        }
+        return newlyDiscovered;
+    }
+
+    public boolean observeEnemy(ContentId enemy, ContentId room) {
+        if (seenEnemies.putIfAbsent(enemy, room) != null) return false;
+        autosave.request(AutosaveQueue.Reason.JOURNAL);
+        return true;
+    }
+
+    public boolean readEntry(ContentId id) {
+        if ((!discoveries.contains(id) && !seenEnemies.containsKey(id)) || !readEntries.add(id)) return false;
+        autosave.request(AutosaveQueue.Reason.JOURNAL);
+        return true;
+    }
+
+    public JournalNotes journal() { return new JournalNotes(factSources, seenEnemies, readEntries); }
 
     public boolean commitChoice(ContentId decision, ContentId option) {
         if (!claimFlag(decision)) return false;
@@ -72,6 +103,6 @@ public final class RunProgress {
         long prior = Math.max(0, base.playTicks());
         long playTicks = ticksSinceLoad > Long.MAX_VALUE - prior ? Long.MAX_VALUE : ticksSinceLoad + prior;
         return new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, base.seed(), checkpoint, player, base.equipment(), flags,
-            discoveries, exploration, playTicks, null);
+            discoveries, exploration, playTicks, null, journal());
     }
 }

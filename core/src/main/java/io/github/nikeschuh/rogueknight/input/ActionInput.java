@@ -11,11 +11,11 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, JOURNAL, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
     }
 
     /** The topmost surface owns every physical press. A press never enters two action queues. */
-    public enum Focus { GAMEPLAY, MENU, DIALOGUE }
+    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL }
 
     /** Logical window mouse coordinates. Project them through the current world viewport. */
     public record Aim(int screenX, int screenY) {}
@@ -206,6 +206,7 @@ public final class ActionInput extends InputAdapter {
         return switch (mapped) {
             case WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN -> mapped;
             case SAVE -> focus == Focus.MENU ? Action.SAVE : null;
+            case JOURNAL -> focus == Focus.JOURNAL ? Action.JOURNAL : null;
             default -> null;
         };
     }

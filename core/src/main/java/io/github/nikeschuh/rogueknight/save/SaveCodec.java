@@ -11,6 +11,8 @@ import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
 
+import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
+
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
@@ -69,6 +71,7 @@ public final class SaveCodec {
                 json.pop();
             }
             json.pop();
+            if (!JournalNotes.EMPTY.equals(snapshot.journal())) writeJournal(json, snapshot.journal());
             if (snapshot.playTicks() >= 0) json.set("playTicks", Long.toString(snapshot.playTicks()));
             if (snapshot.savedAt() != null) json.set("savedAt", snapshot.savedAt().toString());
             json.pop();
@@ -76,6 +79,34 @@ public final class SaveCodec {
             throw new UncheckedIOException(error);
         }
         return buffer + "\n";
+    }
+
+    private static void writeJournal(JsonWriter json, JournalNotes notes) throws IOException {
+        json.object("journal").object("sources");
+        for (var entry : ordered(notes.sources())) {
+            json.object(entry.getKey().value());
+            for (var source : ordered(entry.getValue())) json.set(source.getKey().value(), source.getValue().value());
+            json.pop();
+        }
+        json.pop().object("enemies");
+        for (var entry : ordered(notes.enemies())) json.set(entry.getKey().value(), entry.getValue().value());
+        json.pop().array("read");
+        for (var id : notes.read().stream().map(ContentId::value).sorted().toList()) json.value(id);
+        json.pop().pop();
+    }
+
+    private static JournalNotes readJournal(JsonValue node) {
+        if (node == null) return JournalNotes.EMPTY;
+        fields(node, "journal", "sources", "enemies", "read");
+        var sources = readMap(node.get("sources"), "journal.sources", entry ->
+            readMap(entry, "journal.sources." + entry.name(), room -> id(room, "journal.sources.room")));
+        var enemies = readMap(node.get("enemies"), "journal.enemies", room -> id(room, "journal.enemies.room"));
+        var read = new HashSet<ContentId>();
+        if (!node.get("read").isArray()) throw bad("journal.read", "expected an array");
+        for (var value : node.get("read")) {
+            if (!read.add(id(value, "journal.read"))) throw bad("journal.read", "duplicate ID");
+        }
+        return new JournalNotes(sources, enemies, read);
     }
 
     private static <T> List<Map.Entry<ContentId, T>> ordered(Map<ContentId, T> map) {
@@ -93,7 +124,7 @@ public final class SaveCodec {
         }
         int originalVersion = versionOf(parsed);
         var root = SaveMigrations.current(parsed, originalVersion);
-        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt"),
+        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt", "journal"),
             "version", "seed", "shrine", "player", "equipment", "worldFlags", "discoveredFacts", "exploration");
         long seed;
         try { seed = Long.parseLong(string(root.get("seed"), "seed")); }
@@ -141,7 +172,7 @@ public final class SaveCodec {
             catch (DateTimeParseException error) { throw bad("savedAt", "expected an ISO-8601 timestamp"); }
         }
         return new Decoded(new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, seed, checkpoint, player,
-            equipment, flags, facts, exploration, playTicks, savedAt), originalVersion);
+            equipment, flags, facts, exploration, playTicks, savedAt, readJournal(root.get("journal"))), originalVersion);
     }
 
     private static Set<Tile> tiles(JsonValue value) {
