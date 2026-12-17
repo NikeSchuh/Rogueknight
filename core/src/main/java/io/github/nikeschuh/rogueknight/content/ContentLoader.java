@@ -8,6 +8,7 @@ import io.github.nikeschuh.rogueknight.content.ContentCatalog.Enemy;
 
 import io.github.nikeschuh.rogueknight.knowledge.FactRecord;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
+import io.github.nikeschuh.rogueknight.save.ChoiceOutcomes;
 import io.github.nikeschuh.rogueknight.knowledge.FactSource;
 import java.util.Locale;
 import java.util.Optional;
@@ -59,6 +60,8 @@ public final class ContentLoader {
         var encounters = new LinkedHashMap<ContentId, Encounter>();
         var facts = new LinkedHashMap<ContentId, FactRecord>();
         var dialogue = new LinkedHashMap<ContentId, DialogueNode>();
+        var flags = new java.util.LinkedHashSet<ContentId>();
+        var externalOutcomes = new java.util.LinkedHashSet<ContentId>();
         var speakers = new LinkedHashMap<ContentId, DialogueNode.Speaker>();
         var factSources = new LinkedHashMap<ContentId, FactSource>();
         for (var source : files) {
@@ -86,6 +89,14 @@ public final class ContentLoader {
                     case "enemy" -> addEnemy(enemies, record, location, id, name);
                     case "encounter" -> encounters.put(id, readEncounter(record, location, id, name));
                     case "fact" -> facts.put(id, readFact(record, location, id, name));
+                    case "world-flag" -> {
+                        if (!id.value().contains(":flag/")) throw location.error("world-flag ID must use namespace:flag/...");
+                        flags.add(id);
+                    }
+                    case "choice-outcome" -> {
+                        if (ChoiceOutcomes.parent(id).isEmpty()) throw location.error("expected a choice outcome ID");
+                        externalOutcomes.add(id);
+                    }
                     case "dialogue-node" -> dialogue.put(id, DialogueContent.read(record, location, id, name));
                     case "dialogue-speaker" -> speakers.put(id, new DialogueNode.Speaker(id, name));
                     case "fact-source" -> factSources.put(id, new FactSource(id, name));
@@ -116,7 +127,7 @@ public final class ContentLoader {
                 }
             }
         }
-        DialogueContent.validate(dialogue, speakers.keySet(), facts.keySet(), definitions);
+        DialogueContent.validate(dialogue, speakers.keySet(), facts.keySet(), flags, externalOutcomes, definitions);
         return new ContentCatalog(enemies, encounters, facts, factSources, speakers, dialogue);
     }
 

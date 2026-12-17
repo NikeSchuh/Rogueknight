@@ -1,0 +1,6 @@
+[
+  {"type":"world-flag","id":"rogueknight:flag/asked-about-ashwick","name":"Asked Elin about Ashwick"},
+  {"type":"world-flag","id":"rogueknight:flag/elin-explained-thread","name":"Elin explained the thread"},
+  {"type":"choice-outcome","id":"rogueknight:choice/ashwick-brazier/tend","name":"Kept Ashwick's flame lit"},
+  {"type":"choice-outcome","id":"rogueknight:choice/ashwick-brazier/bank","name":"Banked Ashwick's embers"}
+]

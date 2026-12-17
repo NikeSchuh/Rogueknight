@@ -44,26 +44,65 @@ final class DialogueContent {
     }
 
     static void validate(Map<ContentId, DialogueNode> nodes, Set<ContentId> speakers, Set<ContentId> facts,
-                         Map<ContentId, Location> locations) {
+                         Set<ContentId> flags, Set<ContentId> externalOutcomes, Map<ContentId, Location> locations) {
         var choiceKeys = new java.util.HashMap<ContentId, Location>();
+        var outcomes = new HashSet<>(externalOutcomes);
+        for (var external : externalOutcomes) choiceKeys.put(external, locations.get(external));
+        for (var node : nodes.values()) {
+            var location = locations.get(node.id());
+            if (!node.replies().isEmpty()) uniqueChoiceKey(choiceKeys, node.choiceId(), location);
+            for (var reply : node.replies()) {
+                var option = node.optionId(reply);
+                uniqueChoiceKey(choiceKeys, option, location);
+                outcomes.add(option);
+            }
+        }
         for (var node : nodes.values()) {
             var location = locations.get(node.id());
             reference(speakers, node.speaker(), "speaker", location);
             node.fallback().next().ifPresent(next -> reference(nodes.keySet(), next, "fallback", location));
-            validateEffects(node.effects(), facts, "effects", location);
-            if (!node.replies().isEmpty()) uniqueChoiceKey(choiceKeys, node.choiceId(), location);
+            validateEffects(node.effects(), facts, flags, "effects", location);
             for (var reply : node.replies()) {
-                uniqueChoiceKey(choiceKeys, node.optionId(reply), location);
                 String path = "reply '" + reply.id() + "'";
                 reply.target().next().ifPresent(next -> reference(nodes.keySet(), next, path + ".target", location));
-                for (var condition : reply.conditions()) {
-                    if (condition.kind() == ConditionKind.FACT_KNOWN) {
-                        reference(facts, condition.id(), path + ".conditions fact", location);
-                    }
-                }
-                validateEffects(reply.effects(), facts, path + ".effects", location);
+                validateConditions(reply.conditions(), facts, flags, outcomes, path, location);
+                validateEffects(reply.effects(), facts, flags, path + ".effects", location);
             }
         }
+        DialogueGraphValidation.validate(nodes, locations);
+    }
+
+    private static void validateConditions(List<Condition> conditions, Set<ContentId> facts, Set<ContentId> flags,
+                                           Set<ContentId> outcomes, String path, Location location) {
+        record Check(ConditionKind kind, ContentId id) {}
+        var required = new java.util.HashMap<Check, Boolean>();
+        var positiveOutcomes = new java.util.HashMap<ContentId, ContentId>();
+        for (var condition : conditions) {
+            var check = new Check(condition.kind(), condition.id());
+            var first = required.putIfAbsent(check, condition.expected());
+            if (first != null && first != condition.expected()) {
+                throw location.error(path + ".conditions: contradictory tests for '" + condition.id() + "'");
+            }
+            switch (condition.kind()) {
+                case FACT_KNOWN -> reference(facts, condition.id(), path + ".conditions fact", location);
+                case FLAG_SET -> declared(flags, condition.id(), path + ".conditions", "flag", location);
+                case DECISION_MADE -> {
+                    declared(outcomes, condition.id(), path + ".conditions", "choice outcome", location);
+                    if (condition.expected()) {
+                        var parent = ChoiceOutcomes.parent(condition.id()).orElseThrow();
+                        var previous = positiveOutcomes.putIfAbsent(parent, condition.id());
+                        if (previous != null && !previous.equals(condition.id())) {
+                            throw location.error(path + ".conditions: mutually exclusive outcomes for '" + parent + "'");
+                        }
+                    }
+                }
+                case ITEM_EQUIPPED -> { /* Item IDs are owned by the equipment system. */ }
+            }
+        }
+    }
+
+    private static void declared(Set<ContentId> ids, ContentId id, String path, String kind, Location location) {
+        if (!ids.contains(id)) throw location.error(path + ": undeclared " + kind + " '" + id + "'");
     }
 
     private static void uniqueChoiceKey(Map<ContentId, Location> keys, ContentId key, Location location) {
@@ -71,12 +110,12 @@ final class DialogueContent {
         if (existing != null) throw location.error("duplicate choice key '" + key + "'; first defined in " + existing);
     }
 
-    private static void validateEffects(List<Effect> effects, Set<ContentId> facts, String path, Location location) {
+    private static void validateEffects(List<Effect> effects, Set<ContentId> facts, Set<ContentId> flags, String path, Location location) {
         for (var effect : effects) {
             if (effect.kind() == EffectKind.REVEAL_FACT) reference(facts, effect.id(), path + " fact", location);
             else if (DialogueContext.isChoice(effect.id()) || effect.id().value().contains(":dialogue-visit/")) {
                 throw location.error(path + ": cannot mutate a reserved choice or dialogue receipt ID");
-            }
+            } else declared(flags, effect.id(), path, "flag", location);
         }
     }
 

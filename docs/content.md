@@ -103,3 +103,19 @@ either branch.
 Keep the Ashwick brazier lit to open the watch postern and enable its extra
 encounter marker on the courtyard side. Banking the embers leaves the
 postern barred. The main courtyard door stays available either way.
+
+## Dialogue graph validation
+
+The catalog rejects unknown speakers, reply targets, and fallback targets.
+A node must specify a fallback as a node ID or "end". Every authored path
+must terminate, including fallback chains and the path of a reply that has
+already been committed. Cycles are rejected even if a different reply can
+exit: on replay the other reply may no longer be selectable. Close and Esc
+are UI safeguards, not substitutes for a valid story ending.
+
+Declare IDs used by "flag_set", "set_flag", and "clear_flag" as "world-flag"
+records. "decision_made" can reference a catalog reply outcome or a
+"choice-outcome" declaration for code-authored choices such as the brazier.
+Conditions demanding both values of a flag or two outcomes of one choice
+are rejected. Diagnostics identify the content file, record, and field or
+cycle involved.

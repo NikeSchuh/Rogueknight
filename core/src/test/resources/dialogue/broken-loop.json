@@ -1,0 +1,18 @@
+[
+  {"type":"dialogue-speaker","id":"test:speaker/guide","name":"Guide"},
+  {"type":"world-flag","id":"test:flag/permit","name":"Permit shown"},
+  {
+    "type":"dialogue-node","id":"test:dialogue/gate","name":"Gate question",
+    "speaker":"test:speaker/guide","text":"Hast thou a permit?",
+    "replies":[
+      {"id":"show","text":"Here it is.","target":"end",
+       "conditions":[{"kind":"flag_set","id":"test:flag/permit"}]}
+    ],
+    "fallback":"test:dialogue/wait"
+  },
+  {
+    "type":"dialogue-node","id":"test:dialogue/wait","name":"Waiting at the gate",
+    "speaker":"test:speaker/guide","text":"Ask me again.",
+    "fallback":"test:dialogue/gate"
+  }
+]
