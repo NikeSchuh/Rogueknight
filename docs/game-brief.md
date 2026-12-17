@@ -1,6 +1,6 @@
 # Rogueknight — Game Brief (T001)
 
-**Pitch:** A single-player, top-down action RPG about Sir Rowan, a wandering knight descending into ruined keeps. You get stronger by learning how enemies fight, not just by finding better gear. The next dungeon asks whether you understood the last one.
+**Pitch:** A single-player, top-down action RPG about Sir Rowan, a wandering knight descending into ruined keeps. You get stronger by learning how enemies fight, not just by finding better gear. The next dungeon asks whether you understood the last one. The [story outline](story-outline.md) follows Rowan, Princess Elin, and the vow Veyr needs to bind the realm.
 
 **Core loop — Observe a tell → try a counter → make a choice → clear a dungeon → carry the lesson forward.**
 
