@@ -19,7 +19,7 @@ The smoke test needs a graphical session with OpenGL. Boot loads packaged assets
 
 - `core`: game code and libGDX lifecycle.
 - `lwjgl3`: LWJGL3 launcher and desktop packaging.
-- `docs`: design notes, scope, and the [asset register](docs/asset-register.md).
+- `docs`: design notes, scope, the [asset register](docs/asset-register.md), and the [typed content format](docs/content.md).
 
 ## Texture atlases
 

@@ -1,0 +1,4 @@
+[
+  {"type":"enemy", "id":"rogueknight:enemy/bellguard", "name":"Bellguard", "maxHealth":8},
+  {"type":"enemy", "id":"rogueknight:enemy/fen-scribe", "name":"Fen Scribe", "maxHealth":6}
+]

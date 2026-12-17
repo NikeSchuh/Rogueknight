@@ -1,0 +1,8 @@
+[
+  {
+    "type": "encounter",
+    "id": "rogueknight:encounter/ashwick-watch",
+    "name": "Ashwick Watch",
+    "enemies": ["rogueknight:enemy/bellguard", "rogueknight:enemy/fen-scribe"]
+  }
+]

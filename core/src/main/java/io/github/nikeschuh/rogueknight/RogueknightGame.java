@@ -4,6 +4,7 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
+import io.github.nikeschuh.rogueknight.content.ContentLoader;
 import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
@@ -24,6 +25,9 @@ public final class RogueknightGame extends ApplicationAdapter {
 
     @Override
     public void create() {
+        var content = ContentLoader.loadBundled();
+        Gdx.app.log("Content", "Loaded " + content.enemies().size() + " enemies and "
+            + content.encounters().size() + " encounters.");
         assets = new GameAssets(simulateMissing);
         screens.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         screens.goTo(Route.BOOT);
