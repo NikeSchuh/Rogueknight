@@ -282,3 +282,22 @@ push away from the attack's origin over four ticks. The regular collision sweep
 blocks pushes at walls. The stationary practice dummy stays anchored. Repeated
 hits replace instead of stacking pushes. Countdown cues draw above other hit
 effects and numbers move aside or are omitted when there isn't room.
+
+### Quick slots: longbow, sacred bolt and spring snare
+
+Assign any of the three in **Pause → Ability Loadout**. Aim with the mouse
+(or Rowan's facing if the pointer is outside the room) and use the slot's key.
+
+- **Longbow:** hold the assigned key to draw, then release to shoot. Agility
+  improves both damage and draw speed. The extra charge damage caps at +6.
+  A dodge, stagger, menu, or room change cancels a held draw.
+- **Sacred Bolt:** tap the key to spend 12 Focus and raise the casting hand.
+  The bolt uses Faith and the sacred damage channel, hits only the first
+  hostile, and fizzles at solid geometry.
+- **Spring Snare:** aim at a reachable patch of floor and tap to place a
+  single-use trap for 10 Stamina. Its mint outline marks the trigger radius;
+  Tech increases damage. Two can coexist. Leaving/resetting the room
+  removes both; an untouched snare expires after six seconds.
+
+The new quick icons draw at native 16 px. Friendly arrow tails, sacred impact
+stars and spring snaps are decorative and never replace enemy warnings.

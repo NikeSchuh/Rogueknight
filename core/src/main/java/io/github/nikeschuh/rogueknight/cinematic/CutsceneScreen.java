@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
 
 /** Pixel-perfect cutscene playback; an owner may continue to another screen after completion. */
 public final class CutsceneScreen extends ScreenAdapter {
@@ -31,6 +33,9 @@ public final class CutsceneScreen extends ScreenAdapter {
     private final Consumer<PlayedCue> playedCue;
     private final Runnable finished;
     private final Consumer<CutsceneEndState> commit;
+    private final DoubleSupplier gain;
+    private final float captionScale;
+    private final GlyphLayout captionLayout = new GlyphLayout();
     private final Map<String, Texture> textures = new LinkedHashMap<>();
     private final Map<String, Sound> sounds = new LinkedHashMap<>();
     private final Matrix4 projection = new Matrix4();
@@ -51,6 +56,14 @@ public final class CutsceneScreen extends ScreenAdapter {
     /** The owner may pass end -> end.commitTo(runProgress) before routing away. */
     public CutsceneScreen(CutsceneTimeline timeline, Consumer<CutsceneEndState> commit, Runnable finished,
                           Consumer<PlayedCue> playedCue) {
+        this(timeline, commit, finished, playedCue, () -> 1, 1f);
+    }
+
+    public CutsceneScreen(CutsceneTimeline timeline, Consumer<CutsceneEndState> commit, Runnable finished,
+                          Consumer<PlayedCue> playedCue, DoubleSupplier gain, float captionScale) {
+        this.gain = Objects.requireNonNull(gain);
+        if (!Float.isFinite(captionScale) || captionScale <= 0) throw new IllegalArgumentException("Invalid caption scale");
+        this.captionScale = captionScale;
         this.timeline = Objects.requireNonNull(timeline);
         this.player = new CutscenePlayer(timeline);
         this.commit = Objects.requireNonNull(commit);
@@ -74,6 +87,7 @@ public final class CutsceneScreen extends ScreenAdapter {
             batch = new SpriteBatch();
             pixels = new FrameBuffer(Pixmap.Format.RGBA8888, CutsceneTimeline.WIDTH, CutsceneTimeline.HEIGHT, false);
             font = new BitmapFont(Gdx.files.internal("ui/hud-small.fnt"));
+            font.getData().setScale(captionScale);
             font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             var pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
             try {
@@ -167,7 +181,9 @@ public final class CutsceneScreen extends ScreenAdapter {
     }
 
     private void play(CutsceneTimeline.AudioCue cue) {
-        playedCue.accept(new PlayedCue(cue, sounds.get(cue.asset()).play(cue.gain())));
+        double mix = gain.getAsDouble();
+        float level = Double.isFinite(mix) ? (float) Math.max(0, Math.min(1, mix)) * cue.gain() : 0f;
+        playedCue.accept(new PlayedCue(cue, level > 0 ? sounds.get(cue.asset()).play(level) : -1));
     }
 
     private void stopAudio() { for (Sound sound : sounds.values()) sound.stop(); }
@@ -193,10 +209,12 @@ public final class CutsceneScreen extends ScreenAdapter {
                 }
                 if (frame.caption() != null) {
                     batch.setProjectionMatrix(projection.setToOrtho2D(0, 0, width, height));
+                    captionLayout.setText(font, frame.caption().text(), Color.WHITE, width - 16, Align.center, true);
+                    float band = Math.max(34, (float) Math.ceil(captionLayout.height) + 18);
                     batch.setColor(0, 0, 0, .8f);
-                    batch.draw(white, 0, 4, width, 34);
+                    batch.draw(white, 0, 4, width, band);
                     batch.setColor(Color.WHITE);
-                    font.draw(batch, frame.caption().text(), 8, 29, width - 16, Align.center, true);
+                    font.draw(batch, captionLayout, 8, 4 + band - 9);
                 }
             } finally { batch.end(); }
         } finally { pixels.end(); }

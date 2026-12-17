@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "rogueknight:effect/arrow-trail",
+  "cellSize": 16,
+  "pivot": [
+    8,
+    8
+  ],
+  "loop": true,
+  "frames": [
+    {
+      "column": 0,
+      "durationMs": 34
+    },
+    {
+      "column": 1,
+      "durationMs": 42
+    },
+    {
+      "column": 2,
+      "durationMs": 44
+    },
+    {
+      "column": 3,
+      "durationMs": 44
+    },
+    {
+      "column": 4,
+      "durationMs": 46
+    },
+    {
+      "column": 5,
+      "durationMs": 50
+    }
+  ]
+}

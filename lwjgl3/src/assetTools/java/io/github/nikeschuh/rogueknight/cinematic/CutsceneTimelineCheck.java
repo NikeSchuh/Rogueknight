@@ -74,6 +74,7 @@ public final class CutsceneTimelineCheck extends ApplicationAdapter {
             require(pauseChecked && naturalEnd != null, "Manual pause or natural commit was not exercised");
             checkSkip(false);
             checkSkip(true);
+            checkMutedLargeCaptions();
             require(firstScene != null && secondScene != null && !Arrays.equals(firstScene, secondScene),
                 "Camera/caption change did not reach the framebuffer");
             require(heard.stream().map(played -> played.cue().tick()).toList().equals(List.of(0, 118, 222)),
@@ -107,6 +108,20 @@ public final class CutsceneTimelineCheck extends ApplicationAdapter {
             variant.render(0);
             require(outcomes.equals(List.of(naturalEnd)) && routed[0] == 1, "Skip did not share the natural ending");
             require(clips.size() == playedBeforeSkip, "Skip replayed an audio cue");
+        } finally { variant.dispose(); }
+    }
+
+    private void checkMutedLargeCaptions() {
+        var cues = new ArrayList<CutsceneScreen.PlayedCue>();
+        var variant = new CutsceneScreen(timeline, ignored -> {}, () -> {}, cues::add,
+            () -> 0, io.github.nikeschuh.rogueknight.access.AccessOptions.maximumTextScale());
+        try {
+            variant.show();
+            variant.render(0);
+            variant.render(1f);
+            require(variant.view().caption() != null, "Largest caption missing");
+            require(cues.size() == 1 && cues.get(0).soundId() == -1, "Muted cutscene started an audible sound");
+            snapshot("hearth-large-caption.png");
         } finally { variant.dispose(); }
     }
 

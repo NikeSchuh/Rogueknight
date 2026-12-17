@@ -55,6 +55,7 @@ public final class GameAssets implements Disposable {
     private ActorSpriteSet rowan;
     private PixelEffects pixelEffects;
     private CombatArtSprites combatArt;
+    private AbilityIcons abilityIcons;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
@@ -85,6 +86,7 @@ public final class GameAssets implements Disposable {
         manager.load(previewPath, Texture.class, options);
         PixelEffects.queue(manager, options);
         CombatArtSprites.queue(manager, options);
+        AbilityIcons.queue(manager, options);
         manager.load(ROWAN_IDLE + ".png", Texture.class, options);
         manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
         manager.load(ROWAN_SLASH + ".png", Texture.class, options);
@@ -100,6 +102,7 @@ public final class GameAssets implements Disposable {
             titleData.flame().frames().stream().map(frame -> manager.get(TITLE_DIR + frame.file(), Texture.class)).toList());
         pixelEffects = new PixelEffects(manager);
         combatArt = new CombatArtSprites(manager);
+        abilityIcons = new AbilityIcons(manager);
         var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
         var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
         var slash = manager.get(ROWAN_SLASH + ".png", Texture.class);
@@ -144,6 +147,8 @@ public final class GameAssets implements Disposable {
     }
 
     public TitleBackdrop titleBackdrop() { return titleBackdrop; }
+
+    public AbilityIcons abilityIcons() { return abilityIcons; }
 
     public CombatArtSprites combatArt() { return combatArt; }
 

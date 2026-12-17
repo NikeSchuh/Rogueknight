@@ -96,6 +96,8 @@ public final class AudioProbe implements Disposable {
         previewBus = null;
     }
 
+    public float cinematicGain() { return buses.volume(Bus.AMBIENCE); }
+
     public long play(Bus bus) { return buses.play(bus, cue(bus), .8f); }
 
     @Override public void dispose() {

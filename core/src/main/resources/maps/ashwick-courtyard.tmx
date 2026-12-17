@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="18" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="26">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="18" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="28">
  <properties>
   <property name="enemyCap" type="int" value="2"/>
   <property name="safeArrivalRadius" type="int" value="96"/>
@@ -168,6 +168,14 @@
   </properties></object>
   <object id="13" name="dummy-reset" x="163" y="77" width="14" height="14"><properties>
    <property name="prompt" value="Reset training dummy"/>
+  </properties></object>
+ </objectgroup>
+ <objectgroup id="9" name="scene-triggers">
+  <object id="26" name="elin-thread-echo" x="64" y="106" width="24" height="24"><properties>
+   <property name="dialogueNode" value="rogueknight:dialogue/hearth-thread/ask"/>
+  </properties></object>
+  <object id="27" name="hearth-cutaway" x="287" y="112" width="32" height="24"><properties>
+   <property name="cutscene" value="hearth-fixture"/>
   </properties></object>
  </objectgroup>
 </map>

@@ -15,7 +15,10 @@ public record AbilityLoadout(List<Ability> slots) {
     public enum Ability {
         EMPTY("empty", "Empty", null), SWORD("rogueknight:ability/short-sword", "Short Sword", Action.ATTACK),
         DODGE("rogueknight:ability/dodge", "Dodge", Action.DODGE),
-        FLASK("rogueknight:ability/healing-flask", "Healing Flask", Action.HEAL);
+        FLASK("rogueknight:ability/healing-flask", "Healing Flask", Action.HEAL),
+        LONG_BOW("rogueknight:ability/longbow", "Longbow", Action.LONG_BOW),
+        SACRED_BOLT("rogueknight:ability/sacred-bolt", "Sacred Bolt", Action.SACRED_BOLT),
+        SPRING_SNARE("rogueknight:ability/spring-snare", "Spring Snare", Action.SPRING_SNARE);
         private final String id;
         private final String label;
         private final Action action;

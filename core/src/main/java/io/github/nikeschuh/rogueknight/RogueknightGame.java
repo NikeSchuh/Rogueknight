@@ -833,14 +833,14 @@ public final class RogueknightGame extends ApplicationAdapter {
     public void windowFocused(boolean focused) {
         input.windowFocused(focused);
         if (focused && Gdx.input != null) input.resyncPhysical(Gdx.input::isKeyPressed, Gdx.input::isButtonPressed);
-        if (!focused && !smokeTest && screens.route() == Route.PLAY) pausePlay(false);
+        if (!focused && !smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
     }
 
     @Override
     public void pause() {
         if (!smokeTest) flushAutosave(true);
         input.lifecycleRunning(false);
-        if (!smokeTest && screens.route() == Route.PLAY) pausePlay(false);
+        if (!smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
         screens.pause();
     }
 

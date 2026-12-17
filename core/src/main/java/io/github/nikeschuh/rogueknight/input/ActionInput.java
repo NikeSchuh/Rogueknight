@@ -11,11 +11,11 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, SAVE, JOURNAL, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, LONG_BOW, SACRED_BOLT, SPRING_SNARE, SAVE, JOURNAL, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
     }
 
     /** The topmost surface owns every physical press. A press never enters two action queues. */
-    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL }
+    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL, CINEMATIC }
 
     /** Logical window mouse coordinates. Project them through the current world viewport. */
     public record Aim(int screenX, int screenY) {}
@@ -172,7 +172,7 @@ public final class ActionInput extends InputAdapter {
         if (!active() || pointer != 0 || !mouseMoved(x, y) || button != Input.Buttons.LEFT) return false;
         if (!suppressedButtons.contains(button) && buttons.add(button) && !capture) {
             if (focus == Focus.GAMEPLAY) press(Action.ATTACK);
-            else {
+            else if (focus != Focus.CINEMATIC) {
                 menuClick = aim;
                 press(Action.MENU_CLICK);
             }
@@ -213,6 +213,7 @@ public final class ActionInput extends InputAdapter {
             default -> bindings.action(code);
         };
         if (focus == Focus.GAMEPLAY) return mapped;
+        if (focus == Focus.CINEMATIC) return null;
         if (code == Input.Keys.ESCAPE || mapped == Action.PAUSE) return Action.MENU_BACK;
         if (focus == Focus.JOURNAL && code == Input.Keys.TAB) return Action.JOURNAL_TAB;
         if (code == Input.Keys.ENTER) return Action.CONFIRM;

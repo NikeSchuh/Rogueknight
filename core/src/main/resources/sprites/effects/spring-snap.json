@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "rogueknight:effect/spring-snap",
+  "cellSize": 16,
+  "pivot": [
+    8,
+    8
+  ],
+  "loop": true,
+  "frames": [
+    {
+      "column": 0,
+      "durationMs": 40
+    },
+    {
+      "column": 1,
+      "durationMs": 45
+    },
+    {
+      "column": 2,
+      "durationMs": 54
+    },
+    {
+      "column": 3,
+      "durationMs": 51
+    },
+    {
+      "column": 4,
+      "durationMs": 57
+    },
+    {
+      "column": 5,
+      "durationMs": 58
+    }
+  ]
+}

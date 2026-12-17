@@ -22,3 +22,16 @@ The hearth pact answers only when **Elin understands the terms, can walk away un
 **Writing guardrail.** Let players discover the vow's limits through evidence and choices before Veyr makes his offer. Never reveal that Elin secretly agreed offscreen or turn her refusal into a reward Rowan earns for her.
 
 See the [dialogue style guide](dialogue-style.md) for forms of address, character voices, and modern control text.
+
+### Map scenes
+
+A Tiled object layer named `scene-triggers` may hold named rectangles with
+exactly one property: `dialogueNode` (a content ID) or `cutscene` (a relative
+name beneath `cinematics/`, without the JSON extension). Rowan's feet enter
+the rectangle to start it. A completed conversation or finished/skipped
+cutscene writes that room/marker's receipt into the save. Cancelling or
+recovering from an error leaves it retryable after stepping out and back in.
+
+Ashwick Courtyard includes a thread-echo dialogue trigger and a hearth
+cutaway. Cutscenes use P to pause/resume, Enter to advance a beat, and Space
+or Escape to finish early. Gameplay input and camera resume after exit.

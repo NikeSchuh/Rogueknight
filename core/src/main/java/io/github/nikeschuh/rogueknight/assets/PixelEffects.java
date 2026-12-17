@@ -11,7 +11,8 @@ import java.util.EnumMap;
 
 public final class PixelEffects {
     public enum Kind {
-        TORCH("torch-flame"), EMBERS("drifting-embers"), COLD_SPARKS("cold-sparks"), DUST("dust");
+        TORCH("torch-flame"), EMBERS("drifting-embers"), COLD_SPARKS("cold-sparks"), DUST("dust"),
+        ARROW_TRAIL("arrow-trail"), SACRED_IMPACT("sacred-impact"), SPRING_SNAP("spring-snap");
         final String basename;
         Kind(String basename) { this.basename = basename; }
         String stem() { return "sprites/effects/" + basename; }
@@ -46,4 +47,15 @@ public final class PixelEffects {
         if (column >= 0) batch.draw(sheet.frames()[column], Math.round(x) - data.pivotX(),
             Math.round(y) + data.pivotY() - data.cellSize());
     }
+
+    public void drawRotated(SpriteBatch batch, Kind kind, float x, float y, long ageMs, float degrees) {
+        var sheet = sheets.get(kind);
+        var data = sheet.data();
+        int column = data.columnAt(ageMs, false);
+        if (column < 0) return;
+        int cell = data.cellSize(), py = cell - data.pivotY();
+        batch.draw(sheet.frames()[column], Math.round(x) - data.pivotX(), Math.round(y) - py,
+            data.pivotX(), py, cell, cell, 1, 1, degrees);
+    }
+
 }
