@@ -2,7 +2,8 @@ package io.github.nikeschuh.rogueknight;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
+import io.github.nikeschuh.rogueknight.input.ActionInput;
+import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.content.ContentLoader;
 import io.github.nikeschuh.rogueknight.screen.ScaffoldScreen;
@@ -13,18 +14,21 @@ public final class RogueknightGame extends ApplicationAdapter {
     private final boolean smokeTest;
     private final ScreenRouter screens;
     private final boolean simulateMissing;
+    private final ActionInput input = new ActionInput();
     private GameAssets assets;
+    private boolean playPaused;
     private boolean bootReady;
     private int smokePasses;
 
     public RogueknightGame(boolean smokeTest, boolean simulateMissing) {
         this.smokeTest = smokeTest;
         this.simulateMissing = simulateMissing;
-        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest, assets));
+        screens = new ScreenRouter(route -> new ScaffoldScreen(route, smokeTest, assets, input, () -> playPaused));
     }
 
     @Override
     public void create() {
+        Gdx.input.setInputProcessor(input);
         var content = ContentLoader.loadBundled();
         Gdx.app.log("Content", "Loaded " + content.enemies().size() + " enemies and "
             + content.encounters().size() + " encounters.");
@@ -45,6 +49,7 @@ public final class RogueknightGame extends ApplicationAdapter {
             // Draw the completed progress/report before changing screens.
             if (bootReady) screens.goTo(Route.TITLE);
             else bootReady = assets.update();
+            input.clearPresses();
             return;
         }
         if (smokeTest) {
@@ -55,13 +60,24 @@ public final class RogueknightGame extends ApplicationAdapter {
         switch (screens.route()) {
             case BOOT -> throw new IllegalStateException("Boot is handled by the loader");
             case TITLE -> {
-                if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) screens.goTo(Route.PLAY);
-                else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+                if (input.takePress(Action.CONFIRM)) {
+                    input.clear();
+                    playPaused = false;
+                    screens.goTo(Route.PLAY);
+                } else if (input.takePress(Action.PAUSE)) Gdx.app.exit();
             }
             case PLAY -> {
-                if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) screens.goTo(Route.TITLE);
+                if (input.takePress(Action.PAUSE)) {
+                    playPaused = !playPaused;
+                    input.clear();
+                }
+                else if (playPaused && input.takePress(Action.CONFIRM)) {
+                    input.clear();
+                    screens.goTo(Route.TITLE);
+                }
             }
         }
+        input.clearPresses();
     }
 
     private void advanceSmokeTest() {
@@ -80,18 +96,28 @@ public final class RogueknightGame extends ApplicationAdapter {
         }
     }
 
+    public void windowFocused(boolean focused) {
+        input.windowFocused(focused);
+        if (!focused && !smokeTest && screens.route() == Route.PLAY) playPaused = true;
+    }
+
     @Override
     public void pause() {
+        input.lifecycleRunning(false);
+        if (!smokeTest && screens.route() == Route.PLAY) playPaused = true;
         screens.pause();
     }
 
     @Override
     public void resume() {
+        input.lifecycleRunning(true);
         screens.resume();
     }
 
     @Override
     public void dispose() {
+        input.clear();
+        if (Gdx.input.getInputProcessor() == input) Gdx.input.setInputProcessor(null);
         try {
             screens.close();
         } finally {

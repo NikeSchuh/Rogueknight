@@ -1,7 +1,10 @@
 package io.github.nikeschuh.rogueknight.screen;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
+import io.github.nikeschuh.rogueknight.input.ActionInput;
+import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
+
+import java.util.function.BooleanSupplier;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.ScreenAdapter;
@@ -19,15 +22,20 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final GameAssets assets;
     private final PlaySimulation play;
     private final WorldViewport worldView = new WorldViewport();
+    private final ActionInput input;
+    private final BooleanSupplier paused;
     private long lastFrameNanos;
+    private String lastAction = "";
     private boolean loggedPreview;
     private SpriteBatch batch;
     private BitmapFont font;
 
-    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets) {
+    public ScaffoldScreen(Route route, boolean logLifecycle, GameAssets assets, ActionInput input, BooleanSupplier paused) {
         this.route = route;
         this.logLifecycle = logLifecycle;
         this.assets = assets;
+        this.input = input;
+        this.paused = paused;
         play = route == Route.PLAY ? new PlaySimulation() : null;
     }
 
@@ -70,7 +78,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var hint = switch (route) {
             case BOOT -> "Loading assets: " + assets.percentLoaded() + "%";
             case TITLE -> "Enter to play   |   Esc to exit";
-            case PLAY -> "Move: WASD or arrows   |   Esc to title";
+            case PLAY -> paused.getAsBoolean() ? "Paused   |   Esc to resume   |   Enter for title"
+                : "Move: WASD/arrows   |   E interact   |   LMB/J attack   |   Space dodge   |   Esc pause";
         };
         batch.begin();
         font.draw(batch, title, 28, height - 28);
@@ -82,10 +91,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
             font.draw(batch, assets.previewLabel(), 104, height - 110);
         }
         if (play != null) {
-            var mouse = worldView.unproject(Gdx.input.getX(), Gdx.input.getY());
+            var mouse = input.aim().flatMap(aim -> worldView.unproject(aim.screenX(), aim.screenY()));
             String coordinates = mouse.map(p -> "Mouse world: " + Math.round(p.x()) + ", " + Math.round(p.y()))
                 .orElse("Mouse outside world");
             font.draw(batch, coordinates, 28, height - 177);
+            if (!lastAction.isEmpty()) font.draw(batch, "Input: " + lastAction, 28, height - 199);
         }
         batch.end();
         if (logLifecycle && route == Route.TITLE && !loggedPreview) {
@@ -98,13 +108,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
         long now = System.nanoTime();
         long elapsed = now - lastFrameNanos;
         lastFrameNanos = now;
-        int x = axis(Input.Keys.D, Input.Keys.RIGHT) - axis(Input.Keys.A, Input.Keys.LEFT);
-        int y = axis(Input.Keys.W, Input.Keys.UP) - axis(Input.Keys.S, Input.Keys.DOWN);
-        play.advance(elapsed, x, y);
-    }
-
-    private int axis(int letter, int arrow) {
-        return Gdx.input.isKeyPressed(letter) || Gdx.input.isKeyPressed(arrow) ? 1 : 0;
+        if (paused.getAsBoolean() || !input.active()) return;
+        play.advance(elapsed, input.walkX(), input.walkY());
+        if (input.takePress(Action.INTERACT)) lastAction = "Interact";
+        if (input.takePress(Action.ATTACK)) lastAction = "Attack";
+        if (input.takePress(Action.DODGE)) lastAction = "Dodge";
     }
 
     private void drawWorld() {

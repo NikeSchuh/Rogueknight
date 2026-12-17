@@ -2,6 +2,7 @@ package io.github.nikeschuh.rogueknight.desktop;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import io.github.nikeschuh.rogueknight.RogueknightGame;
 
 import java.util.Arrays;
@@ -16,6 +17,11 @@ public final class DesktopLauncher {
         config.useVsync(true);
         var smokeTest = Arrays.asList(args).contains("--smoke");
         var simulateMissing = Arrays.asList(args).contains("--missing-development-texture");
-        new Lwjgl3Application(new RogueknightGame(smokeTest, simulateMissing), config);
+        var game = new RogueknightGame(smokeTest, simulateMissing);
+        config.setWindowListener(new Lwjgl3WindowAdapter() {
+            @Override public void focusLost() { game.windowFocused(false); }
+            @Override public void focusGained() { game.windowFocused(true); }
+        });
+        new Lwjgl3Application(game, config);
     }
 }
