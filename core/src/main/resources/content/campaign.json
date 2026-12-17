@@ -1,0 +1,11 @@
+{
+  "regions": [
+    {"id":"rogueknight:region/ashwick", "rooms":["rogueknight:room/ashwick-entry"]}
+  ],
+  "rooms": [
+    {"id":"rogueknight:room/ashwick-entry", "region":"rogueknight:region/ashwick", "actors":["rogueknight:actor/bellguard"]}
+  ],
+  "actors": [
+    {"id":"rogueknight:actor/bellguard"}
+  ]
+}

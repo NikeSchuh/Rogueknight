@@ -11,3 +11,13 @@ tasks.named('test', Test) {
     useJUnitPlatform()
     systemProperty 'java.awt.headless', 'true'
 }
+
+tasks.register('validateCampaign', JavaExec) {
+    group = 'verification'
+    description = 'Validate region, room, and actor dependencies in release or development mode.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.content.CampaignManifestCheck'
+    def manifest = providers.gradleProperty('campaignManifest')
+        .getOrElse('core/src/main/resources/content/campaign.json')
+    args rootProject.file(manifest).absolutePath, providers.gradleProperty('campaignMode').getOrElse('release')
+}

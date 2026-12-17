@@ -10,3 +10,14 @@ Use `ContentCatalog.enemy(ContentId)` and `ContentCatalog.encounter(ContentId)` 
 ## Seeded simulation streams (T016)
 
 Construct one `RunRandom` per run from its seed. Encounter generation uses `nextEncounterIndex`; weighted rewards use `LootTable.roll`, which consumes only the loot stream. Presentation code may use `nextCosmeticFloat` and can freely add or remove effects without changing encounter or loot draws. Stable domain salts and a fixed ordering for each weighted table are part of reproducible behavior. The same seed and gameplay draws reproduce a run from its start; restoring the middle of a run will also require preserving stream state or replaying those draws. No save serialization or live loot tables are added by this step.
+
+## Campaign manifest (T017)
+
+The [starter manifest](../core/src/main/resources/content/campaign.json) indexes namespaced `regions`, `rooms`, and `actors`. IDs are unique across all three kinds. Regions list room IDs; each room must name its owner region and list its actor IDs (an empty actor list is valid). References must resolve to the right kind, and region membership must agree in both directions. The manifest checks structural dependencies, not whether the maps are playable.
+
+```text
+gradlew.bat :core:validateCampaign
+gradlew.bat :core:validateCampaign -PcampaignMode=development -PcampaignManifest=path/to/campaign.json
+```
+
+On macOS/Linux use `./gradlew`. The default mode is `release`. In development, a declared record with explicit boolean `"placeholder": true` may omit its required links. Provided links are still checked, and dangling IDs are errors in both modes. Release rejects every marked placeholder, even if it is complete or unreferenced.
