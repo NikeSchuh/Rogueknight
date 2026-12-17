@@ -6,7 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Align;
 import io.github.nikeschuh.rogueknight.input.ActionInput;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Action;
-import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
+import io.github.nikeschuh.rogueknight.story.StoryObjectives;
 import io.github.nikeschuh.rogueknight.knowledge.FieldJournal.Entry;
 
 import java.util.List;
@@ -20,6 +20,7 @@ public final class FieldJournalView {
     private int selected;
     private boolean reading;
     private int sourcePage;
+    private boolean objectives;
 
     private record Layout(int left, int top, int width, int height, int indexWidth, int rows) {
         Layout(int screenWidth, int screenHeight) {
@@ -32,6 +33,7 @@ public final class FieldJournalView {
 
     public void reset() {
         selected = 0;
+        objectives = false;
         reading = false;
         sourcePage = 0;
     }
@@ -42,7 +44,14 @@ public final class FieldJournalView {
         var box = new Layout(width, height);
         if (click != null && click.screenX() >= box.left + box.width - 92 && click.screenX() < box.left + box.width - 16
             && click.screenY() >= height - box.top + 17 && click.screenY() < height - box.top + 55) return false;
-        if (entries.isEmpty()) return true;
+        if (input.takePress(Action.JOURNAL_TAB) || (click != null
+            && click.screenX() >= box.left + box.width - 236 && click.screenX() < box.left + box.width - 102
+            && click.screenY() >= height - box.top + 17 && click.screenY() < height - box.top + 55)) {
+            objectives = !objectives;
+            input.suppressUntilRelease();
+            return true;
+        }
+        if (objectives || entries.isEmpty()) return true;
         selected = Math.min(selected, entries.size() - 1);
         int delta = (input.takePress(Action.WALK_DOWN) ? 1 : 0) - (input.takePress(Action.WALK_UP) ? 1 : 0);
         if (delta != 0) {
@@ -75,7 +84,7 @@ public final class FieldJournalView {
 
     private int first(Layout box) { return selected / box.rows * box.rows; }
 
-    public void draw(SpriteBatch batch, Skin skin, int width, int height, List<Entry> entries, String key) {
+    public void draw(SpriteBatch batch, Skin skin, int width, int height, List<Entry> entries, StoryObjectives.View goals, String key) {
         var box = new Layout(width, height);
         var scrim = skin.getDrawable("menu-scrim");
         scrim.draw(batch, 0, 0, width, height);
@@ -91,7 +100,12 @@ public final class FieldJournalView {
             left, box.top - 65, box.width - 36);
         skin.getDrawable("panel").draw(batch, box.left + box.width - 92, box.top - 55, 76, 38);
         text.draw(batch, "Close", box.left + box.width - 92, box.top - 28, 76, Align.center, false);
-        if (entries.isEmpty()) {
+        int tab = box.left + box.width - 236;
+        skin.getDrawable(objectives ? "hover" : "panel").draw(batch, tab, box.top - 55, 134, 38);
+        text.draw(batch, objectives ? "Notes (Tab)" : "Objectives (Tab)", tab, box.top - 28, 134, Align.center, false);
+        if (objectives) {
+            ObjectiveTrackerView.draw(batch, skin, left, box.top - HEADER, box.width - 36, goals);
+        } else if (entries.isEmpty()) {
             drawLine(batch, text, "Nothing recorded yet. Read clues and look for foes.", left, box.top - HEADER, box.width - 36);
         } else {
             for (int i = first(box); i < Math.min(entries.size(), first(box) + box.rows); i++) {
@@ -127,7 +141,8 @@ public final class FieldJournalView {
                 drawLine(batch, text, "Open an entry to read it.", x, y, w);
             }
         }
-        drawLine(batch, text, "Up/Down: Browse   |   Enter: Read   |   Left/Right: Sources   |   " + key + "/Esc: Close",
+        drawLine(batch, text, objectives ? "Tab: Notes   |   " + key + "/Esc: Close"
+            : "Up/Down: Browse   |   Enter: Read   |   Left/Right: Sources   |   " + key + "/Esc: Close",
             left, box.top - box.height + 35, box.width - 36);
         text.setColor(1, 1, 1, 1);
         headline.setColor(1, 1, 1, 1);

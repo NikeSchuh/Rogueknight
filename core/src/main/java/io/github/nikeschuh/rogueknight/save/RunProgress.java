@@ -154,6 +154,19 @@ public final class RunProgress {
 
     public boolean flag(ContentId id) { return flags.getOrDefault(id, false); }
 
+    public boolean visited(ContentId room) { return exploration.containsKey(room); }
+
+    /** Persist the first arrival at a main-route room, even without an immediate manual save. */
+    public boolean visitStoryRoom(ContentId room) {
+        if (exploration.putIfAbsent(room, new HashSet<>()) != null) return false;
+        autosave.request(AutosaveQueue.Reason.STORY_ARRIVAL);
+        return true;
+    }
+
+    public static ContentId roomClearFlag(ContentId room) {
+        return new ContentId("rogueknight:flag/room-cleared/" + room.value().replace(':', '/'));
+    }
+
     public void visit(ContentId room, int x, int y) {
         exploration.computeIfAbsent(room, key -> new HashSet<>()).add(new Tile(x, y));
     }

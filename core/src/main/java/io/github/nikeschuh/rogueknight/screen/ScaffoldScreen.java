@@ -5,6 +5,8 @@ import io.github.nikeschuh.rogueknight.input.ActionInput;
 import io.github.nikeschuh.rogueknight.input.ActionInput.Focus;
 import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
+import io.github.nikeschuh.rogueknight.ui.ObjectiveTrackerView;
+import io.github.nikeschuh.rogueknight.story.StoryObjectives;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueConversation;
@@ -367,6 +369,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 font.draw(batch, "Encounter: " + String.join(", ", encounterEnemies.stream()
                     .map(EnemyCombatant::name).toList()), 28, height - 348);
             }
+            if (input.active() && input.focus() == Focus.GAMEPLAY) {
+                ObjectiveTrackerView.ribbon(batch, assets.uiSkin(), width, height, StoryObjectives.main(runProgress));
+            }
             if (debugVisible) debug.hud(batch, font, height, travel.currentRoom().toString(), runSeed,
                 completedRoomTicks + play.ticks(), lastTickNanos);
         }
@@ -382,7 +387,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
-                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, input.bindings().label(Control.JOURNAL));
+                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, StoryObjectives.view(runProgress), input.bindings().label(Control.JOURNAL));
                 batch.end();
             } else if (dialoguePanel != null && !pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
@@ -684,8 +689,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         if (encounterActive && encounterEnemies.stream().allMatch(enemy -> defeats.defeated(enemy.id()))) {
             encounterActive = false;
-            runProgress.clearDungeon(new ContentId("rogueknight:flag/room-cleared/"
-                + travel.currentRoom().value().replace(':', '/')));
+            runProgress.clearDungeon(RunProgress.roomClearFlag(travel.currentRoom()));
         }
         for (var event : defeats.drainEvents()) {
             if (event instanceof DefeatLifecycle.RewardGranted reward && reward.creditedActorId() == 1) {
@@ -1085,6 +1089,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void loadRoom(RoomMap.Spawn spawn) {
+        if (RoomTravel.COURTYARD.equals(travel.currentRoom())) runProgress.visitStoryRoom(travel.currentRoom());
         var room = travel.room();
         if (mapRenderer != null) mapRenderer.dispose();
         mapRenderer = new OrthogonalTiledMapRenderer(room.map(), 1f, batch);

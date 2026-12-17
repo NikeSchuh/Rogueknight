@@ -52,3 +52,10 @@ The dialogue panel reuses the Rowan ironwork portrait. Elin's original
 16-pixel portrait is authored as a palette and pixel grid in
 ElinPortrait.java; it uses nearest-size integer blocks and no extra texture
 or external asset.
+
+The upper-right tracker shows only the active main-route step. Open the
+field journal and select Objectives (or press Tab) for directions and a
+separate Optional clues list. The next main step is derived from reaching
+the courtyard or clearing its watch, not from completing optional leads.
+The first courtyard arrival autosaves its milestone without replacing the
+last safe player position.

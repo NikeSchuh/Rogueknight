@@ -11,7 +11,7 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, JOURNAL, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, SAVE, JOURNAL, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
     }
 
     /** The topmost surface owns every physical press. A press never enters two action queues. */
@@ -214,6 +214,7 @@ public final class ActionInput extends InputAdapter {
         };
         if (focus == Focus.GAMEPLAY) return mapped;
         if (code == Input.Keys.ESCAPE || mapped == Action.PAUSE) return Action.MENU_BACK;
+        if (focus == Focus.JOURNAL && code == Input.Keys.TAB) return Action.JOURNAL_TAB;
         if (code == Input.Keys.ENTER) return Action.CONFIRM;
         if (code == Input.Keys.FORWARD_DEL && focus == Focus.MENU) return Action.DELETE_SLOT;
         if (mapped == null) return null;
