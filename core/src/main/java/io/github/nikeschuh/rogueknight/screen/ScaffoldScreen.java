@@ -32,6 +32,8 @@ import io.github.nikeschuh.rogueknight.ui.TitleMenuView;
 import io.github.nikeschuh.rogueknight.ui.SlotConfirmationView;
 import io.github.nikeschuh.rogueknight.ui.PauseMenu;
 import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
+import io.github.nikeschuh.rogueknight.ui.AbilityLoadoutView;
+import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
@@ -121,6 +123,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final Map<Long, ContentId> encounterTypes = new HashMap<>();
     private final Map<Long, ContentId> encounterFlags = new HashMap<>();
     private boolean wasWalking;
+    private final CombatArtPreview combatArtPreview = new CombatArtPreview();
     private final WorldDecorations worldDecorations = new WorldDecorations();
     private int auditioned;
     private boolean debugVisible;
@@ -413,6 +416,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     ? selectedTarget.prompt() : travel.room().barredPrompt(selectedTarget.id()),
                 hudActive, bossHud(hudActive), access.textScale(),
                 access.soundCues() && hudActive ? captions.read(play.ticks()) : null);
+            if (hudActive) {
+                HdpiUtils.glViewport(0, 0, width, height);
+                batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+                batch.begin();
+                AbilityLoadoutView.quickBar(batch, assets.uiSkin(), width, runProgress.loadout(), input.bindings());
+                batch.end();
+            }
             if (input.focus() == Focus.JOURNAL) {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
@@ -430,7 +440,10 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
-                PauseMenuView.draw(batch, assets.uiSkin(), combatPixel, width, height, pauseMenu,
+                if (pauseMenu.page() == PauseMenu.Page.LOADOUT) {
+                    AbilityLoadoutView.menu(batch, assets.uiSkin(), combatPixel, width, height, runProgress.loadout(),
+                        input.bindings(), pauseMenu.selected(), pauseError.get());
+                } else PauseMenuView.draw(batch, assets.uiSkin(), combatPixel, width, height, pauseMenu,
                     resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt(), input, controlSelection.getAsInt(), controlNotice.get(),
                     access, accessSelection.getAsInt(), accessPreview.getAsDouble());
                 batch.end();
@@ -497,6 +510,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             return;
         }
         if (debug != null) {
+            combatArtPreview.start(debug.combatArtPreview(), rowan.pose().facing(), assets.combatArt());
             if (debug.audioProbe()) {
                 var bus = Bus.values()[auditioned++ % Bus.values().length];
                 lastAction = audioProbe.play(bus) >= 0 ? "Audio cue: " + bus : "Audio unavailable: " + bus;
@@ -534,9 +548,20 @@ public final class ScaffoldScreen extends ScreenAdapter {
             prefs.flush();
             lastAction = "Damage numbers " + (showDamageNumbers ? "on" : "off");
         }
-        flaskQueued |= input.takePress(Action.HEAL);
-        if (input.takePress(Action.DODGE) && !rowan.request(Clip.DODGE)) failedAction();
-        if (input.takePress(Action.ATTACK) && !rowan.requestSlash(cursorBearing())) failedAction();
+        var requests = java.util.EnumSet.noneOf(Action.class);
+        if (input.takePress(Action.HEAL)) requests.add(Action.HEAL);
+        if (input.takePress(Action.DODGE)) requests.add(Action.DODGE);
+        if (input.takePress(Action.ATTACK)) requests.add(Action.ATTACK);
+        for (int i = 0; i < AbilityLoadout.SIZE; i++) {
+            if (input.takePress(AbilityLoadout.QUICK_KEYS.get(i).action)) {
+                var action = runProgress.loadout().at(i).action();
+                if (action == null) failedAction();
+                else requests.add(action);
+            }
+        }
+        flaskQueued |= requests.contains(Action.HEAL);
+        if (requests.contains(Action.DODGE) && !rowan.request(Clip.DODGE)) failedAction();
+        if (requests.contains(Action.ATTACK) && !rowan.requestSlash(cursorBearing())) failedAction();
         boolean locked = rowan.fallenOrFalling();
         int walkX = locked ? 0 : input.walkX();
         int walkY = locked ? 0 : input.walkY();
@@ -604,6 +629,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
         resources.syncCapacity(DerivedCombatStats.from(attributes.effective()));
         var events = rowan.step(direction, play.walked());
+        if (play.walked() || rowan.pose().clip() != Clip.IDLE) combatArtPreview.clear();
+        else if (debug != null) combatArtPreview.tick(assets.combatArt());
         boolean walking = play.walked() && rowan.pose().clip() == Clip.TRAVEL;
         if (walking) {
             wasWalking = true;
@@ -778,6 +805,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     private void stepProjectile() {
         if (pendingProjectile != null) {
+            if (access.fullWorldEffects()) worldDecorations.castBurst(play.x(), play.y() + 8, play.ticks());
             projectilePreview.launch(new Point(play.x(), play.y()), pendingProjectile,
                 new Attacker(1, Faction.PLAYER, attributes.effective()));
             pendingProjectile = null;
@@ -868,7 +896,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         var room = travel.room();
         double actorX = play.drawX();
         double actorY = play.drawY();
-        var actorSprite = assets.rowan().sprite(rowan.pose());
+        var actorSprite = combatArtPreview.sprite(assets.combatArt(), assets.rowan().sprite(rowan.pose()));
         steadyWorldView.follow(actorX, actorY);
         if (input.focus() != Focus.GAMEPLAY) shake.clear();
         var offset = shake.offset(play.ticks(), access.cameraShake());
@@ -912,6 +940,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             else if (rowan.stunned()) CombatPreview.stunMarks(batch, combatPixel, actorX, actorY);
             rowan.activeSwordArc(actorX, actorY).ifPresent(arc -> CombatPreview.sweep(batch, combatRegion, arc, meleeWalls));
             depthRenderer.draw(batch, actorSprite, actorX, actorY, delta, flash(1));
+            if (debugVisible) combatArtPreview.drawAnchors(batch, combatPixel, assets.combatArt(), actorX, actorY);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());
             if (debugVisible) debug.world(batch.getProjectionMatrix(), room, depthRenderer.pivots(), actorX, actorY);
@@ -1219,6 +1248,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         navPreview = null;
         hitFeedback.clear();
         worldDecorations.clear();
+        combatArtPreview.clear();
         shake.clear();
         captions.clear();
         wasWalking = false;
@@ -1349,6 +1379,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public void reloadDisplayOptions() {
         showDamageNumbers = Gdx.app.getPreferences("rogueknight-ui").getBoolean("damage-numbers", true);
     }
+
+    public void cycleLoadout(int slot, int direction) { runProgress.cycleLoadout(slot, direction); }
 
     public AutosaveQueue autosave() { return runProgress.autosave(); }
 

@@ -14,6 +14,9 @@ import io.github.nikeschuh.rogueknight.animation.ActorClipData;
 import io.github.nikeschuh.rogueknight.animation.ReactionPlayer.Kind;
 import io.github.nikeschuh.rogueknight.assets.ActorSpriteSet.ClipSheet;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
+import io.github.nikeschuh.rogueknight.world.RegionAssetGroup;
+import io.github.nikeschuh.rogueknight.world.RegionCatalog;
+import io.github.nikeschuh.rogueknight.world.RegionLoader;
 import io.github.nikeschuh.rogueknight.world.RoomTravel;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog;
@@ -35,14 +38,14 @@ public final class GameAssets implements Disposable {
         Kind.STAGGER, "sprites/actors/rowan-stagger",
         Kind.FALL, "sprites/actors/rowan-fall");
 
-    private static final String ROOM = "maps/ashwick-entry.tmx";
-    private static final String COURTYARD = "maps/ashwick-courtyard.tmx";
+    private static final ContentId ASHWICK = new ContentId("rogueknight:region/ashwick");
     private static final String TITLE_DIR = "title/";
     private static final String TITLE_META = TITLE_DIR + "hearth.json";
     private final TitleBackdropData titleData;
     private TitleBackdrop titleBackdrop;
     private final AssetManager manager;
     private final ContentCatalog content;
+    private final RegionLoader<RegionAssetGroup.Loaded> regionLoader;
     private final String previewPath;
     private String failureReport;
     private Texture placeholder;
@@ -51,6 +54,7 @@ public final class GameAssets implements Disposable {
     private float textScale = 1f;
     private ActorSpriteSet rowan;
     private PixelEffects pixelEffects;
+    private CombatArtSprites combatArt;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
@@ -68,11 +72,8 @@ public final class GameAssets implements Disposable {
         });
 
         manager.setLoader(TiledMap.class, new TmxMapLoader(Gdx.files::classpath));
-        var roomOptions = new TmxMapLoader.Parameters();
-        roomOptions.textureMinFilter = Texture.TextureFilter.Nearest;
-        roomOptions.textureMagFilter = Texture.TextureFilter.Nearest;
-        manager.load(ROOM, TiledMap.class, roomOptions);
-        manager.load(COURTYARD, TiledMap.class, roomOptions);
+        regionLoader = new RegionLoader<>(RegionCatalog.loadBundled(content),
+            new RegionAssetGroup(manager, this::validateRegionRooms));
 
         var options = new TextureLoader.TextureParameter();
         options.minFilter = Texture.TextureFilter.Nearest;
@@ -83,6 +84,7 @@ public final class GameAssets implements Disposable {
             .forEach(file -> manager.load(TITLE_DIR + file, Texture.class, options));
         manager.load(previewPath, Texture.class, options);
         PixelEffects.queue(manager, options);
+        CombatArtSprites.queue(manager, options);
         manager.load(ROWAN_IDLE + ".png", Texture.class, options);
         manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
         manager.load(ROWAN_SLASH + ".png", Texture.class, options);
@@ -97,6 +99,7 @@ public final class GameAssets implements Disposable {
         titleBackdrop = new TitleBackdrop(titleData, manager.get(TITLE_DIR + titleData.image(), Texture.class),
             titleData.flame().frames().stream().map(frame -> manager.get(TITLE_DIR + frame.file(), Texture.class)).toList());
         pixelEffects = new PixelEffects(manager);
+        combatArt = new CombatArtSprites(manager);
         var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
         var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
         var slash = manager.get(ROWAN_SLASH + ".png", Texture.class);
@@ -114,36 +117,8 @@ public final class GameAssets implements Disposable {
         rowan = new ActorSpriteSet(clip(ROWAN_IDLE, idle, 2), clip(ROWAN_TRAVEL, travel, 4),
             new ClipSheet(slashData, slash), reactions);
         try {
-            var entry = new RoomMap(ROOM, manager.get(ROOM, TiledMap.class));
-            var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));
-            var loaded = Map.of(RoomTravel.ENTRY, entry, RoomTravel.COURTYARD, courtyard);
-            RoomTravel.verifyLinks(loaded);
-            for (var entryMap : loaded.entrySet()) {
-                var candidate = entryMap.getValue();
-                candidate.witnessRecoveries().forEach((target, region) -> {
-                    var rule = io.github.nikeschuh.rogueknight.story.WitnessSeals.CAMPAIGN.rule(region).orElseThrow(() ->
-                        new IllegalArgumentException(candidate.source() + ": unknown witness region '" + region + "'"));
-                    if (!rule.recoveryRoom().equals(entryMap.getKey()) || !rule.alternate().equals(candidate.propOutcome(target))) {
-                        throw new IllegalArgumentException(candidate.source() + ": invalid witness recovery '" + target + "'");
-                    }
-                });
-                EncounterSpawns.validate(candidate, content);
-                candidate.dialogueNodes().forEach((target, id) -> {
-                    if (content.dialogueNode(id).isEmpty()) {
-                        throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
-                            + "' references unknown dialogue node '" + id + "'");
-                    }
-                });
-                candidate.factSources().forEach((target, id) -> {
-                    if (content.factSource(id).isEmpty() || content.factsFrom(id).isEmpty()) {
-                        throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
-                            + "' has an unlinked fact source '" + id + "'");
-                    }
-                });
-            }
-            rooms = loaded;
-            room = entry;
-            Gdx.app.log("Room", "Loaded " + ROOM + ": " + room.collision().size() + " collision rectangles, "
+            loadRegion(ASHWICK);
+            Gdx.app.log("Room", "Loaded " + room.source() + ": " + room.collision().size() + " collision rectangles, "
                 + room.spawns().size() + " named spawns; player at " + room.player().x() + ", " + room.player().y());
         } catch (IllegalArgumentException error) {
             roomReport = error.getMessage();
@@ -170,6 +145,8 @@ public final class GameAssets implements Disposable {
 
     public TitleBackdrop titleBackdrop() { return titleBackdrop; }
 
+    public CombatArtSprites combatArt() { return combatArt; }
+
     public PixelEffects pixelEffects() { return pixelEffects; }
 
     public ActorSpriteSet rowan() { return rowan; }
@@ -183,6 +160,41 @@ public final class GameAssets implements Disposable {
         textScale = scale;
         uiSkin().getFont("small").getData().setScale(scale);
         uiSkin().getFont("value").getData().setScale(scale);
+    }
+
+    /** Call on the render thread at a region screen transition, after leaving the old room renderer. */
+    public RegionAssetGroup.Loaded loadRegion(ContentId id) {
+        var selected = regionLoader.enter(id);
+        rooms = selected.rooms();
+        room = rooms.get(selected.profile().maps().get(0).id());
+        return selected;
+    }
+
+    private void validateRegionRooms(Map<ContentId, RoomMap> loaded) {
+        RoomTravel.verifyLinks(loaded);
+        for (var entryMap : loaded.entrySet()) {
+            var candidate = entryMap.getValue();
+            candidate.witnessRecoveries().forEach((target, region) -> {
+                var rule = io.github.nikeschuh.rogueknight.story.WitnessSeals.CAMPAIGN.rule(region).orElseThrow(() ->
+                    new IllegalArgumentException(candidate.source() + ": unknown witness region '" + region + "'"));
+                if (!rule.recoveryRoom().equals(entryMap.getKey()) || !rule.alternate().equals(candidate.propOutcome(target))) {
+                    throw new IllegalArgumentException(candidate.source() + ": invalid witness recovery '" + target + "'");
+                }
+            });
+            EncounterSpawns.validate(candidate, content);
+            candidate.dialogueNodes().forEach((target, id) -> {
+                if (content.dialogueNode(id).isEmpty()) {
+                    throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
+                        + "' references unknown dialogue node '" + id + "'");
+                }
+            });
+            candidate.factSources().forEach((target, id) -> {
+                if (content.factSource(id).isEmpty() || content.factsFrom(id).isEmpty()) {
+                    throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
+                        + "' has an unlinked fact source '" + id + "'");
+                }
+            });
+        }
     }
 
     public ContentCatalog content() { return content; }
@@ -220,7 +232,8 @@ public final class GameAssets implements Disposable {
             if (uiSkin != null) uiSkin.dispose();
             if (placeholder != null) placeholder.dispose();
         } finally {
-            manager.dispose();
+            try { regionLoader.close(); }
+            finally { manager.dispose(); }
         }
     }
 }

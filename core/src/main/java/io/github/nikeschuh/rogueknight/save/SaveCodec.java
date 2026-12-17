@@ -7,6 +7,8 @@ import com.badlogic.gdx.utils.SerializationException;
 import io.github.nikeschuh.rogueknight.animation.ActorFacing;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Values;
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
+import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout.Ability;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
@@ -72,6 +74,11 @@ public final class SaveCodec {
             }
             json.pop();
             if (!JournalNotes.EMPTY.equals(snapshot.journal())) writeJournal(json, snapshot.journal());
+            if (!AbilityLoadout.DEFAULT.equals(snapshot.loadout())) {
+                json.array("abilityLoadout");
+                for (var slot : snapshot.loadout().slots()) json.value(slot.id());
+                json.pop();
+            }
             if (snapshot.playTicks() >= 0) json.set("playTicks", Long.toString(snapshot.playTicks()));
             if (snapshot.savedAt() != null) json.set("savedAt", snapshot.savedAt().toString());
             json.pop();
@@ -124,7 +131,7 @@ public final class SaveCodec {
         }
         int originalVersion = versionOf(parsed);
         var root = SaveMigrations.current(parsed, originalVersion);
-        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt", "journal"),
+        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt", "journal", "abilityLoadout"),
             "version", "seed", "shrine", "player", "equipment", "worldFlags", "discoveredFacts", "exploration");
         long seed;
         try { seed = Long.parseLong(string(root.get("seed"), "seed")); }
@@ -172,7 +179,20 @@ public final class SaveCodec {
             catch (DateTimeParseException error) { throw bad("savedAt", "expected an ISO-8601 timestamp"); }
         }
         return new Decoded(new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, seed, checkpoint, player,
-            equipment, flags, facts, exploration, playTicks, savedAt, readJournal(root.get("journal"))), originalVersion);
+            equipment, flags, facts, exploration, playTicks, savedAt, readJournal(root.get("journal")), readLoadout(root.get("abilityLoadout"))), originalVersion);
+    }
+
+    private static AbilityLoadout readLoadout(JsonValue node) {
+        if (node == null) return AbilityLoadout.DEFAULT;
+        if (!node.isArray() || node.size != AbilityLoadout.SIZE) throw bad("abilityLoadout", "expected three assignments");
+        var result = new java.util.ArrayList<Ability>(AbilityLoadout.SIZE);
+        for (var entry : node) {
+            String path = "abilityLoadout[" + result.size() + "]";
+            String value = string(entry, path);
+            try { result.add(Ability.byId(value)); }
+            catch (IllegalArgumentException error) { throw bad(path, error.getMessage()); }
+        }
+        return new AbilityLoadout(result);
     }
 
     private static Set<Tile> tiles(JsonValue value) {

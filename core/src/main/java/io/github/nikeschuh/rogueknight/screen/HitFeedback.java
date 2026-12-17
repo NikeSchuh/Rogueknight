@@ -8,44 +8,40 @@ import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Point;
 import io.github.nikeschuh.rogueknight.combat.HitDetection.Bounds;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Fixed-tick, bounded local hit effects. Numbers yield to warning cues and to other numbers. */
 final class HitFeedback {
     private static final int NUMBER_TICKS = 30;
     private static final int FLASH_TICKS = 5;
     private static final int SPARK_TICKS = 14;
-    private static final int MAX_TARGETS = 8;
-    private final Map<Long, Mark> marks = new LinkedHashMap<>();
+    static final int MAX_TARGETS = 8;
+    private final TransientEffectPool marks = new TransientEffectPool(MAX_TARGETS);
     private final GlyphLayout layout = new GlyphLayout();
-
-    private record Mark(Point point, long tick, int amount) {}
 
     void add(long actorId, Point location, int amount, long tick) {
         if (amount <= 0) return;
-        var old = marks.remove(actorId);
-        if (old != null && tick - old.tick() <= 7) amount = (int) Math.min(Integer.MAX_VALUE, (long) amount + old.amount());
-        marks.put(actorId, new Mark(location, tick, amount));
-        if (marks.size() > MAX_TARGETS) marks.remove(marks.keySet().iterator().next());
+        marks.addHit(actorId, location.x(), location.y(), tick, amount);
     }
 
-    void step(long now) { marks.values().removeIf(mark -> now - mark.tick() >= NUMBER_TICKS); }
+    void step(long now) { marks.expire(now, NUMBER_TICKS); }
     void clear() { marks.clear(); }
+    int activeCount() { return marks.size(); }
 
     boolean flashes(long id, long now) {
-        var mark = marks.get(id);
-        return mark != null && now - mark.tick() < FLASH_TICKS;
+        var mark = marks.find(id);
+        return mark != null && now >= mark.tick && now - mark.tick < FLASH_TICKS;
     }
 
     void drawEmissive(SpriteBatch batch, Texture pixel, long now, boolean reduced) {
-        if (marks.isEmpty()) return;
+        if (marks.size() == 0) return;
         batch.begin();
-        for (var mark : marks.values()) {
-            int age = (int) (now - mark.tick());
-            if (age < 0 || age >= SPARK_TICKS) continue;
-            float x = Math.round(mark.point().x()), y = Math.round(mark.point().y());
+        for (int i = 0; i < marks.size(); i++) {
+            var mark = marks.at(i);
+            long ageTicks = now - mark.tick;
+            if (ageTicks < 0 || ageTicks >= SPARK_TICKS) continue;
+            int age = (int) ageTicks;
+            float x = Math.round(mark.x), y = Math.round(mark.y);
             float alpha = (1 - age / (float) SPARK_TICKS) * (reduced ? .38f : .76f);
             batch.setColor(1, .61f, .27f, alpha);
             float reach = 10 + age / 3;
@@ -71,12 +67,13 @@ final class HitFeedback {
     void draw(SpriteBatch batch, BitmapFont font, long tick, Bounds world, List<Bounds> cueBounds) {
         var blocked = new ArrayList<>(cueBounds);
         batch.begin();
-        for (var mark : marks.values()) {
-            double progress = (tick - mark.tick()) / (double) NUMBER_TICKS;
+        for (int i = 0; i < marks.size(); i++) {
+            var mark = marks.at(i);
+            double progress = (tick - mark.tick) / (double) NUMBER_TICKS;
             float alpha = (float) Math.min(1, (1 - progress) * 2);
-            String text = Integer.toString(mark.amount());
+            String text = Integer.toString(mark.amount);
             layout.setText(font, text);
-            var position = place(mark.point().x(), mark.point().y() + 14 + 12 * progress,
+            var position = place(mark.x, mark.y + 14 + 12 * progress,
                 Math.ceil(layout.width) + 2, Math.ceil(layout.height) + 3, blocked, world);
             if (position == null) continue;
             blocked.add(position);

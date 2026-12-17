@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.save;
 
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
 import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.Set;
 public final class RunProgress {
     private final SaveSnapshot base;
     private Shrine shrine;
+    private AbilityLoadout loadout;
     private final AutosaveQueue autosave = new AutosaveQueue();
     private ChoiceOutcomes outcomes;
     private final Map<ContentId, Boolean> flags;
@@ -30,6 +32,7 @@ public final class RunProgress {
     public RunProgress(SaveSnapshot base) {
         this.base = base;
         shrine = base.shrine();
+        loadout = base.loadout();
         flags = new HashMap<>(base.worldFlags());
         discoveries = new HashSet<>(base.discoveredFacts());
         base.journal().sources().forEach((fact, sources) -> factSources.put(fact, new HashMap<>(sources)));
@@ -48,6 +51,16 @@ public final class RunProgress {
     }
 
     public Map<ContentId, ContentId> equipment() { return base.equipment(); }
+
+    public AbilityLoadout loadout() { return loadout; }
+
+    public void cycleLoadout(int slot, int direction) {
+        var next = loadout.cycle(slot, direction);
+        if (!next.equals(loadout)) {
+            loadout = next;
+            autosave.request(AutosaveQueue.Reason.LOADOUT);
+        }
+    }
 
     public Map<ContentId, Boolean> worldFlags() { return Map.copyOf(flags); }
 
@@ -191,6 +204,6 @@ public final class RunProgress {
         long prior = Math.max(0, base.playTicks());
         long playTicks = ticksSinceLoad > Long.MAX_VALUE - prior ? Long.MAX_VALUE : ticksSinceLoad + prior;
         return new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, base.seed(), checkpoint, player, base.equipment(), flags,
-            discoveries, exploration, playTicks, null, journal());
+            discoveries, exploration, playTicks, null, journal(), loadout);
     }
 }

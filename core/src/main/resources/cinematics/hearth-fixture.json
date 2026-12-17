@@ -2,6 +2,11 @@
   "version": 1,
   "id": "rogueknight:cinematic/hearth-fixture",
   "durationTicks": 300,
+  "advanceTicks": [150],
+  "storyCue": {
+    "tick": 282,
+    "endFlags": ["rogueknight:flag/hearth-fixture-thread-revealed"]
+  },
   "backdrops": [
     {"startTick": 0, "endTick": 300, "asset": "title/hearth.png", "x": 0, "y": 0}
   ],

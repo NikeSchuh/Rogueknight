@@ -50,10 +50,17 @@ public final class RoomMap {
     private final List<InteractionTargeting.Target> interactables;
 
     public RoomMap(String file, TiledMap map) {
+        this(file, map, null);
+    }
+
+    /** Regional palette is the fallback; an authored room retains its chosen ambience. */
+    public RoomMap(String file, TiledMap map, ContentId regionPalette) {
         this.map = map;
         source = file;
         fog = FogProfile.read(file, map.getProperties());
-        ambient = LightingPresets.authored().select(file, map.getProperties());
+        ambient = regionPalette != null && !map.getProperties().containsKey(LightingPresets.ROOM_PROPERTY)
+            ? LightingPresets.authored().require(regionPalette)
+            : LightingPresets.authored().select(file, map.getProperties());
         lights = RoomLights.read(file, map);
         pointLights = lights.stream().map(RoomLights.Source::light).toList();
         hasSpellWisps = lights.stream().anyMatch(RoomLights.Source::spellWisp);

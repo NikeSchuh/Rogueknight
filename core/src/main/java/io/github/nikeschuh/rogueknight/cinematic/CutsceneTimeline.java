@@ -10,7 +10,8 @@ import java.util.Objects;
 /** Declarative 60 Hz timeline. Timed ranges are half-open: start is visible and end is not. */
 public record CutsceneTimeline(ContentId id, int durationTicks, List<Backdrop> backdrops,
                                List<SpriteClip> sprites, List<CameraHold> camera,
-                               List<Caption> captions, List<AudioCue> audio) {
+                               List<Caption> captions, List<AudioCue> audio,
+                               List<Integer> advanceTicks, StoryCue storyCue) {
     public static final int TICKS_PER_SECOND = 60;
     public static final int WIDTH = 320;
     public static final int HEIGHT = 180;
@@ -36,6 +37,18 @@ public record CutsceneTimeline(ContentId id, int durationTicks, List<Backdrop> b
     public record Caption(Span span, String text) implements Timed {
         public Caption {
             if (text == null || text.isBlank()) throw new IllegalArgumentException("Caption must not be blank");
+        }
+    }
+
+    /** A narrative checkpoint, not a side effect. Its flags are committed only when playback ends. */
+    public record StoryCue(int tick, List<ContentId> endFlags) {
+        public StoryCue {
+            if (tick < 0) throw new IllegalArgumentException("Invalid story cue tick");
+            endFlags = List.copyOf(endFlags);
+            if (endFlags.stream().anyMatch(flag -> !flag.value().contains(":flag/"))
+                || endFlags.stream().distinct().count() != endFlags.size()) {
+                throw new IllegalArgumentException("Story cue needs distinct flag IDs");
+            }
         }
     }
 
@@ -82,6 +95,12 @@ public record CutsceneTimeline(ContentId id, int durationTicks, List<Backdrop> b
 
     public record View(int tick, Backdrop backdrop, List<SpriteClip> sprites, CameraHold camera, Caption caption) {}
 
+    public CutsceneTimeline(ContentId id, int durationTicks, List<Backdrop> backdrops,
+                            List<SpriteClip> sprites, List<CameraHold> camera,
+                            List<Caption> captions, List<AudioCue> audio) {
+        this(id, durationTicks, backdrops, sprites, camera, captions, audio, List.of(), null);
+    }
+
     public CutsceneTimeline {
         Objects.requireNonNull(id, "id");
         if (durationTicks <= 0 || durationTicks > 60 * 60 * TICKS_PER_SECOND)
@@ -97,6 +116,17 @@ public record CutsceneTimeline(ContentId id, int durationTicks, List<Backdrop> b
             if (cue.tick >= durationTicks) throw new IllegalArgumentException("Audio cue after timeline end: " + cue.tick);
         }
         audio = List.copyOf(sortedAudio);
+        advanceTicks = List.copyOf(advanceTicks);
+        int previous = 0;
+        for (int tick : advanceTicks) {
+            if (tick <= previous || tick >= durationTicks)
+                throw new IllegalArgumentException("Advance ticks must be increasing and inside the timeline: " + tick);
+            previous = tick;
+        }
+        if (storyCue != null && storyCue.tick() >= durationTicks)
+            throw new IllegalArgumentException("Story cue after timeline end: " + storyCue.tick());
+        if (storyCue != null && storyCue.endFlags().contains(CutsceneEndState.receiptFor(id)))
+            throw new IllegalArgumentException("Story cue cannot write its own completion receipt");
     }
 
     public View view(int tick) {

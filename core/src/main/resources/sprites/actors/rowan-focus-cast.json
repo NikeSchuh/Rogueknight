@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 140,
+        "anchors": {
+          "hand": [
+            11,
+            20
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 120,
+        "anchors": {
+          "hand": [
+            10,
+            5
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        },
+        "event": "focus-ready"
+      },
+      {
+        "column": 2,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            8,
+            13
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 140,
+        "anchors": {
+          "hand": [
+            8,
+            19
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 120,
+        "anchors": {
+          "hand": [
+            10,
+            5
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        },
+        "event": "focus-ready"
+      },
+      {
+        "column": 2,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            7,
+            14
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 140,
+        "anchors": {
+          "hand": [
+            22,
+            20
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 120,
+        "anchors": {
+          "hand": [
+            21,
+            5
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        },
+        "event": "focus-ready"
+      },
+      {
+        "column": 2,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            25,
+            13
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      }
+    ]
+  }
+}

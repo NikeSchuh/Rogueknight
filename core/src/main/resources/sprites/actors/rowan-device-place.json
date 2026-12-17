@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            13,
+            22
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {
+          "hand": [
+            14,
+            26
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        },
+        "event": "device-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            10,
+            24
+          ],
+          "ground": [
+            16,
+            28
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            7,
+            22
+          ],
+          "ground": [
+            5,
+            27
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {
+          "hand": [
+            6,
+            25
+          ],
+          "ground": [
+            5,
+            27
+          ]
+        },
+        "event": "device-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            7,
+            23
+          ],
+          "ground": [
+            5,
+            27
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 160,
+        "anchors": {
+          "hand": [
+            23,
+            22
+          ],
+          "ground": [
+            26,
+            27
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 150,
+        "anchors": {
+          "hand": [
+            25,
+            25
+          ],
+          "ground": [
+            26,
+            27
+          ]
+        },
+        "event": "device-contact"
+      },
+      {
+        "column": 2,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            24,
+            23
+          ],
+          "ground": [
+            26,
+            27
+          ]
+        }
+      }
+    ]
+  }
+}

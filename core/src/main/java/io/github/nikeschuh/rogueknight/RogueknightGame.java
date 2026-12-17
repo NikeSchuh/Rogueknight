@@ -30,6 +30,7 @@ import io.github.nikeschuh.rogueknight.world.RoomTravel;
 import io.github.nikeschuh.rogueknight.ui.TitleMenu;
 import io.github.nikeschuh.rogueknight.ui.PauseMenu;
 import io.github.nikeschuh.rogueknight.ui.PauseMenuView;
+import io.github.nikeschuh.rogueknight.ui.AbilityLoadoutView;
 import io.github.nikeschuh.rogueknight.ui.TitleMenu.Page;
 import io.github.nikeschuh.rogueknight.ui.TitleMenuView;
 import io.github.nikeschuh.rogueknight.ui.SaveSlotMenu;
@@ -179,6 +180,10 @@ public final class RogueknightGame extends ApplicationAdapter {
     }
 
     private void updatePauseMenu() {
+        if (pauseMenu.page() == PauseMenu.Page.LOADOUT) {
+            updateLoadout();
+            return;
+        }
         if (pauseMenu.page() == PauseMenu.Page.ACCESSIBILITY) {
             updateAccessibility(pauseMenu::back);
             return;
@@ -226,7 +231,8 @@ public final class RogueknightGame extends ApplicationAdapter {
                     case 0 -> PauseMenu.Page.CLOSED;
                     case 1 -> PauseMenu.Page.OPTIONS;
                     case 2 -> PauseMenu.Page.RETURN_TO_SHRINE;
-                    default -> PauseMenu.Page.SAVE_AND_QUIT;
+                    case 3 -> PauseMenu.Page.SAVE_AND_QUIT;
+                    default -> PauseMenu.Page.LOADOUT;
                 };
                 pauseMenu.enter(page);
                 if (!pauseMenu.open()) input.focus(playScreen.playFocus());
@@ -253,8 +259,43 @@ public final class RogueknightGame extends ApplicationAdapter {
                     audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
                 } else saveAndQuit();
             }
-            case CLOSED, AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY -> {}
+            case CLOSED, AUDIO, DISPLAY, CONTROLS, ACCESSIBILITY, LOADOUT -> {}
         }
+    }
+
+    private void updateLoadout() {
+        if (input.takeMenuBack()) {
+            closeLoadout();
+            return;
+        }
+        if (input.takePress(Action.WALK_UP)) pauseMenu.move(-1);
+        if (input.takePress(Action.WALK_DOWN)) pauseMenu.move(1);
+        var pointer = input.takeMenuClick();
+        if (pointer.isPresent()) {
+            var aim = pointer.get();
+            int target = AbilityLoadoutView.rowAt(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), aim.screenX(), aim.screenY());
+            if (target < 0) return;
+            pauseMenu.select(target);
+        }
+        boolean confirm = input.takePress(Action.CONFIRM) || pointer.isPresent();
+        int slot = pauseMenu.selected();
+        if (slot == AbilityLoadoutView.BACK) {
+            if (confirm) closeLoadout();
+            return;
+        }
+        int direction = input.takePress(Action.WALK_LEFT) ? -1
+            : input.takePress(Action.WALK_RIGHT) || confirm ? 1 : 0;
+        if (direction == 0) return;
+        playScreen.cycleLoadout(slot, direction);
+        pauseError = "";
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private void closeLoadout() {
+        pauseMenu.back();
+        pauseError = "";
+        input.suppressUntilRelease();
+        audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
     }
 
     private void saveAndQuit() {

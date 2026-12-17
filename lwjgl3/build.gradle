@@ -144,3 +144,23 @@ tasks.register('verifyCutsceneTimeline', JavaExec) {
         args rootProject.file(providers.gradleProperty('cutsceneScreenshots').get()).absolutePath
     }
 }
+
+tasks.register('verifyEffectPool', JavaExec) {
+    group = 'verification'
+    description = 'Stress transient cast bursts while checking hostile warning pixels.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.screen.EffectPoolRenderCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+tasks.register('verifyRegionLoader', JavaExec) {
+    group = 'verification'
+    description = 'Load and unload real region maps and shared GPU assets in OpenGL.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.world.RegionAssetCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

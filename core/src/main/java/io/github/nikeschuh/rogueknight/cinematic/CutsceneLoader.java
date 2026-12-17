@@ -22,10 +22,33 @@ public final class CutsceneLoader {
                 list(object, "sprites", CutsceneLoader::sprite),
                 list(object, "camera", j -> new CutsceneTimeline.CameraHold(span(j), integer(j, "centerX"), integer(j, "centerY"))),
                 list(object, "captions", j -> new CutsceneTimeline.Caption(span(j), string(j, "text"))),
-                list(object, "audio", j -> new CutsceneTimeline.AudioCue(integer(j, "tick"), string(j, "asset"), number(j, "gain"))));
+                list(object, "audio", j -> new CutsceneTimeline.AudioCue(integer(j, "tick"), string(j, "asset"), number(j, "gain"))), beats(object), storyCue(object));
         } catch (RuntimeException error) {
             throw new IllegalArgumentException(source + ": " + error.getMessage(), error);
         }
+    }
+
+    private static List<Integer> beats(JsonValue root) {
+        var beats = root.get("advanceTicks");
+        if (beats == null) return List.of();
+        if (!beats.isArray()) throw new IllegalArgumentException("Expected array advanceTicks");
+        var result = new ArrayList<Integer>();
+        for (var beat : beats) result.add(integerValue(beat, "advanceTicks entry"));
+        return result;
+    }
+
+    private static CutsceneTimeline.StoryCue storyCue(JsonValue root) {
+        var cue = root.get("storyCue");
+        if (cue == null) return null;
+        if (!cue.isObject()) throw new IllegalArgumentException("Expected object storyCue");
+        var flags = cue.require("endFlags");
+        if (!flags.isArray()) throw new IllegalArgumentException("Expected array endFlags");
+        var result = new ArrayList<ContentId>();
+        for (var flag : flags) {
+            if (!flag.isString()) throw new IllegalArgumentException("Expected flag ID");
+            result.add(new ContentId(flag.asString()));
+        }
+        return new CutsceneTimeline.StoryCue(integer(cue, "tick"), result);
     }
 
     private static CutsceneTimeline.Span span(JsonValue j) {
@@ -41,7 +64,10 @@ public final class CutsceneLoader {
     }
 
     private static int integer(JsonValue j, String key) {
-        var value = j.require(key);
+        return integerValue(j.require(key), key);
+    }
+
+    private static int integerValue(JsonValue value, String key) {
         if (!value.isLong() || value.asLong() < Integer.MIN_VALUE || value.asLong() > Integer.MAX_VALUE)
             throw new IllegalArgumentException("Expected integer " + key);
         return value.asInt();

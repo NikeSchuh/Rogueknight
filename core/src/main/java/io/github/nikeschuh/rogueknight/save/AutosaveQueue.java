@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 /** Coalesces progression events on the game thread. Failed writes leave work pending. */
 public final class AutosaveQueue {
-    public enum Reason { CHOICE, DISCOVERY, DUNGEON_CLEAR, JOURNAL, STORY_ARRIVAL, WITNESS_SEAL }
+    public enum Reason { CHOICE, DISCOVERY, DUNGEON_CLEAR, JOURNAL, STORY_ARRIVAL, WITNESS_SEAL, LOADOUT }
 
     @FunctionalInterface
     public interface Writer { void write(SaveSnapshot snapshot) throws IOException; }

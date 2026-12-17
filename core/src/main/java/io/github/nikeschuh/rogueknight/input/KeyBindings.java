@@ -21,7 +21,10 @@ public final class KeyBindings {
         SAVE(Action.SAVE, "Manual save", Keys.K),
         PAUSE(Action.PAUSE, "Pause", Keys.ESCAPE),
         DAMAGE_NUMBERS(Action.TOGGLE_DAMAGE_NUMBERS, "Damage numbers", Keys.N),
-        JOURNAL(Action.JOURNAL, "Field journal", Keys.U);
+        JOURNAL(Action.JOURNAL, "Field journal", Keys.U),
+        QUICK_ONE(Action.QUICK_ONE, "Quick slot 1", Keys.NUM_1),
+        QUICK_TWO(Action.QUICK_TWO, "Quick slot 2", Keys.NUM_2),
+        QUICK_THREE(Action.QUICK_THREE, "Quick slot 3", Keys.NUM_3);
 
         public final Action action;
         public final String label;
@@ -82,7 +85,8 @@ public final class KeyBindings {
         var used = new HashSet<Integer>();
         for (var control : Control.values()) {
             int value = read.applyAsInt(control);
-            if (control == Control.JOURNAL && value == control.defaultKey && used.contains(value)) {
+            if ((control == Control.JOURNAL || control.ordinal() >= Control.QUICK_ONE.ordinal())
+                && value == control.defaultKey && used.contains(value)) {
                 value = java.util.stream.IntStream.rangeClosed(Keys.A, Keys.Z)
                     .filter(key -> !used.contains(key)).findFirst().orElse(control.defaultKey);
             }

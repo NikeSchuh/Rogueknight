@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.cinematic;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
@@ -29,6 +30,7 @@ public final class CutsceneScreen extends ScreenAdapter {
     private final CutscenePlayer player;
     private final Consumer<PlayedCue> playedCue;
     private final Runnable finished;
+    private final Consumer<CutsceneEndState> commit;
     private final Map<String, Texture> textures = new LinkedHashMap<>();
     private final Map<String, Sound> sounds = new LinkedHashMap<>();
     private final Matrix4 projection = new Matrix4();
@@ -37,14 +39,21 @@ public final class CutsceneScreen extends ScreenAdapter {
     private TextureRegion picture;
     private BitmapFont font;
     private Texture white;
-    private boolean paused;
+    private boolean lifecyclePaused;
     private boolean clearResumeDelta = true;
     private boolean signaled;
     private double tickRemainder;
 
     public CutsceneScreen(CutsceneTimeline timeline, Runnable finished, Consumer<PlayedCue> playedCue) {
+        this(timeline, ignored -> {}, finished, playedCue);
+    }
+
+    /** The owner may pass end -> end.commitTo(runProgress) before routing away. */
+    public CutsceneScreen(CutsceneTimeline timeline, Consumer<CutsceneEndState> commit, Runnable finished,
+                          Consumer<PlayedCue> playedCue) {
         this.timeline = Objects.requireNonNull(timeline);
         this.player = new CutscenePlayer(timeline);
+        this.commit = Objects.requireNonNull(commit);
         this.finished = Objects.requireNonNull(finished);
         this.playedCue = Objects.requireNonNull(playedCue);
     }
@@ -81,7 +90,12 @@ public final class CutsceneScreen extends ScreenAdapter {
 
     @Override public void render(float delta) {
         if (batch == null) return;
-        if (!paused && !player.finished()) {
+        if (!lifecyclePaused && !player.finished()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) skip();
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) advanceBeat();
+            else if (Gdx.input.isKeyJustPressed(Input.Keys.P)) setPlaybackPaused(!player.paused());
+        }
+        if (!lifecyclePaused && !player.paused() && !player.finished()) {
             player.start(this::play);
             // The first frame displays tick zero while the next elapsed frames advance at 60 Hz.
             if (clearResumeDelta) clearResumeDelta = false;
@@ -94,25 +108,52 @@ public final class CutsceneScreen extends ScreenAdapter {
         }
         drawScene(player.view());
         if (player.finished() && !signaled) {
-            signaled = true;
             stopAudio();
+            player.commitEndState(commit);
+            signaled = true;
             finished.run();
         }
     }
 
     public CutsceneTimeline.View view() { return player.view(); }
     public int tick() { return player.tick(); }
-    public void skip() { player.skip(); }
+    public void skip() {
+        if (player.finished()) return;
+        stopAudio();
+        player.skip();
+    }
+
+    public void advanceBeat() {
+        if (player.finished()) return;
+        stopAudio();
+        player.advanceBeat();
+        tickRemainder = 0;
+        clearResumeDelta = true;
+    }
+
+    public void setPlaybackPaused(boolean paused) {
+        if (player.finished() || player.paused() == paused) return;
+        player.setPaused(paused);
+        clearResumeDelta = true;
+        updateAudioPause();
+    }
 
     @Override public void pause() {
-        paused = true;
-        for (Sound sound : sounds.values()) sound.pause();
+        lifecyclePaused = true;
+        updateAudioPause();
     }
 
     @Override public void resume() {
-        paused = false;
+        lifecyclePaused = false;
         clearResumeDelta = true;
-        for (Sound sound : sounds.values()) sound.resume();
+        updateAudioPause();
+    }
+
+    private void updateAudioPause() {
+        for (Sound sound : sounds.values()) {
+            if (lifecyclePaused || player.paused()) sound.pause();
+            else sound.resume();
+        }
     }
 
     @Override public void hide() { stopAudio(); }

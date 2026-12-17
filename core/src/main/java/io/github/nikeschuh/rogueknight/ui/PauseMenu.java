@@ -2,7 +2,7 @@ package io.github.nikeschuh.rogueknight.ui;
 
 public final class PauseMenu {
     public enum Page {
-        CLOSED(0), MAIN(4), OPTIONS(7), AUDIO(0), DISPLAY(0), CONTROLS(0), ACCESSIBILITY(0), RETURN_TO_SHRINE(2), SAVE_AND_QUIT(2);
+        CLOSED(0), MAIN(5), OPTIONS(7), AUDIO(0), DISPLAY(0), CONTROLS(0), ACCESSIBILITY(0), LOADOUT(4), RETURN_TO_SHRINE(2), SAVE_AND_QUIT(2);
         final int rows;
         Page(int rows) { this.rows = rows; }
     }
@@ -28,6 +28,7 @@ public final class PauseMenu {
             case OPTIONS -> 1;
             case RETURN_TO_SHRINE -> 2;
             case SAVE_AND_QUIT -> 3;
+            case LOADOUT -> 4;
             default -> -1;
         };
         if (previous < 0) enter(Page.CLOSED);

@@ -151,3 +151,17 @@ flame patch animates, so the floor, walls, door and typography stay still.
 top-left pixel coordinates. Individual RGBA PNGs and frame durations in
 milliseconds define one loop. Keep the patch inside the image and avoid a
 visible pause or a bright screen-wide pulse at wrap.
+
+### Bow, cast and device preview
+
+The five action sheets use Rowan’s existing 32 px format and foot pivot.
+Bow draw and loose are three-frame one-shots; hold is a two-frame loop.
+The arrow socket follows the bow and the `release` event occurs on loose frame
+index 1. Cast and device placement have separate `hand` and `ground` anchors
+and emit `focus-ready` or `device-contact` at index 1. East mirrors west
+for both pixels and anchors.
+
+In the development launcher, enable F3 and press B, C or V while Rowan is idle
+to audition the bow sequence, cast or placement. The preview shows the authored
+anchors and logs action events; it does not fire projectiles, spend resources,
+or place devices.

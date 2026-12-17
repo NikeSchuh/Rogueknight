@@ -18,6 +18,11 @@ public final class CutsceneTimelineCheck extends ApplicationAdapter {
     private final String output;
     private final List<CutsceneScreen.PlayedCue> heard = new ArrayList<>();
     private CutsceneScreen screen;
+    private CutsceneTimeline timeline;
+    private CutsceneEndState naturalEnd;
+    private long pauseStarted;
+    private int pausedTick;
+    private boolean pauseChecked;
     private boolean finished;
     private long started;
     private int[] firstScene;
@@ -26,14 +31,32 @@ public final class CutsceneTimelineCheck extends ApplicationAdapter {
     public CutsceneTimelineCheck(String output) { this.output = output; }
 
     @Override public void create() {
-        var timeline = CutsceneLoader.read(Gdx.files.internal(FIXTURE).reader(StandardCharsets.UTF_8.name()), FIXTURE);
-        screen = new CutsceneScreen(timeline, () -> finished = true, heard::add);
+        try (var source = Gdx.files.internal(FIXTURE).reader(StandardCharsets.UTF_8.name())) {
+            timeline = CutsceneLoader.read(source, FIXTURE);
+        } catch (java.io.IOException error) { throw new IllegalStateException(error); }
+        screen = new CutsceneScreen(timeline, end -> {
+            require(naturalEnd == null, "Natural ending committed twice");
+            naturalEnd = end;
+        }, () -> finished = true, heard::add);
         screen.show();
         started = System.nanoTime();
     }
 
     @Override public void render() {
         screen.render(Gdx.graphics.getDeltaTime());
+        if (!pauseChecked && screen.tick() >= 85) {
+            if (pauseStarted == 0) {
+                pauseStarted = System.nanoTime();
+                pausedTick = screen.tick();
+                screen.setPlaybackPaused(true);
+            } else {
+                require(screen.tick() == pausedTick, "Manual pause let the timeline tick advance");
+                if (System.nanoTime() - pauseStarted >= 180_000_000L) {
+                    screen.setPlaybackPaused(false);
+                    pauseChecked = true;
+                }
+            }
+        }
         if (screen.tick() >= 60 && firstScene == null) {
             var view = screen.view();
             require(view.backdrop() != null && view.sprites().size() == 1, "Backdrop or Rowan missing");
@@ -48,14 +71,43 @@ public final class CutsceneTimelineCheck extends ApplicationAdapter {
         if (finished) {
             double elapsed = (System.nanoTime() - started) / 1e9;
             require(screen.tick() == 300 && elapsed >= 4.7 && elapsed < 7.0, "Incorrect five-second duration: " + elapsed);
+            require(pauseChecked && naturalEnd != null, "Manual pause or natural commit was not exercised");
+            checkSkip(false);
+            checkSkip(true);
             require(firstScene != null && secondScene != null && !Arrays.equals(firstScene, secondScene),
                 "Camera/caption change did not reach the framebuffer");
             require(heard.stream().map(played -> played.cue().tick()).toList().equals(List.of(0, 118, 222)),
                 "Missing, duplicate, or unordered audio cues");
             require(heard.stream().allMatch(played -> played.soundId() >= 0), "Desktop audio playback was not accepted");
-            System.out.printf("Played 300 ticks in %.2fs; backdrop, Rowan, 2 holds/captions and cues [0,118,222] verified%n", elapsed);
+            System.out.printf("Played 300 ticks in %.2fs including manual pause; backdrop, Rowan, 2 holds/captions and cues [0,118,222] verified%n", elapsed);
+            System.out.println("Advance and skips before/after the story cue produced the same single end-state commit.");
             Gdx.app.exit();
         } else if (System.nanoTime() - started > 8_000_000_000L) throw new IllegalStateException("Cutscene never finished");
+    }
+
+    private void checkSkip(boolean afterCue) {
+        var outcomes = new ArrayList<CutsceneEndState>();
+        var clips = new ArrayList<CutsceneScreen.PlayedCue>();
+        int[] routed = {0};
+        var variant = new CutsceneScreen(timeline, outcomes::add, () -> routed[0]++, clips::add);
+        try {
+            variant.show();
+            variant.advanceBeat();
+            require(variant.tick() == 150 && clips.isEmpty(), "Manual advance must land on the second caption without audio catch-up");
+            if (afterCue) {
+                variant.render(0);
+                variant.render(2.22f);
+                require(variant.tick() >= timeline.storyCue().tick() && variant.tick() < timeline.durationTicks(),
+                    "Late skip did not cross the story cue");
+            }
+            int playedBeforeSkip = clips.size();
+            variant.skip();
+            variant.render(0);
+            variant.skip();
+            variant.render(0);
+            require(outcomes.equals(List.of(naturalEnd)) && routed[0] == 1, "Skip did not share the natural ending");
+            require(clips.size() == playedBeforeSkip, "Skip replayed an audio cue");
+        } finally { variant.dispose(); }
     }
 
     private int[] snapshot(String name) {

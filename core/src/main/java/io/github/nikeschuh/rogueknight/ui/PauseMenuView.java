@@ -14,9 +14,10 @@ public final class PauseMenuView {
     private PauseMenuView() {}
 
     private static int x(int width) { return (width - WIDTH) / 2; }
-    private static int y(int height) { return (height - HEIGHT) / 2; }
+    private static int panelHeight(PauseMenu menu) { return menu.page() == PauseMenu.Page.MAIN ? 374 : HEIGHT; }
+    private static int y(int height, PauseMenu menu) { return (height - panelHeight(menu)) / 2; }
     private static int firstButtonTop(int height, PauseMenu menu) {
-        return y(height) + HEIGHT - (menu.confirmation() ? 176 : menu.page() == PauseMenu.Page.OPTIONS ? 90 : 100);
+        return y(height, menu) + panelHeight(menu) - (menu.confirmation() ? 176 : menu.page() == PauseMenu.Page.OPTIONS ? 90 : 100);
     }
 
     public static int rowAt(int width, int height, int mouseX, int mouseY, PauseMenu menu) {
@@ -51,9 +52,9 @@ public final class PauseMenuView {
             AccessibilityView.draw(batch, skin, width, height, access, accessSelection, accessPreview);
             return;
         }
-        int left = x(width), top = y(height) + HEIGHT, textX = left + 22;
+        int left = x(width), top = y(height, menu) + panelHeight(menu), textX = left + 22;
         int content = WIDTH - 44;
-        skin.getDrawable("menu-scrim").draw(batch, left, y(height), WIDTH, HEIGHT);
+        skin.getDrawable("menu-scrim").draw(batch, left, y(height, menu), WIDTH, panelHeight(menu));
         var title = skin.getFont("value");
         var font = skin.getFont("small");
         title.setColor(skin.getColor("ivory"));
@@ -63,7 +64,7 @@ public final class PauseMenuView {
             case MAIN -> {
                 title.draw(batch, "Paused", textX, top - 26);
                 font.draw(batch, "Last shrine: " + shrine, textX, top - 58);
-                labels = new String[]{"Resume", "Options", "Return to Shrine", "Save and Quit"};
+                labels = new String[]{"Resume", "Options", "Return to Shrine", "Save and Quit", "Ability Loadout"};
             }
             case OPTIONS -> {
                 title.draw(batch, "Options", textX, top - 26);
@@ -98,10 +99,10 @@ public final class PauseMenuView {
         }
         if (!error.isEmpty()) {
             font.setColor(1f, .68f, .54f, 1f);
-            font.draw(batch, error, textX, y(height) + 55, content, Align.left, true);
+            font.draw(batch, error, textX, y(height, menu) + 55, content, Align.left, true);
             font.setColor(skin.getColor("ivory"));
         }
-        font.draw(batch, "Up/Down select   |   Enter confirm   |   Esc back", textX, y(height) + 31);
+        font.draw(batch, "Up/Down select   |   Enter confirm   |   Esc back", textX, y(height, menu) + 31);
         font.setColor(1,1,1,1);
         title.setColor(1,1,1,1);
     }

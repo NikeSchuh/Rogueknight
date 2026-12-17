@@ -6,24 +6,35 @@ import io.github.nikeschuh.rogueknight.assets.PixelEffects.Kind;
 import io.github.nikeschuh.rogueknight.simulation.FixedStepClock;
 import io.github.nikeschuh.rogueknight.world.RoomMap;
 
-import java.util.ArrayDeque;
-
 /** Small, fixed-tick decorative loops; no idle dust and no decorative collision. */
 final class WorldDecorations {
-    private static final int MAX_DUST = 8;
+    static final int MAX_DUST = 8;
+    static final int MAX_CASTS = 8;
     private static final double MAX_LIGHT_DISTANCE = 300;
-    private final ArrayDeque<Puff> dust = new ArrayDeque<>();
-    private record Puff(float x, float y, long tick) {}
+    private final TransientEffectPool dust = new TransientEffectPool(MAX_DUST);
+    private final TransientEffectPool casts = new TransientEffectPool(MAX_CASTS);
 
     void footfall(double x, double y, long tick) {
-        if (dust.size() >= MAX_DUST) dust.removeFirst();
-        dust.addLast(new Puff((float) x, (float) y, tick));
+        dust.add(x, y, tick);
     }
 
-    void clear() { dust.clear(); }
+    void castBurst(double x, double y, long tick) { casts.add(x, y, tick); }
+
+    void clear() {
+        dust.clear();
+        casts.clear();
+    }
+
+    void expire(long tick, int dustMs, int castMs) {
+        dust.expire(tick, ticks(dustMs));
+        casts.expire(tick, ticks(castMs));
+    }
+
+    int dustCount() { return dust.size(); }
+    int castCount() { return casts.size(); }
 
     void draw(SpriteBatch batch, PixelEffects effects, RoomMap room, long tick, double rowanX, double rowanY, boolean reduced) {
-        dust.removeIf(puff -> ms(tick - puff.tick()) >= effects.durationMs(Kind.DUST));
+        expire(tick, effects.durationMs(Kind.DUST), effects.durationMs(Kind.COLD_SPARKS));
         long clock = ms(tick);
         batch.begin();
         try {
@@ -38,10 +49,22 @@ final class WorldDecorations {
                     if (!reduced) effects.draw(batch, Kind.EMBERS, light.x(), light.y() + 10, phase, true);
                 }
             }
-            for (var puff : dust) effects.draw(batch, Kind.DUST, puff.x(), puff.y(), ms(tick - puff.tick()), false);
+            drawBursts(batch, effects, Kind.DUST, dust, tick);
+            if (!reduced) drawBursts(batch, effects, Kind.COLD_SPARKS, casts, tick);
         } finally {
             batch.end();
         }
+    }
+
+    private static void drawBursts(SpriteBatch batch, PixelEffects effects, Kind kind, TransientEffectPool lane, long tick) {
+        for (int i = 0; i < lane.size(); i++) {
+            var burst = lane.at(i);
+            effects.draw(batch, kind, (float) burst.x, (float) burst.y, ms(tick - burst.tick), false);
+        }
+    }
+
+    private static long ticks(int millis) {
+        return (millis * (long) FixedStepClock.TICKS_PER_SECOND + 999) / 1000;
     }
 
     private static long ms(long ticks) {

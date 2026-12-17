@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Matrix4;
 import io.github.nikeschuh.rogueknight.screen.PlayDebugView;
+import io.github.nikeschuh.rogueknight.screen.CombatArtPreview.Request;
 import io.github.nikeschuh.rogueknight.simulation.FixedStepClock;
 import io.github.nikeschuh.rogueknight.combat.DamageFormula.Defense;
 import io.github.nikeschuh.rogueknight.combat.Faction;
@@ -54,6 +55,14 @@ final class DevelopmentOverlay implements PlayDebugView {
     @Override public boolean floorZonePreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F5); }
 
     @Override public boolean projectilePreview() { return Gdx.input.isKeyJustPressed(Input.Keys.F12); }
+
+    @Override public Request combatArtPreview() {
+        if (!visible) return Request.NONE;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.B)) return Request.BOW;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) return Request.CAST;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.V)) return Request.DEVICE;
+        return Request.NONE;
+    }
 
     @Override public boolean testStrike() { return Gdx.input.isKeyJustPressed(Input.Keys.F6); }
 

@@ -8,12 +8,12 @@ import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 
 public final class ControlsView {
     private static final int W = 592;
-    private static final int H = 388;
-    private static final int LEFT_COUNT = 6;
-    private static final int START = 86;
-    private static final int ROW = 36;
-    private static final int BUTTON = 32;
-    private static final int FOOTER = 308;
+    private static final int H = 416;
+    private static final int LEFT_COUNT = 8;
+    private static final int START = 72;
+    private static final int ROW = 31;
+    private static final int BUTTON = 28;
+    private static final int FOOTER = 332;
     public static final int DEFAULTS = Control.values().length;
     public static final int BACK = DEFAULTS + 1;
     public static final int ROWS = BACK + 1;
@@ -55,9 +55,9 @@ public final class ControlsView {
         button(batch, skin, left + 306, top - FOOTER - BUTTON, "Back", selected == BACK);
         if (!notice.isEmpty()) {
             font.setColor(1f, .76f, .55f, 1f);
-            font.draw(batch, notice, left + 20, top - 351);
+            font.draw(batch, notice, left + 20, top - 390);
         } else {
-            font.draw(batch, "Arrows and Enter navigate menus. Esc cancels.", left + 20, top - 351);
+            font.draw(batch, "Arrows and Enter navigate menus. Esc cancels.", left + 20, top - 390);
         }
         font.setColor(1,1,1,1);
         title.setColor(1,1,1,1);

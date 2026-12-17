@@ -18,6 +18,16 @@ public final class SpriteMetadataValidator {
     private SpriteMetadataValidator() {}
 
     public static List<String> validate(String json, AtlasBounds bounds, boolean attack) {
+        return validate(json, bounds, attack, null);
+    }
+
+    /** Named three-frame action with a single contact at index one in every authored row. */
+    public static List<String> validateAction(String json, AtlasBounds bounds, String event) {
+        if (event == null || event.isBlank()) throw new IllegalArgumentException("Expected action event");
+        return validate(json, bounds, true, event);
+    }
+
+    private static List<String> validate(String json, AtlasBounds bounds, boolean attack, String actionEvent) {
         var errors = new ArrayList<String>();
         checkBounds(bounds, errors);
 
@@ -77,6 +87,9 @@ public final class SpriteMetadataValidator {
                     && loop.isBoolean() && loop.asBoolean()
                     && events.equals(List.of(new EventFrame(1, "footfall"), new EventFrame(3, "footfall")));
                 if (!travelFootfalls) errors.add("rows." + facing + " has invalid non-attack events");
+            }
+            if (actionEvent != null && !events.equals(List.of(new EventFrame(1, actionEvent)))) {
+                errors.add("rows." + facing + " requires " + actionEvent + " at index 1");
             }
             if (firstEvents == null) firstEvents = events;
             else if (!firstEvents.equals(events)) errors.add("rows." + facing + " events differ from the first facing");

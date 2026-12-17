@@ -20,6 +20,27 @@ public final class ActorClipData {
         }
     }
 
+    public enum ActionArt {
+        BOW_DRAW("rowan-bow-draw", 3, false, null, List.of("arrow")),
+        BOW_HOLD("rowan-bow-hold", 2, true, null, List.of("arrow")),
+        BOW_LOOSE("rowan-bow-loose", 3, false, "release", List.of("arrow")),
+        FOCUS_CAST("rowan-focus-cast", 3, false, "focus-ready", List.of("hand", "ground")),
+        DEVICE_PLACE("rowan-device-place", 3, false, "device-contact", List.of("hand", "ground"));
+
+        public final String basename;
+        final int frames;
+        final boolean looping;
+        final String event;
+        ActionArt(String basename, int frames, boolean looping, String event, List<String> anchors) {
+            this.basename = basename;
+            this.frames = frames;
+            this.looping = looping;
+            this.event = event;
+            this.anchors = anchors;
+        }
+        public final List<String> anchors;
+    }
+
     private record Row(AnimationClip clip, List<Frame> frames) {}
 
     private final int cellSize;
@@ -33,20 +54,27 @@ public final class ActorClipData {
     }
 
     public static ActorClipData parseLoop(String source, String json, int width, int height, int frameCount) {
-        return parse(source, json, width, height, frameCount, true, false);
+        return parse(source, json, width, height, frameCount, true, false, null);
     }
 
     public static ActorClipData parseSlash(String source, String json, int width, int height) {
-        return parse(source, json, width, height, 3, false, true);
+        return parse(source, json, width, height, 3, false, true, null);
     }
 
     public static ActorClipData parseReaction(String source, String json, int width, int height, ReactionPlayer.Kind kind) {
-        return parse(source, json, width, height, kind.frames(), false, false);
+        return parse(source, json, width, height, kind.frames(), false, false, null);
+    }
+
+    public static ActorClipData parseAction(String source, String json, int width, int height, ActionArt art) {
+        return parse(source, json, width, height, art.frames, art.looping, false, art);
     }
 
     private static ActorClipData parse(String source, String json, int width, int height, int frameCount,
-                                       boolean expectedLoop, boolean slash) {
-        var errors = SpriteMetadataValidator.validate(json, new AtlasBounds(0, 0, width, height, width, height, false), slash);
+                                       boolean expectedLoop, boolean slash, ActionArt art) {
+        var bounds = new AtlasBounds(0, 0, width, height, width, height, false);
+        var errors = art != null && art.event != null
+            ? SpriteMetadataValidator.validateAction(json, bounds, art.event)
+            : SpriteMetadataValidator.validate(json, bounds, slash);
         if (!errors.isEmpty()) throw new IllegalArgumentException(source + ": " + String.join("; ", errors));
         var parsed = new JsonReader().parse(json);
         int size = parsed.getInt("cellSize");
@@ -78,7 +106,18 @@ public final class ActorClipData {
                 if (slash && !anchors.containsKey("weapon")) {
                     throw new IllegalArgumentException(source + ": missing weapon anchor in " + name + " frame " + frames.size());
                 }
-                if (event != null && !(expectedLoop && frameCount == 4 && ActorLocomotion.FOOTFALL.equals(event))
+                if (art != null) {
+                    if (!anchors.keySet().containsAll(art.anchors)) {
+                        throw new IllegalArgumentException(source + ": missing anchor in " + name + " frame " + frames.size());
+                    }
+                    if (art.anchors.size() == 2 && anchors.get("hand").equals(anchors.get("ground"))) {
+                        throw new IllegalArgumentException(source + ": hand and ground anchors must be distinct");
+                    }
+                    if (entry.getInt("column") != frames.size()) {
+                        throw new IllegalArgumentException(source + ": expected sequential columns");
+                    }
+                }
+                if (art == null && event != null && !(expectedLoop && frameCount == 4 && ActorLocomotion.FOOTFALL.equals(event))
                     && (!SwordSwing.CONTACT_EVENT.equals(event) || !anchors.containsKey("bladeContact"))) {
                     throw new IllegalArgumentException(source + ": " + name + " cut requires blade-contact and a bladeContact anchor");
                 }
@@ -87,7 +126,11 @@ public final class ActorClipData {
             }
             rows.put(facing, new Row(new AnimationClip(timings, looping), List.copyOf(frames)));
         }
-        return new ActorClipData(size, point(parsed.get("pivot")), rows);
+        Point pivot = point(parsed.get("pivot"));
+        if (art != null && !pivot.equals(new Point(16, 28))) {
+            throw new IllegalArgumentException(source + ": action must preserve Rowan's [16,28] foot pivot");
+        }
+        return new ActorClipData(size, pivot, rows);
     }
 
     private static Point point(JsonValue p) { return new Point(p.getInt(0), p.getInt(1)); }

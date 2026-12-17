@@ -14,6 +14,7 @@ public interface PlayDebugView {
     record Pivot(float x, float y) {}
     enum ActorPreview { NONE, STAGGER, FALL, RESET }
     default ActorPreview actorPreview() { return ActorPreview.NONE; }
+    default CombatArtPreview.Request combatArtPreview() { return CombatArtPreview.Request.NONE; }
     default boolean testStrike() { return false; }
     default boolean audioProbe() { return false; }
     default boolean hudStatsPreview() { return false; }
