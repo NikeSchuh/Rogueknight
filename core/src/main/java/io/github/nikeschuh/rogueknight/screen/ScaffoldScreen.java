@@ -56,6 +56,7 @@ import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Attribute;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Source;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.SourceKind;
 import io.github.nikeschuh.rogueknight.content.ContentId;
+import io.github.nikeschuh.rogueknight.knowledge.FactReveal;
 import com.badlogic.gdx.utils.Align;
 import io.github.nikeschuh.rogueknight.combat.BossPhases;
 import io.github.nikeschuh.rogueknight.combat.CombatResources;
@@ -128,6 +129,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final Supplier<String> pauseError;
     private long lastFrameNanos;
     private String lastAction = "";
+    private String pendingDiscovery;
     private BrazierChoice brazierSelection;
     private OrthogonalTiledMapRenderer mapRenderer;
     private RoomDepthRenderer depthRenderer;
@@ -790,6 +792,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
+            EvidenceView.draw(batch, combatPixel, room.evidenceMarkers());
             if (floorZone != null) floorZone.draw(batch, combatPixel, access.reducedFlashes());
             if (enemyPreview != null) enemyPreview.drawWarning(batch, combatPixel, access.reducedFlashes());
             for (var enemy : encounterEnemies) enemy.drawWarning(batch, combatPixel, access.reducedFlashes());
@@ -861,10 +864,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     new ContentId("rogueknight:shrine/" + selectedTarget.id()));
                 return;
             }
+            var source = travel.room().factSource(selectedTarget.id());
+            if (source != null) inspectEvidence(source);
             if (travel.currentRoom().equals(RoomTravel.ENTRY) && selectedTarget.id().equals("brazier")) {
                 inspectBrazier();
                 return;
             }
+            if (source != null) return;
             pendingArrival = travel.enter(selectedTarget.id()).orElse(null);
             if (pendingArrival == null) {
                 String practiceAction = training == null ? null : training.interact(selectedTarget.id());
@@ -873,8 +879,17 @@ public final class ScaffoldScreen extends ScreenAdapter {
         }
     }
 
+    private void inspectEvidence(ContentId source) {
+        var result = FactReveal.inspect(assets.content(), runProgress, source);
+        lastAction = result.knownHere().get(0).observation();
+        if (!result.discovered().isEmpty()) {
+            pendingDiscovery = result.discovered().get(0).name();
+            hud.showNotice("Discovered: " + pendingDiscovery, true);
+        } else hud.showNotice("Already recorded: " + result.knownHere().get(0).name(), true);
+        Gdx.app.log("Knowledge", result.source().id() + " revealed " + result.discovered().size() + " new fact(s)");
+    }
+
     private void inspectBrazier() {
-        runProgress.discover(BrazierChoice.INSPECTED);
         if (runProgress.flag(BrazierChoice.DECISION)) {
             var choice = runProgress.flag(BrazierChoice.BANK.flag) ? BrazierChoice.BANK : BrazierChoice.TEND;
             hud.showNotice("Brazier: " + choice.label, true);
@@ -1121,6 +1136,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     public void saveMessage(String text, boolean success) { hud.showNotice(text, success); }
+
+    public void autosaveComplete() {
+        saveMessage(pendingDiscovery == null ? "Progress autosaved" : "Discovered: " + pendingDiscovery + " (saved)", true);
+        pendingDiscovery = null;
+    }
+
+    public void manualSaveComplete() { pendingDiscovery = null; }
 
     @Override
     public void dispose() {

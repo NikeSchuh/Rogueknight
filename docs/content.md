@@ -25,3 +25,19 @@ On macOS/Linux use `./gradlew`. The default mode is `release`. In development, a
 ## Headless test replay (T018)
 
 Run `gradlew.bat :core:verifyTestReplay` (or `./gradlew :core:verifyTestReplay`) to record one second of scripted movement and attack inputs. The command writes `core/build/replays/test-session.json`: version 1, the signed 64-bit run seed, and one input record per fixed tick with movement axes and an attack-press flag. It reloads the file and replays it from a fresh simulation without a renderer or a wall clock. It fails unless final positions, total ticks, attack and strike counts, loot roll counts, and ordered outcomes match the original session. This records a headless test scenario, not saves or arbitrary live desktop runs.
+
+## Journal facts
+
+A `fact-source` gives a piece of evidence a stable ID and readable name.
+A `fact` names one or more source IDs and records a plain **observation**, an
+optional **interpretation**, and a journal category: `world`, `combat`,
+`people`, or `oaths`. Keep the observation to what Rowan can see, hear or read;
+keep conclusions separate. For example, warm coals under ash are observable;
+why the keeper banked them is an interpretation.
+
+In Tiled, attach a namespaced `factSource` to an interactable. A new source
+can reveal one or more facts; each fact is stored in the save only once by its
+stable ID. Seeing another source for that fact does not duplicate its journal
+entry or queue another autosave. The record's list names authored alternatives,
+not evidence the player has personally visited. Try inspecting the brazier and
+reading the keeper's slate in Ashwick Entry in either order.

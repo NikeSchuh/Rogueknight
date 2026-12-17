@@ -1,0 +1,34 @@
+[
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/ashwick-embers",
+    "name": "Ashwick brazier embers"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/ashwick-keeper-slate",
+    "name": "Ashwick keeper's slate"
+  },
+  {
+    "type": "fact",
+    "id": "rogueknight:fact/ashwick-brazier",
+    "name": "Banked embers",
+    "sources": ["rogueknight:source/ashwick-embers", "rogueknight:source/ashwick-keeper-slate"],
+    "observation": "The Ashwick brazier holds warm coals under its ash.",
+    "interpretation": "The keeper may have banked the embers so the next traveler could relight them.",
+    "category": "world"
+  },
+  {
+    "type": "fact-source",
+    "id": "rogueknight:source/bellguard-witness",
+    "name": "Bellguard windup witnessed"
+  },
+  {
+    "type": "fact",
+    "id": "rogueknight:fact/bellguard-windup",
+    "name": "The Bellguard plants its foot",
+    "sources": ["rogueknight:source/bellguard-witness"],
+    "observation": "The Bellguard plants its leading foot before the sweep.",
+    "category": "combat"
+  }
+]

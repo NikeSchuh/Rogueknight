@@ -6,6 +6,11 @@ import com.badlogic.gdx.utils.SerializationException;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog.Encounter;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog.Enemy;
 
+import io.github.nikeschuh.rogueknight.knowledge.FactRecord;
+import io.github.nikeschuh.rogueknight.knowledge.FactSource;
+import java.util.Locale;
+import java.util.Optional;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -51,6 +56,8 @@ public final class ContentLoader {
         var definitions = new LinkedHashMap<ContentId, Location>();
         var enemies = new LinkedHashMap<ContentId, Enemy>();
         var encounters = new LinkedHashMap<ContentId, Encounter>();
+        var facts = new LinkedHashMap<ContentId, FactRecord>();
+        var factSources = new LinkedHashMap<ContentId, FactSource>();
         for (var source : files) {
             var records = parse(source);
             if (records == null || !records.isArray()) {
@@ -75,6 +82,8 @@ public final class ContentLoader {
                 switch (string(record.get("type"), location, "type")) {
                     case "enemy" -> addEnemy(enemies, record, location, id, name);
                     case "encounter" -> encounters.put(id, readEncounter(record, location, id, name));
+                    case "fact" -> facts.put(id, readFact(record, location, id, name));
+                    case "fact-source" -> factSources.put(id, new FactSource(id, name));
                     default -> throw location.error("unsupported type '" + record.get("type").asString() + "'");
                 }
             }
@@ -92,7 +101,41 @@ public final class ContentLoader {
                 }
             }
         }
-        return new ContentCatalog(enemies, encounters);
+        for (var fact : facts.values()) {
+            var location = definitions.get(fact.id());
+            for (var source : fact.sources()) {
+                if (!factSources.containsKey(source)) {
+                    String detail = definitions.containsKey(source) ? "expected fact-source for '" + source + "'"
+                        : "unresolved fact source '" + source + "'";
+                    throw location.error(detail);
+                }
+            }
+        }
+        return new ContentCatalog(enemies, encounters, facts, factSources);
+    }
+
+    private static FactRecord readFact(JsonValue record, Location location, ContentId id, String name) {
+        var sourceValues = record.get("sources");
+        if (sourceValues == null || !sourceValues.isArray() || sourceValues.size == 0) {
+            throw location.error("sources must be a non-empty array of namespaced IDs");
+        }
+        var sources = new java.util.LinkedHashSet<ContentId>();
+        for (var entry : sourceValues) {
+            var source = id(entry, location, "sources");
+            if (!sources.add(source)) throw location.error("duplicate fact source '" + source + "'");
+        }
+        var categoryText = string(record.get("category"), location, "category");
+        FactRecord.Category category;
+        try {
+            category = FactRecord.Category.valueOf(categoryText.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException error) {
+            throw location.error("unknown journal category '" + categoryText + "'");
+        }
+        var interpretation = record.get("interpretation");
+        return new FactRecord(id, name, List.copyOf(sources),
+            string(record.get("observation"), location, "observation"),
+            interpretation == null ? Optional.empty() : Optional.of(string(interpretation, location, "interpretation")),
+            category);
     }
 
     private static void addEnemy(java.util.Map<ContentId, Enemy> enemies, JsonValue record,

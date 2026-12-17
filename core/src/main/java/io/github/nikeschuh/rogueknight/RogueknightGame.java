@@ -740,6 +740,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         slots.write(activeSlot, snapshot);
         activeSave = snapshot;
         playScreen.autosave().saved();
+        playScreen.manualSaveComplete();
         nextAutosaveAttempt = 0;
     }
 
@@ -750,7 +751,7 @@ public final class RogueknightGame extends ApplicationAdapter {
         try {
             if (playScreen.autosave().flush(() -> playScreen.autosaveSnapshot(activeSave),
                     snapshot -> slots.write(activeSlot, snapshot))) {
-                playScreen.saveMessage("Progress autosaved", true);
+                playScreen.autosaveComplete();
                 Gdx.app.log("Save", "Progress autosaved to slot " + activeSlot);
             }
             nextAutosaveAttempt = 0;

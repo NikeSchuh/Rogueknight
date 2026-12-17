@@ -24,6 +24,8 @@ public final class RoomMap {
     private final int enemyCap;
     private final int safeArrivalRadius;
     private final List<InteractionTargeting.Target> shrines = new ArrayList<>();
+    private final Map<String, ContentId> factSources = new LinkedHashMap<>();
+    private final List<InteractionTargeting.Target> evidenceMarkers = new ArrayList<>();
     private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
     private final Map<String, DoorLink> doors = new LinkedHashMap<>();
     public record DoorLink(ContentId destinationRoom, String destinationSpawn, String arrivalDoor) {}
@@ -113,6 +115,17 @@ public final class RoomMap {
             var previous = targets.putIfAbsent(id,
                 new InteractionTargeting.Target(id, prompt, new Box(b.x, b.y, b.width, b.height)));
             if (previous != null) throw new IllegalArgumentException(file + ": duplicate interactable '" + id + "'");
+            var source = object.getProperties().get("factSource", String.class);
+            if (source != null) {
+                try { factSources.put(id, new ContentId(source)); }
+                catch (IllegalArgumentException error) {
+                    throw new IllegalArgumentException(file + ": interactable '" + id + "': " + error.getMessage(), error);
+                }
+            }
+            if (Boolean.TRUE.equals(object.getProperties().get("evidenceMarker", Boolean.class))) {
+                if (source == null) throw new IllegalArgumentException(file + ": evidence marker '" + id + "' has no factSource");
+                evidenceMarkers.add(targets.get(id));
+            }
             var destination = object.getProperties().get("destinationRoom", String.class);
             var arrival = object.getProperties().get("destinationSpawn", String.class);
             var reverse = object.getProperties().get("arrivalDoor", String.class);
@@ -139,6 +152,10 @@ public final class RoomMap {
         }
         return List.copyOf(targets.values());
     }
+
+    public Map<String, ContentId> factSources() { return Map.copyOf(factSources); }
+    public ContentId factSource(String target) { return factSources.get(target); }
+    public List<InteractionTargeting.Target> evidenceMarkers() { return List.copyOf(evidenceMarkers); }
 
     public Spawn shrineSpawn(ContentId shrineId) { return shrineSpawns.get(shrineId); }
 

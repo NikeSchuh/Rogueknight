@@ -51,6 +51,8 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.title.ashwick-hearth` | `title/hearth.png` | Original Cortex-directed illustration for T075 | In-repo art; no separate public reuse license declared. | 480 × 270 PNG, nearest, no mipmaps. |
 | `art.title.ashwick-flame` | `title/hearth.json` and 5 `flame-*.png` frames | Original Cortex-authored overlays for T075 | In-repo art; no separate public reuse license declared. | 43 × 27 RGBA PNG, nearest; 805 ms loop. |
 
+| `art.prop.ashwick-keeper-slate` | `EvidenceView` pixel rectangles | Original procedural slate for T085 | In-repo art. | Native world-pixel shapes, nearest-sampled solid pixel. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist

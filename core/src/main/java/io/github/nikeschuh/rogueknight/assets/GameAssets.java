@@ -115,7 +115,15 @@ public final class GameAssets implements Disposable {
             var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));
             var loaded = Map.of(RoomTravel.ENTRY, entry, RoomTravel.COURTYARD, courtyard);
             RoomTravel.verifyLinks(loaded);
-            for (var candidate : loaded.values()) EncounterSpawns.validate(candidate, content);
+            for (var candidate : loaded.values()) {
+                EncounterSpawns.validate(candidate, content);
+                candidate.factSources().forEach((target, id) -> {
+                    if (content.factSource(id).isEmpty() || content.factsFrom(id).isEmpty()) {
+                        throw new IllegalArgumentException(candidate.source() + ": interactable '" + target
+                            + "' has an unlinked fact source '" + id + "'");
+                    }
+                });
+            }
             rooms = loaded;
             room = entry;
             Gdx.app.log("Room", "Loaded " + ROOM + ": " + room.collision().size() + " collision rectangles, "

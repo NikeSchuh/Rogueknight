@@ -30,9 +30,13 @@ public final class RunProgress {
     public Shrine shrine() { return shrine; }
     public AutosaveQueue autosave() { return autosave; }
 
-    public void discover(ContentId fact) {
-        if (discoveries.add(fact)) autosave.request(AutosaveQueue.Reason.DISCOVERY);
+    public boolean discover(ContentId fact) {
+        if (!discoveries.add(fact)) return false;
+        autosave.request(AutosaveQueue.Reason.DISCOVERY);
+        return true;
     }
+
+    public Set<ContentId> discoveries() { return Set.copyOf(discoveries); }
 
     public boolean commitChoice(ContentId decision, ContentId option) {
         if (!claimFlag(decision)) return false;

@@ -7,7 +7,6 @@ enum BrazierChoice {
     TEND("Keep the flame lit", "rogueknight:choice/ashwick-brazier/tend"),
     BANK("Bank the embers", "rogueknight:choice/ashwick-brazier/bank");
 
-    static final ContentId INSPECTED = new ContentId("rogueknight:fact/ashwick-brazier");
     static final ContentId DECISION = new ContentId("rogueknight:choice/ashwick-brazier");
     final String label;
     final ContentId flag;

@@ -1,4 +1,5 @@
 [
   "content/encounters.json",
-  "content/enemies.json"
+  "content/enemies.json",
+  "content/facts.json"
 ]
