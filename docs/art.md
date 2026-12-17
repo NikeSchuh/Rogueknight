@@ -2,6 +2,8 @@
 
 The world should feel damp, old, and mostly unlit. Combat should still read at a glance. Use the three references for camera, atmosphere, and value contrast, not for copying character designs, layouts, effects, or UI.
 
+Register all returned art and audio on arrival in the [asset register](asset-register.md).
+
 ## What to take from each reference
 
 | Reference | Direction for Rogueknight |
