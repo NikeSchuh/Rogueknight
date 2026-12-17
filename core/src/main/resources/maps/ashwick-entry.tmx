@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="39">
- <properties><property name="title" value="Ashwick Entry"/></properties>
+ <properties>
+  <property name="title" value="Ashwick Entry"/>
+  <property name="fogTint" value="637787"/>
+  <property name="fogDensity" type="float" value="0.32"/>
+ </properties>
  <tileset firstgid="1" name="Ashwick" tilewidth="16" tileheight="16" tilecount="24" columns="4">
   <image source="ashwick-tiles.png" width="64" height="96"/>
  </tileset>

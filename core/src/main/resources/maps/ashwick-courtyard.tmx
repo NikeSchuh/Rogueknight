@@ -4,6 +4,8 @@
   <property name="enemyCap" type="int" value="2"/>
   <property name="safeArrivalRadius" type="int" value="96"/>
   <property name="title" value="Ashwick Courtyard"/>
+  <property name="fogTint" value="64765e"/>
+  <property name="fogDensity" type="float" value="0.48"/>
   <property name="dummyHealth" type="int" value="150"/>
   <property name="dummyArmor" type="int" value="0"/>
   <property name="dummyPhysical" type="int" value="0"/>

@@ -62,3 +62,23 @@ Foreground actor pixels, warning outlines, and their timers erase the mask
 where they draw. A steady one-pixel warning border follows the actual collision
 footprint, with a dark outer keyline for contrast even with Reduced Flashes enabled. Reduced Flashes also dims
 hit sparks. The HUD still bypasses all world postprocessing.
+
+### Atmospheric fog
+
+Fog rasterizes density into a 160 × 90 target (one quarter of world resolution).
+Smooth, stationary banks follow room coordinates, with soft falloff at room edges
+and lighter coverage around Rowan. Linear sampling softens the density field only;
+world sprites retain nearest-neighbor pixels. Fog mixes the already lit world
+toward the room's authored biome tint. Ashwick Entry has slate-blue haze, while
+the courtyard has denser green-gray mist.
+
+Set Tiled map properties `fogTint` (six-digit RGB) and `fogDensity` (float from 0
+to 0.60) together. Maps without either property remain clear. **Options →
+Accessibility → Atmospheric fog** switches it off across saves on this installation.
+When off, the density pass is skipped and the world composite bypasses fog.
+
+The effects buffer uses a separate alpha channel to keep complete hazard
+footprints, keylines and countdowns above fog without altering emissive protection.
+HUD, overlays and menus still draw after the world composite. The OpenGL verifier
+checks the 160 × 90 field, gradual falloff, biome tint, marker/UI color preservation,
+disable/re-enable behavior and GPU cleanup.

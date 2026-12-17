@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+import io.github.nikeschuh.rogueknight.world.FogProfile;
 import io.github.nikeschuh.rogueknight.world.LightOcclusion.Prepared;
 import io.github.nikeschuh.rogueknight.world.PointLight;
 
@@ -24,6 +25,7 @@ final class WorldLighting implements Disposable {
         .addBasicStencilRenderBuffer()
         .build();
     private final WorldEmissive emissive = new WorldEmissive();
+    private final WorldFog fog = new WorldFog();
     private final ShapeRenderer shadowMesh = new ShapeRenderer();
     private final Texture falloff = createFalloff();
     private final ShaderProgram shader = createShader();
@@ -104,7 +106,16 @@ final class WorldLighting implements Disposable {
     }
 
     void renderEmissive(SpriteBatch batch, Runnable sources, Runnable protection) {
-        emissive.render(batch, sources, protection);
+        renderEmissive(batch, sources, protection, null);
+    }
+
+    void renderEmissive(SpriteBatch batch, Runnable sources, Runnable emissionProtection, Runnable fogProtection) {
+        emissive.render(batch, sources, emissionProtection, fogProtection);
+    }
+
+    void renderFog(SpriteBatch batch, Texture white, FogProfile profile, boolean enabled, double left, double bottom,
+                   float roomWidth, float roomHeight, double playerX, double playerY) {
+        fog.render(batch, white, profile, enabled, left, bottom, roomWidth, roomHeight, playerX, playerY);
     }
 
     ShaderProgram shader() { return shader; }
@@ -120,6 +131,7 @@ final class WorldLighting implements Disposable {
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
         shader.setUniformi("u_lights", 1);
         emissive.bindForComposite(shader);
+        fog.bindForComposite(shader);
         // Keep player silhouettes, collision boundaries, and attack cues readable away from lights.
         shader.setUniformf("u_ambient", .52f, .52f, .60f);
     }
@@ -163,8 +175,11 @@ final class WorldLighting implements Disposable {
             falloff.dispose();
             shadowMesh.dispose();
         } finally {
-            try { emissive.dispose(); }
-            finally { buffer.dispose(); }
+            try { fog.dispose(); }
+            finally {
+                try { emissive.dispose(); }
+                finally { buffer.dispose(); }
+            }
         }
     }
 }

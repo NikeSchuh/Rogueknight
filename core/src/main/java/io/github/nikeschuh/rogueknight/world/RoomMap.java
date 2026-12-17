@@ -22,6 +22,7 @@ public final class RoomMap {
 
     private final TiledMap map;
     private final String source;
+    private final FogProfile fog;
     private final List<RoomLights.Source> lights;
     private final List<PointLight> pointLights;
     private final List<LightOcclusion.Prepared> occludedLights;
@@ -50,6 +51,7 @@ public final class RoomMap {
     public RoomMap(String file, TiledMap map) {
         this.map = map;
         source = file;
+        fog = FogProfile.read(file, map.getProperties());
         lights = RoomLights.read(file, map);
         pointLights = lights.stream().map(RoomLights.Source::light).toList();
         hasSpellWisps = lights.stream().anyMatch(RoomLights.Source::spellWisp);
@@ -119,6 +121,7 @@ public final class RoomMap {
     }
 
     public String source() { return source; }
+    public FogProfile fog() { return fog; }
     public List<RoomLights.Source> lights() { return lights; }
     public List<PointLight> pointLights() { return pointLights; }
     public List<LightOcclusion.Prepared> occludedLights() { return occludedLights; }

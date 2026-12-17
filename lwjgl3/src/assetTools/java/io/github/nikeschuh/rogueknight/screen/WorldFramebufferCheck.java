@@ -12,7 +12,9 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
+import io.github.nikeschuh.rogueknight.world.FogProfile;
 import io.github.nikeschuh.rogueknight.combat.DamageFormula.Defense;
 import io.github.nikeschuh.rogueknight.combat.EnemyPerception.Point;
 import io.github.nikeschuh.rogueknight.combat.Faction;
@@ -99,6 +101,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         if (step <= 1) {
             verifyLighting(bounds, bounds.width() / 640);
             verifyEmission(bounds, bounds.width() / 640);
+            verifyFog(bounds, bounds.width() / 640);
         }
         if (++step < SIZES.length) {
             require(Gdx.graphics.setWindowedMode(SIZES[step][0], SIZES[step][1]), "Window resize failed");
@@ -230,6 +233,86 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
             && maskHandles[1] != 0 && !Gdx.gl.glIsTexture(maskHandles[1]), "Emissive GL resources leaked");
     }
 
+    private void verifyFog(WorldViewport.Bounds bounds, int scale) {
+        var lights = new WorldLighting();
+        var white = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        white.drawPixel(0, 0, 0xffffffff);
+        var pixel = new Texture(white);
+        white.dispose();
+        int fogTexture;
+        try {
+            var projection = new Matrix4().setToOrtho2D(0, 0, 640, 360);
+            var point = new Point(146.5, 96.5);
+            var warning = new GroundWarningRenderer(new GroundFootprint.Circle(point, 11.5), point);
+            batch.setProjectionMatrix(projection);
+            world.begin();
+            try {
+                ScreenUtils.clear(.28f, .28f, .28f, 1);
+                warning.drawFill(batch, pixel, 20, 40, false, true);
+                warning.drawCue(batch, pixel, 20, 40);
+            } finally {
+                world.end();
+            }
+            lights.render(batch, List.of(), 0, 0);
+            world.present(batch, bounds, lights);
+            int background = sample(bounds, scale, 125, 97);
+            int fill = sample(bounds, scale, 145, 97);
+            int outline = sample(bounds, scale, 135, 96);
+            int cue = sample(bounds, scale, 141, 119);
+
+            var greenTint = new FogProfile(0x94b899, .56f);
+            batch.setProjectionMatrix(projection);
+            lights.renderEmissive(batch, () -> {}, () -> {}, () -> {
+                warning.protectFog(batch, pixel);
+                warning.drawCue(batch, pixel, 20, 40);
+            });
+            lights.renderFog(batch, pixel, greenTint, true, 0, 0, 640, 360, 590, 330);
+            world.present(batch, bounds, lights);
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE3);
+            try {
+                fogTexture = GL11.glGetInteger(GL20.GL_TEXTURE_BINDING_2D);
+                require(fogTexture != 0 && GL11.glGetTexLevelParameteri(GL20.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) == 160
+                    && GL11.glGetTexLevelParameteri(GL20.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) == 90,
+                    "Atmospheric fog is not rasterized at 160×90");
+            } finally {
+                Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+            }
+            int offEdge = sample(bounds, scale, 0, 97);
+            int thinEdge = sample(bounds, scale, 13, 97);
+            int thickEdge = sample(bounds, scale, 27, 97);
+            int greenFog = sample(bounds, scale, 125, 97);
+            require(offEdge == background && red(thinEdge) > red(background) && red(thickEdge) > red(thinEdge)
+                && red(greenFog) > red(thickEdge) && green(greenFog) > red(greenFog) + 10,
+                "Atmosphere did not tint the floor or soften toward the room edge");
+            require(sample(bounds, scale, 145, 97) == fill && sample(bounds, scale, 135, 96) == outline
+                && sample(bounds, scale, 141, 119) == cue, "Fog tinted a hazard footprint, outline, or countdown");
+
+            int hudX = bounds.x() + 125 * scale, hudY = bounds.y() + 97 * scale;
+            batch.begin();
+            batch.draw(pixel, hudX, hudY, 1, 1);
+            batch.end();
+            require(pixel(hudX, hudY) == 0xffffffff, "Fog tinted the native HUD over an active bank");
+
+            batch.setProjectionMatrix(projection);
+            lights.renderFog(batch, pixel, greenTint, false, 0, 0, 640, 360, 590, 330);
+            world.present(batch, bounds, lights);
+            require(sample(bounds, scale, 125, 97) == background, "Disabled fog left stale density in the composite");
+
+            batch.setProjectionMatrix(projection);
+            lights.renderEmissive(batch, () -> {}, () -> {});
+            lights.renderFog(batch, pixel, new FogProfile(0x687ac3, .56f), true, 0, 0, 640, 360, 590, 330);
+            world.present(batch, bounds, lights);
+            int blueFog = sample(bounds, scale, 125, 97);
+            require(blue(blueFog) > blue(greenFog) + 10 && green(blueFog) < green(greenFog) - 10,
+                "Re-enabled fog did not switch biome tint");
+            require(sample(bounds, scale, 145, 97) != fill, "Old hazard fog protection survived an empty frame");
+        } finally {
+            pixel.dispose();
+            lights.dispose();
+        }
+        require(!Gdx.gl.glIsTexture(fogTexture), "Fog color target leaked");
+    }
+
     private void verifyPillar(WorldViewport.Bounds bounds, int scale, WorldLighting lights,
                               List<PointLight> emitters, int ambient) {
         var pillar = List.of(new RoomMap.Box(220, 96, 10, 16));
@@ -267,6 +350,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
     }
 
     private static int red(int rgba) { return rgba >>> 24; }
+    private static int green(int rgba) { return rgba >>> 16 & 255; }
     private static int blue(int rgba) { return rgba >>> 8 & 255; }
 
     @Override public void dispose() {
@@ -276,6 +360,7 @@ public final class WorldFramebufferCheck extends ApplicationAdapter {
         Gdx.app.log("Framebuffer", "Verified 640×360 rendering, upright nearest presentation, two resizes, and GL disposal.");
         Gdx.app.log("Lighting", "Verified additive color, fixed pillar shadow through camera shifts, independent emitters, and untinted UI at 2× and 1×.");
         Gdx.app.log("Emission", "Verified the brightness cap, ambient-only reduced-flashes warning contrast, silhouette/cue protection, mask clearing, and GL disposal.");
+        Gdx.app.log("Fog", "Verified 160×90 density, soft edge, biome tints, exact marker and UI preservation, bypass, and disposal.");
     }
 
     private static int pixel(int x, int y) {

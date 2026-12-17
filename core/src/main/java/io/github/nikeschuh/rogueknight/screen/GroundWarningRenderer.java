@@ -81,6 +81,14 @@ final class GroundWarningRenderer {
         batch.end();
     }
 
+    void protectFog(SpriteBatch batch, Texture pixel) {
+        batch.begin();
+        batch.setColor(1, 1, 1, 1);
+        drawRuns(batch, pixel, fill);
+        drawRuns(batch, pixel, keyline);
+        batch.end();
+    }
+
     void protectOutline(SpriteBatch batch, Texture pixel) {
         batch.begin();
         batch.setColor(1, 1, 1, 1);

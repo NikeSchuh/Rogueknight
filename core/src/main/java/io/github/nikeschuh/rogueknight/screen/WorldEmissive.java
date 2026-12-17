@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-/** Pixel-aligned emission. Drawing protected foreground shapes erases only their covered mask pixels. */
+/** Pixel-aligned emission in RGB and independent fog-protection coverage in alpha. */
 final class WorldEmissive implements Disposable {
     private static final int TEXTURE_UNIT = 2;
     private final FrameBuffer buffer = new FrameBuffer(Pixmap.Format.RGBA8888,
@@ -18,7 +18,7 @@ final class WorldEmissive implements Disposable {
     private Texture sampled;
     private boolean ready;
 
-    void render(SpriteBatch batch, Runnable sources, Runnable protection) {
+    void render(SpriteBatch batch, Runnable sources, Runnable emissionProtection, Runnable fogProtection) {
         int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
         int srcAlpha = batch.getBlendSrcFuncAlpha(), dstAlpha = batch.getBlendDstFuncAlpha();
         float packed = batch.getPackedColor();
@@ -28,10 +28,14 @@ final class WorldEmissive implements Disposable {
         try {
             ScreenUtils.clear(0, 0, 0, 0);
             batch.enableBlending();
-            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+            batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ZERO, GL20.GL_ONE);
             sources.run();
-            batch.setBlendFunction(GL20.GL_ZERO, GL20.GL_ONE_MINUS_SRC_ALPHA);
-            protection.run();
+            batch.setBlendFunctionSeparate(GL20.GL_ZERO, GL20.GL_ONE_MINUS_SRC_ALPHA, GL20.GL_ZERO, GL20.GL_ONE);
+            emissionProtection.run();
+            if (fogProtection != null) {
+                batch.setBlendFunctionSeparate(GL20.GL_ZERO, GL20.GL_ONE, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+                fogProtection.run();
+            }
             ready = true;
         } finally {
             batch.setPackedColor(packed);

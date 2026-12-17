@@ -24,6 +24,8 @@ class AccessibilityTest {
                 default -> throw new UnsupportedOperationException();
             });
         var options = new AccessOptions(prefs);
+        assertTrue(options.atmosphericFog());
+        options.adjust(Option.ATMOSPHERIC_FOG, 1);
         options.adjust(Option.TEXT_SCALE, 2);
         options.adjust(Option.TEXT_SPEED, -1);
         options.adjust(Option.REDUCED_FLASHES, 1);
@@ -35,6 +37,9 @@ class AccessibilityTest {
         assertTrue(reloaded.reducedFlashes());
         assertEquals(0f, reloaded.cameraShake());
         assertTrue(reloaded.soundCues());
+        assertFalse(reloaded.atmosphericFog());
+        reloaded.adjust(Option.ATMOSPHERIC_FOG, 1);
+        assertTrue(new AccessOptions(prefs).atmosphericFog());
     }
 
     @Test

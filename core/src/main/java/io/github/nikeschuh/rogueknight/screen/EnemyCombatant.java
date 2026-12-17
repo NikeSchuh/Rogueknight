@@ -172,6 +172,13 @@ final class EnemyCombatant {
         }
     }
 
+    void protectFog(SpriteBatch batch, Texture pixel) {
+        if (warningVisible()) {
+            warning.protectFog(batch, pixel);
+            drawCue(batch, pixel);
+        }
+    }
+
     void protectWarning(SpriteBatch batch, Texture pixel) {
         if (warningVisible()) {
             warning.protectOutline(batch, pixel);

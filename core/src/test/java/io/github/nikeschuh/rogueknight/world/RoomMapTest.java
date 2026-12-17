@@ -60,6 +60,19 @@ final class RoomMapTest {
         assertTrue(error.getMessage().contains("maps/test.tmx: invalid light 'broken'"));
     }
 
+    @Test
+    void fogProfileReadsBiomeTintAndRejectsBrokenMapProperties() {
+        var map = fixture();
+        addSpawn(map, "player");
+        assertEquals(FogProfile.CLEAR, new RoomMap("maps/test.tmx", map).fog());
+        map.getProperties().put("fogTint", "64765e");
+        map.getProperties().put("fogDensity", .48f);
+        assertEquals(new FogProfile(0x64765e, .48f), new RoomMap("maps/test.tmx", map).fog());
+        map.getProperties().put("fogDensity", Float.NaN);
+        var error = assertThrows(IllegalArgumentException.class, () -> new RoomMap("maps/test.tmx", map));
+        assertTrue(error.getMessage().contains("maps/test.tmx: fogTint"));
+    }
+
     private static void addLight(TiledMap map, String id, float radius) {
         var layer = new MapLayer();
         layer.setName("lights");

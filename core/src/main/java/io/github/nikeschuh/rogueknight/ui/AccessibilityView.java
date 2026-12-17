@@ -9,8 +9,8 @@ public final class AccessibilityView {
     private static final int W = 556;
     private static final int H = 388;
     private static final int START = 94;
-    private static final int STEP = 38;
-    private static final int BUTTON = 34;
+    private static final int STEP = 33;
+    private static final int BUTTON = 29;
     public static final int BACK = AccessOptions.Option.values().length;
     private AccessibilityView() {}
 
@@ -36,7 +36,7 @@ public final class AccessibilityView {
             int y = top - START - i * STEP - BUTTON;
             skin.getDrawable(i == selected ? "hover" : "panel").draw(batch, left + 20, y, W - 40, BUTTON);
             String label = i == BACK ? "Back" : fields[i].label + ":  < " + options.label(fields[i]) + " >";
-            font.draw(batch, label, left + 32, y + 26);
+            font.draw(batch, label, left + 32, y + 23);
         }
         font.setColor(.92f, .73f, .50f, 1f);
         font.draw(batch, TextReveal.at("Preview: The hearth is still warm.", previewTime, options.charsPerSecond()),

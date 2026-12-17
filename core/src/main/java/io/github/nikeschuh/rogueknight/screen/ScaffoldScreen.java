@@ -892,6 +892,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
             worldFramebuffer.end();
         }
         worldLighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
+        boolean fogEnabled = access.atmosphericFog() && room.fog().density() > 0;
+        worldLighting.renderFog(batch, combatPixel, room.fog(), fogEnabled, worldView.left(), worldView.bottom(),
+            room.width(), room.height(), actorX, actorY);
         worldLighting.renderEmissive(batch, () -> {
             ShrineView.drawEmissive(batch, combatPixel, room.shrines());
             drawWispEmission(room);
@@ -902,7 +905,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
             for (var enemy : encounterEnemies) protectEnemy(enemy);
             CombatPreview.dummies(batch, combatPixel, sparringTargets);
             RoomDepthRenderer.protectActor(batch, actorSprite, actorX, actorY);
-        });
+        }, fogEnabled ? () -> {
+            if (floorZone != null) floorZone.protectFog(batch, combatPixel);
+            if (enemyPreview != null) enemyPreview.protectFog(batch, combatPixel);
+            for (var enemy : encounterEnemies) enemy.protectFog(batch, combatPixel);
+        } : null);
         worldFramebuffer.present(batch, bounds, worldLighting);
     }
 
