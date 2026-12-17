@@ -6,6 +6,7 @@ import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
 
 import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
+import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -17,8 +18,8 @@ import java.util.Set;
 public record SaveSnapshot(int version, long seed, Shrine shrine, Player player,
                            Map<ContentId, ContentId> equipment, Map<ContentId, Boolean> worldFlags,
                            Set<ContentId> discoveredFacts, Map<ContentId, Set<Tile>> exploration, long playTicks, Instant savedAt,
-                           JournalNotes journal, AbilityLoadout loadout) {
-    public static final int CURRENT_VERSION = 2;
+                           JournalNotes journal, AbilityLoadout loadout, Inventory.Snapshot inventory) {
+    public static final int CURRENT_VERSION = 3;
 
     public record Shrine(ContentId roomId, ContentId shrineId) {
         public Shrine {
@@ -73,9 +74,17 @@ public record SaveSnapshot(int version, long seed, Shrine shrine, Player player,
             journal, AbilityLoadout.DEFAULT);
     }
 
+    public SaveSnapshot(int version, long seed, Shrine shrine, Player player,
+                        Map<ContentId, ContentId> equipment, Map<ContentId, Boolean> worldFlags,
+                        Set<ContentId> discoveredFacts, Map<ContentId, Set<Tile>> exploration, long playTicks, Instant savedAt,
+                        JournalNotes journal, AbilityLoadout loadout) {
+        this(version, seed, shrine, player, equipment, worldFlags, discoveredFacts, exploration, playTicks, savedAt,
+            journal, loadout, Inventory.Snapshot.EMPTY);
+    }
+
     public SaveSnapshot stamped(Instant time) {
         return new SaveSnapshot(version, seed, shrine, player, equipment, worldFlags, discoveredFacts, exploration,
-            playTicks, Objects.requireNonNull(time), journal, loadout);
+            playTicks, Objects.requireNonNull(time), journal, loadout, inventory);
     }
 
     public SaveSnapshot {
@@ -88,6 +97,7 @@ public record SaveSnapshot(int version, long seed, Shrine shrine, Player player,
         discoveredFacts = Set.copyOf(discoveredFacts);
         Objects.requireNonNull(journal, "journal").validate(discoveredFacts);
         Objects.requireNonNull(loadout, "loadout");
+        Objects.requireNonNull(inventory, "inventory");
         var copied = new LinkedHashMap<ContentId, Set<Tile>>();
         exploration.forEach((room, tiles) -> copied.put(room, Set.copyOf(tiles)));
         exploration = Map.copyOf(copied);

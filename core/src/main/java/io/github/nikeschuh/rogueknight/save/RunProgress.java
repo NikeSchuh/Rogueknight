@@ -3,6 +3,7 @@ package io.github.nikeschuh.rogueknight.save;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
 import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
+import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueNode;
 import java.util.List;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Player;
@@ -19,6 +20,7 @@ public final class RunProgress {
     private final SaveSnapshot base;
     private Shrine shrine;
     private AbilityLoadout loadout;
+    private final Inventory inventory;
     private final AutosaveQueue autosave = new AutosaveQueue();
     private ChoiceOutcomes outcomes;
     private final Map<ContentId, Boolean> flags;
@@ -33,6 +35,7 @@ public final class RunProgress {
         this.base = base;
         shrine = base.shrine();
         loadout = base.loadout();
+        inventory = new Inventory(base.inventory(), () -> autosave.request(AutosaveQueue.Reason.INVENTORY));
         flags = new HashMap<>(base.worldFlags());
         discoveries = new HashSet<>(base.discoveredFacts());
         base.journal().sources().forEach((fact, sources) -> factSources.put(fact, new HashMap<>(sources)));
@@ -51,6 +54,8 @@ public final class RunProgress {
     }
 
     public Map<ContentId, ContentId> equipment() { return base.equipment(); }
+
+    public Inventory inventory() { return inventory; }
 
     public AbilityLoadout loadout() { return loadout; }
 
@@ -219,6 +224,6 @@ public final class RunProgress {
         long prior = Math.max(0, base.playTicks());
         long playTicks = ticksSinceLoad > Long.MAX_VALUE - prior ? Long.MAX_VALUE : ticksSinceLoad + prior;
         return new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, base.seed(), checkpoint, player, base.equipment(), flags,
-            discoveries, exploration, playTicks, null, journal(), loadout);
+            discoveries, exploration, playTicks, null, journal(), loadout, inventory.snapshot());
     }
 }

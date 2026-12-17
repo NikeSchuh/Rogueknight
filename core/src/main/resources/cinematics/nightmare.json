@@ -17,28 +17,28 @@
     {
       "startTick": 0,
       "endTick": 120,
-      "asset": "cinematics/nightmare/01-ash.png",
+      "asset": "cinematics/nightmare/hearth-plate.png",
       "x": 0,
       "y": 0
     },
     {
       "startTick": 120,
       "endTick": 246,
-      "asset": "cinematics/nightmare/02-offer.png",
+      "asset": "cinematics/nightmare/hearth-plate.png",
       "x": 0,
       "y": 0
     },
     {
       "startTick": 246,
       "endTick": 372,
-      "asset": "cinematics/nightmare/03-seizure.png",
+      "asset": "cinematics/nightmare/hearth-plate.png",
       "x": 0,
       "y": 0
     },
     {
       "startTick": 372,
       "endTick": 474,
-      "asset": "cinematics/nightmare/04-thread.png",
+      "asset": "cinematics/nightmare/hearth-plate.png",
       "x": 0,
       "y": 0
     },
@@ -58,6 +58,291 @@
     }
   ],
   "sprites": [
+    {
+      "startTick": 120,
+      "endTick": 474,
+      "asset": "cinematics/nightmare/hearth-shadow.png",
+      "x": 0,
+      "y": 0,
+      "width": 320,
+      "height": 180,
+      "row": 0,
+      "pivotX": 0,
+      "pivotY": 180,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 120,
+      "endTick": 183,
+      "asset": "sprites/actors/elin-idle.png",
+      "x": 132,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 31
+        },
+        {
+          "column": 1,
+          "durationTicks": 16
+        }
+      ]
+    },
+    {
+      "startTick": 183,
+      "endTick": 246,
+      "asset": "sprites/actors/elin-turn.png",
+      "x": 132,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 5
+        },
+        {
+          "column": 1,
+          "durationTicks": 5
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        }
+      ]
+    },
+    {
+      "startTick": 144,
+      "endTick": 246,
+      "asset": "sprites/actors/veyr-arrival.png",
+      "x": 164,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 11
+        },
+        {
+          "column": 1,
+          "durationTicks": 9
+        },
+        {
+          "column": 2,
+          "durationTicks": 12
+        }
+      ]
+    },
+    {
+      "startTick": 246,
+      "endTick": 372,
+      "asset": "sprites/actors/elin-idle.png",
+      "x": 132,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 31
+        },
+        {
+          "column": 1,
+          "durationTicks": 16
+        }
+      ]
+    },
+    {
+      "startTick": 246,
+      "endTick": 372,
+      "asset": "sprites/actors/veyr-reach.png",
+      "x": 164,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 8
+        },
+        {
+          "column": 1,
+          "durationTicks": 8
+        },
+        {
+          "column": 2,
+          "durationTicks": 16
+        }
+      ]
+    },
+    {
+      "startTick": 387,
+      "endTick": 474,
+      "asset": "cinematics/nightmare/hearth-thread.png",
+      "x": 131,
+      "y": 55,
+      "width": 12,
+      "height": 8,
+      "row": 0,
+      "pivotX": 6,
+      "pivotY": 6,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 372,
+      "endTick": 402,
+      "asset": "sprites/actors/elin-walk.png",
+      "x": 129,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 7
+        },
+        {
+          "column": 1,
+          "durationTicks": 6
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        },
+        {
+          "column": 3,
+          "durationTicks": 6
+        }
+      ]
+    },
+    {
+      "startTick": 402,
+      "endTick": 426,
+      "asset": "sprites/actors/elin-walk.png",
+      "x": 121,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 7
+        },
+        {
+          "column": 1,
+          "durationTicks": 6
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        },
+        {
+          "column": 3,
+          "durationTicks": 6
+        }
+      ]
+    },
+    {
+      "startTick": 426,
+      "endTick": 474,
+      "asset": "sprites/actors/elin-walk.png",
+      "x": 113,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 7
+        },
+        {
+          "column": 1,
+          "durationTicks": 6
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        },
+        {
+          "column": 3,
+          "durationTicks": 6
+        }
+      ]
+    },
+    {
+      "startTick": 372,
+      "endTick": 474,
+      "asset": "sprites/actors/veyr-reach.png",
+      "x": 162,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 8
+        },
+        {
+          "column": 1,
+          "durationTicks": 8
+        },
+        {
+          "column": 2,
+          "durationTicks": 16
+        }
+      ]
+    },
     {
       "startTick": 546,
       "endTick": 660,
@@ -149,14 +434,19 @@
   ],
   "audio": [
     {
+      "tick": 58,
+      "asset": "cinematics/nightmare/dream-breath-reversed.wav",
+      "gain": 0.5
+    },
+    {
       "tick": 326,
-      "asset": "cinematics/nightmare/iron-bell.wav",
-      "gain": 0.56
+      "asset": "cinematics/nightmare/dream-bell-first.wav",
+      "gain": 0.64
     },
     {
       "tick": 474,
-      "asset": "cinematics/nightmare/iron-bell.wav",
-      "gain": 0.67
+      "asset": "cinematics/nightmare/dream-bell-cut.wav",
+      "gain": 0.78
     }
   ]
 }

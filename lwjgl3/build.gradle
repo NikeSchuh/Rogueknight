@@ -190,3 +190,11 @@ tasks.register('verifyNightmare', JavaExec) {
         args rootProject.file(providers.gradleProperty('nightmareScreenshot').get()).absolutePath
     }
 }
+
+tasks.register('verifyStarterStyles', JavaExec) {
+    group = 'verification'
+    description = 'Benchmark each starter style against the Ashwick dummy and one fixed watch enemy.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.screen.StarterStyleCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+}

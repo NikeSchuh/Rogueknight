@@ -24,7 +24,8 @@ public final class KeyBindings {
         JOURNAL(Action.JOURNAL, "Field journal", Keys.U),
         QUICK_ONE(Action.QUICK_ONE, "Quick slot 1", Keys.NUM_1),
         QUICK_TWO(Action.QUICK_TWO, "Quick slot 2", Keys.NUM_2),
-        QUICK_THREE(Action.QUICK_THREE, "Quick slot 3", Keys.NUM_3);
+        QUICK_THREE(Action.QUICK_THREE, "Quick slot 3", Keys.NUM_3),
+        INVENTORY(Action.INVENTORY, "Inventory", Keys.I);
 
         public final Action action;
         public final String label;

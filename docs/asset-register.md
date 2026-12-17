@@ -94,6 +94,18 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `art.actor.villager.hood.idle` | `sprites/villagers/villager-hood-idle.png` and matching JSON | Original T123 Cortex sprite kit; no external source material. | In-repo art; no separate public reuse license declared. | 64 × 96 RGBA, nearest, 32 px cells, [16,28] foot pivot, speech and hand anchors. |
 | `art.actor.villager.hood.speech` | `sprites/villagers/villager-hood-speech.png` and matching JSON | Original T123 Cortex sprite kit; no external source material. | In-repo art; no separate public reuse license declared. | 64 × 96 RGBA, nearest, 32 px cells, [16,28] foot pivot, speech and hand anchors. |
 
+| `art.cinematic.nightmare.hearth-plate` | `cinematics/nightmare/hearth-plate.png` | Original T125 Cortex hearth, registered to the existing waking plate. | In-repo art; no separate public reuse license declared. | 320 × 180 opaque RGBA backdrop, nearest. |
+| `art.cinematic.nightmare.hearth-shadow` | `cinematics/nightmare/hearth-shadow.png` | Original T125 Cortex shadow. | In-repo art; no separate public reuse license declared. | 320 × 180 straight-alpha RGBA overlay, nearest. |
+| `art.cinematic.nightmare.hearth-thread` | `cinematics/nightmare/hearth-thread.png` | Original T124/T125 integration accent. | In-repo art; no separate public reuse license declared. | 12 × 8 transparent RGBA PNG, nearest. |
+| `art.actor.elin.idle` | `sprites/actors/elin-idle.png` and matching JSON | Original T126 Cortex poses for Rogueknight. | In-repo art; no separate public reuse license declared. | 32 px RGBA cells, south/west/north, nearest, foot pivot [16,28]. |
+| `art.actor.elin.walk` | `sprites/actors/elin-walk.png` and matching JSON | Original T126 Cortex poses for Rogueknight. | In-repo art; no separate public reuse license declared. | 32 px RGBA cells, south/west/north, nearest, foot pivot [16,28]. |
+| `art.actor.elin.turn` | `sprites/actors/elin-turn.png` and matching JSON | Original T126 Cortex poses for Rogueknight. | In-repo art; no separate public reuse license declared. | 32 px RGBA cells, south/west/north, nearest, foot pivot [16,28]. |
+| `art.actor.veyr.arrival` | `sprites/actors/veyr-arrival.png` and matching JSON | Original T127 Cortex poses for Rogueknight. | In-repo art; no separate public reuse license declared. | 64 px RGBA cells, south/west/north, nearest, foot pivot [32,58]. |
+| `art.actor.veyr.reach` | `sprites/actors/veyr-reach.png` and matching JSON | Original T127 Cortex poses for Rogueknight. | In-repo art; no separate public reuse license declared. | 64 px RGBA cells, south/west/north, nearest, foot pivot [32,58]. |
+| `audio.cinematic.nightmare.reverse-breath` | `cinematics/nightmare/dream-breath-reversed.wav` | Original T129 synthesis via `core/tools/bake-nightmare-audio.py`. | In-repo audio; no external samples. | 22,050 Hz mono 16-bit PCM, 1.00 s, one-shot. |
+| `audio.cinematic.nightmare.first-toll` | `cinematics/nightmare/dream-bell-first.wav` | Original T129 synthesis via `core/tools/bake-nightmare-audio.py`. | In-repo audio; no external samples. | 22,050 Hz mono 16-bit PCM, 1.62 s, one-shot. |
+| `audio.cinematic.nightmare.cut-toll` | `cinematics/nightmare/dream-bell-cut.wav` | Original T129 synthesis via `core/tools/bake-nightmare-audio.py`. | In-repo audio; no external samples. | 22,050 Hz mono 16-bit PCM, 1.15 s, one-shot. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist

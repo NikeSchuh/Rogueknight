@@ -11,11 +11,11 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, LONG_BOW, SACRED_BOLT, SPRING_SNARE, SAVE, JOURNAL, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, LONG_BOW, SACRED_BOLT, SPRING_SNARE, SAVE, JOURNAL, INVENTORY, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
     }
 
     /** The topmost surface owns every physical press. A press never enters two action queues. */
-    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL, CINEMATIC }
+    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL, INVENTORY, CINEMATIC }
 
     /** Logical window mouse coordinates. Project them through the current world viewport. */
     public record Aim(int screenX, int screenY) {}
@@ -217,12 +217,13 @@ public final class ActionInput extends InputAdapter {
         if (code == Input.Keys.ESCAPE || mapped == Action.PAUSE) return Action.MENU_BACK;
         if (focus == Focus.JOURNAL && code == Input.Keys.TAB) return Action.JOURNAL_TAB;
         if (code == Input.Keys.ENTER) return Action.CONFIRM;
-        if (code == Input.Keys.FORWARD_DEL && focus == Focus.MENU) return Action.DELETE_SLOT;
+        if (code == Input.Keys.FORWARD_DEL && (focus == Focus.MENU || focus == Focus.INVENTORY)) return Action.DELETE_SLOT;
         if (mapped == null) return null;
         return switch (mapped) {
             case WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN -> mapped;
             case SAVE -> focus == Focus.MENU ? Action.SAVE : null;
             case JOURNAL -> focus == Focus.JOURNAL ? Action.JOURNAL : null;
+            case INVENTORY -> focus == Focus.INVENTORY ? Action.INVENTORY : null;
             default -> null;
         };
     }

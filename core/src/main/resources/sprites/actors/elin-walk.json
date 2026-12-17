@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "cellSize": 32,
+  "pivot": [
+    16,
+    28
+  ],
+  "loop": true,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            20,
+            18
+          ],
+          "offHand": [
+            10,
+            20
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            21,
+            18
+          ],
+          "offHand": [
+            10,
+            18
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            21,
+            20
+          ],
+          "offHand": [
+            11,
+            18
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            21,
+            18
+          ],
+          "offHand": [
+            10,
+            18
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            16,
+            18
+          ],
+          "offHand": [
+            13,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            18,
+            17
+          ],
+          "offHand": [
+            12,
+            17
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            20,
+            19
+          ],
+          "offHand": [
+            11,
+            18
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            18,
+            17
+          ],
+          "offHand": [
+            12,
+            17
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            21,
+            20
+          ],
+          "offHand": [
+            11,
+            18
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            21,
+            18
+          ],
+          "offHand": [
+            10,
+            18
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 115,
+        "anchors": {
+          "hand": [
+            20,
+            18
+          ],
+          "offHand": [
+            10,
+            20
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 105,
+        "anchors": {
+          "hand": [
+            21,
+            18
+          ],
+          "offHand": [
+            10,
+            18
+          ]
+        }
+      }
+    ]
+  }
+}

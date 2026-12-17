@@ -10,7 +10,8 @@ import java.util.function.UnaryOperator;
 
 /** Explicit one-version migrations. Work on an in-memory parse tree, never the source file. */
 final class SaveMigrations {
-    private static final SaveMigrations BUILT_IN = new SaveMigrations(Map.of(0, SaveMigrations::fromPrototype, 1, SaveMigrations::fromTiles));
+    private static final SaveMigrations BUILT_IN = new SaveMigrations(Map.of(0, SaveMigrations::fromPrototype, 1, SaveMigrations::fromTiles,
+        2, SaveMigrations::fromBeforeInventory));
     private final Map<Integer, UnaryOperator<JsonValue>> steps;
 
     SaveMigrations(Map<Integer, UnaryOperator<JsonValue>> steps) {
@@ -31,6 +32,12 @@ final class SaveMigrations {
             }
             version = next;
         }
+        return root;
+    }
+
+    /** v3 adds an optional bag and ground contents. Missing inventory means an empty inventory. */
+    private static JsonValue fromBeforeInventory(JsonValue root) {
+        root.get("version").set(3L, null);
         return root;
     }
 

@@ -46,7 +46,7 @@ class KeyBindingsTest {
     void reboundPauseDoesNotRemoveEscapeAsMenuBackAndArrowsStayAvailable() {
         var input = new ActionInput();
         assertEquals("", input.bindings().bind(Control.PAUSE, Keys.P));
-        assertEquals("", input.bindings().bind(Control.UP, Keys.I));
+        assertEquals("", input.bindings().bind(Control.UP, Keys.R));
         input.focus(ActionInput.Focus.MENU);
         input.keyDown(Keys.ESCAPE);
         assertFalse(input.takePress(Action.PAUSE));
@@ -56,6 +56,14 @@ class KeyBindingsTest {
         assertTrue(input.takePress(Action.PAUSE));
         input.keyDown(Keys.UP);
         assertEquals(1, input.walkY());
+    }
+
+    @Test
+    void addingInventoryKeepsLegacyBindingsAndUsesAFreeKey() {
+        var keys = new KeyBindings();
+        keys.load(control -> control == Control.UP ? Keys.I : control.defaultKey);
+        assertEquals(Action.WALK_UP, keys.action(Keys.I));
+        assertEquals(Action.INVENTORY, keys.action(keys.key(Control.INVENTORY)));
     }
 
     @Test

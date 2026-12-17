@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "cellSize": 64,
+  "pivot": [
+    32,
+    58
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            54,
+            44
+          ],
+          "crown": [
+            38,
+            12
+          ],
+          "chest": [
+            32,
+            33
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 145,
+        "anchors": {
+          "hand": [
+            50,
+            45
+          ],
+          "crown": [
+            38,
+            9
+          ],
+          "chest": [
+            32,
+            31
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            48,
+            42
+          ],
+          "crown": [
+            38,
+            6
+          ],
+          "chest": [
+            32,
+            30
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            13,
+            44
+          ],
+          "crown": [
+            34,
+            12
+          ],
+          "chest": [
+            30,
+            33
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 145,
+        "anchors": {
+          "hand": [
+            15,
+            45
+          ],
+          "crown": [
+            35,
+            9
+          ],
+          "chest": [
+            31,
+            31
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            13,
+            43
+          ],
+          "crown": [
+            36,
+            6
+          ],
+          "chest": [
+            32,
+            30
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            53,
+            44
+          ],
+          "crown": [
+            38,
+            12
+          ],
+          "chest": [
+            32,
+            33
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 145,
+        "anchors": {
+          "hand": [
+            51,
+            39
+          ],
+          "crown": [
+            38,
+            9
+          ],
+          "chest": [
+            32,
+            31
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            49,
+            35
+          ],
+          "crown": [
+            38,
+            6
+          ],
+          "chest": [
+            32,
+            30
+          ]
+        }
+      }
+    ]
+  }
+}

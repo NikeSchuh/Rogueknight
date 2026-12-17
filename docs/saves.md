@@ -1,14 +1,15 @@
 # Rogueknight save snapshot
 
 The UTF-8 JSON codec is independent of disk storage and the current game scene.
-The current snapshot version is 2. v0 and v1 saves load through migrations.
+The current snapshot version is 3. v0–v2 saves load through migrations.
 
 | Field | Persistent contents |
 | --- | --- |
-| `version` | Schema version, an integer; the writer uses version 2. |
+| `version` | Schema version, an integer; the writer uses version 3. |
 | `seed` | Signed 64-bit run seed in decimal-string form to avoid JSON number precision loss. |
 | `shrine` | Last activated shrine's stable room and shrine IDs. |
 | `player` | Room-local foot coordinates, facing, base attributes, HP, focus, stamina, and flask charges. |
+| `inventory` | Optional eight-slot bag and per-room ground drops, with stable instance IDs and resolved properties. |
 | `equipment` | Namespaced slot ID to namespaced item ID. |
 | `worldFlags` | Namespaced durable flags, including explicit false values. |
 | `discoveredFacts` | Set of stable discovery IDs. A new run starts empty. |
@@ -215,8 +216,21 @@ queues an autosave; ordinary steps accumulate without writing on every tile.
 Landmark receipts are per-map world flags. Returning to a room or reloading
 restores the recorded tiles and receipts without replaying the discovery.
 
-New writes use v2, which groups adjacent visited tiles along each row.
+Version 2 introduced grouping adjacent visited tiles along each row; v3 retains it.
 v1 tile pairs load without losing visits. As with other migrations, opening
 an older slot is read-only, and its next save uses the existing last-good
 backup path. Older builds see v2 as unsupported rather than treating it as
 a damaged v1 save.
+
+## Inventory and world items (T163)
+
+Press **I** (rebindable in Controls) to open the eight-slot bag. Confirm a
+source and then a destination to move or swap items. Press **Delete** or use
+**Drop item** to place the selected item at Rowan’s feet. Face nearby loot
+and use **E** to pick it up. A full bag leaves the item in place. The
+Ashwick courtyard holds one test Forge Blade per save.
+
+Version 3 stores the slot placement and ground location of each item.
+An instance keeps its UUID and resolved attributes when moved, dropped,
+reloaded or picked up again. Older saves migrate with an empty inventory;
+equip and merchant screens are not part of this feature.

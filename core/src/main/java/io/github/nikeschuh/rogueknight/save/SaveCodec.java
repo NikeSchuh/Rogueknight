@@ -14,6 +14,8 @@ import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Shrine;
 import io.github.nikeschuh.rogueknight.save.SaveSnapshot.Tile;
 
 import io.github.nikeschuh.rogueknight.knowledge.JournalNotes;
+import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
+import io.github.nikeschuh.rogueknight.equipment.inventory.InventoryCodec;
 
 import java.io.IOException;
 import java.io.StringWriter;
@@ -82,6 +84,7 @@ public final class SaveCodec {
                 for (var slot : snapshot.loadout().slots()) json.value(slot.id());
                 json.pop();
             }
+            if (!Inventory.Snapshot.EMPTY.equals(snapshot.inventory())) InventoryCodec.write(json, snapshot.inventory());
             if (snapshot.playTicks() >= 0) json.set("playTicks", Long.toString(snapshot.playTicks()));
             if (snapshot.savedAt() != null) json.set("savedAt", snapshot.savedAt().toString());
             json.pop();
@@ -134,7 +137,7 @@ public final class SaveCodec {
         }
         int originalVersion = versionOf(parsed);
         var root = SaveMigrations.current(parsed, originalVersion);
-        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt", "journal", "abilityLoadout"),
+        fieldsWithOptional(root, "save", Set.of("playTicks", "savedAt", "journal", "abilityLoadout", "inventory"),
             "version", "seed", "shrine", "player", "equipment", "worldFlags", "discoveredFacts", "exploration");
         long seed;
         try { seed = Long.parseLong(string(root.get("seed"), "seed")); }
@@ -182,7 +185,8 @@ public final class SaveCodec {
             catch (DateTimeParseException error) { throw bad("savedAt", "expected an ISO-8601 timestamp"); }
         }
         return new Decoded(new SaveSnapshot(SaveSnapshot.CURRENT_VERSION, seed, checkpoint, player,
-            equipment, flags, facts, exploration, playTicks, savedAt, readJournal(root.get("journal")), readLoadout(root.get("abilityLoadout"))), originalVersion);
+            equipment, flags, facts, exploration, playTicks, savedAt, readJournal(root.get("journal")), readLoadout(root.get("abilityLoadout")),
+            InventoryCodec.read(root.get("inventory"))), originalVersion);
     }
 
     private static AbilityLoadout readLoadout(JsonValue node) {

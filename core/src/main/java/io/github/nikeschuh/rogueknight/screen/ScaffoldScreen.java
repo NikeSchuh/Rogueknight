@@ -42,6 +42,9 @@ import io.github.nikeschuh.rogueknight.ui.AbilityLoadoutView;
 import io.github.nikeschuh.rogueknight.combat.ability.AbilityLoadout;
 import io.github.nikeschuh.rogueknight.combat.ability.StarterRack;
 import io.github.nikeschuh.rogueknight.ui.StarterRackMenu;
+import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
+import io.github.nikeschuh.rogueknight.equipment.inventory.InventoryPanel;
+import io.github.nikeschuh.rogueknight.equipment.inventory.WorldLoot;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
@@ -129,6 +132,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RunProgress runProgress;
     private final FieldJournalView journalView = new FieldJournalView();
     private StarterRackMenu starterRack;
+    private InventoryPanel inventoryPanel;
     private List<FieldJournal.Entry> journalEntries = List.of();
     private final Map<Long, ContentId> encounterTypes = new HashMap<>();
     private final Map<Long, ContentId> encounterFlags = new HashMap<>();
@@ -327,6 +331,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public void hide() {
         slottedCombat.interrupt();
         starterRack = null;
+        inventoryPanel = null;
         cancelMapScene();
         shake.clear();
     }
@@ -474,6 +479,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     resumeShrineLabel(), showDamageNumbers, interfaceSound.getAsBoolean(), pauseError.get(), volumeOptions, displayOptions, displaySelection.getAsInt(), input, controlSelection.getAsInt(), controlNotice.get(),
                     access, accessSelection.getAsInt(), accessPreview.getAsDouble());
                 batch.end();
+            } else if (inventoryPanel != null) {
+                HdpiUtils.glViewport(0, 0, width, height);
+                batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+                batch.begin();
+                inventoryPanel.draw(batch, assets.uiSkin(), combatPixel, width, height, runProgress.inventory());
+                batch.end();
             } else if (starterRack != null) {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
@@ -536,6 +547,27 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     halfSpeed);
                 if (update == StarterRackMenu.Update.EQUIPPED) hud.showNotice("Practice loadout updated", true);
             }
+            return;
+        }
+        if (inventoryPanel != null) {
+            var point = new Inventory.Placement(travel.currentRoom(), play.x(), play.y());
+            var result = inventoryPanel.update(input, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(),
+                runProgress.inventory(), point);
+            if (result == InventoryPanel.Result.CLOSE) {
+                inventoryPanel = null;
+                input.focus(Focus.GAMEPLAY);
+                audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+            } else if (result == InventoryPanel.Result.CHANGED) audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            else if (result == InventoryPanel.Result.BLOCKED) failedAction();
+            return;
+        }
+        if (!rowan.fallenOrFalling() && input.takePress(Action.INVENTORY)) {
+            stopFootsteps("inventory");
+            slottedCombat.interrupt();
+            rowan.interruptTransient();
+            inventoryPanel = new InventoryPanel();
+            input.focus(Focus.INVENTORY);
+            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
             return;
         }
         if (input.focus() == Focus.JOURNAL) {
@@ -1019,6 +1051,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
+            WorldLoot.draw(batch, combatPixel, runProgress.inventory().groundIn(travel.currentRoom()));
             if (RoomTravel.COURTYARD.equals(travel.currentRoom())) {
                 room.interactables().stream().filter(prop -> StarterRack.PROP_ID.equals(prop.id())).findFirst()
                     .ifPresent(prop -> StarterRackMenu.drawWorld(batch, combatPixel, prop.bounds()));
@@ -1159,17 +1192,37 @@ public final class ScaffoldScreen extends ScreenAdapter {
             facingY = walkY;
         }
         travel.updatePosition(x, y);
-        selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
+        var candidates = new ArrayList<>(travel.room().interactables().stream()
             .filter(target -> !travel.locked(target.id()))
             .filter(target -> travel.propAvailable(target.id()) || travel.room().doors().containsKey(target.id()))
             .filter(target -> !(WitnessSeals.CAMPAIGN.earned(runProgress, travel.room().witnessRecovery(target.id()))))
             .filter(target -> (travel.room().factSource(target.id()) == null && travel.room().dialogueNode(target.id()) == null
                 && travel.room().witnessRecovery(target.id()) == null)
                 || SolidOcclusion.clear(x, y, target.centerX(), target.centerY(), meleeWalls))
-            .toList(), x, y, facingX, facingY).orElse(null);
+            .toList());
+        for (var drop : runProgress.inventory().groundIn(travel.currentRoom())) {
+            var pointOfLoot = drop.placement();
+            if (Math.hypot(pointOfLoot.x() - x, pointOfLoot.y() - y) <= InteractionTargeting.REACH
+                && SolidOcclusion.clear(x, y, pointOfLoot.x(), pointOfLoot.y(), meleeWalls)) {
+                candidates.add(WorldLoot.target(drop));
+            }
+        }
+        selectedTarget = InteractionTargeting.select(candidates, x, y, facingX, facingY).orElse(null);
         if (input.takePress(Action.INTERACT)) {
             if (selectedTarget == null) {
                 failedAction();
+                return;
+            }
+            if (WorldLoot.isLoot(selectedTarget)) {
+                var result = runProgress.inventory().pickup(travel.currentRoom(), WorldLoot.id(selectedTarget));
+                if (result == Inventory.Pickup.STORED) {
+                    hud.showNotice("Item picked up: " + input.bindings().label(Control.INVENTORY) + " opens inventory", true);
+                    audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+                    selectedTarget = null;
+                } else if (result == Inventory.Pickup.FULL) {
+                    hud.showNotice("Bag full. Item left on the ground.", false);
+                    failedAction();
+                }
                 return;
             }
             if (!travel.propAvailable(selectedTarget.id())) {
@@ -1271,6 +1324,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     public Focus playFocus() {
         if (mapCutscene != null) return Focus.CINEMATIC;
         if (dialoguePanel != null) return Focus.DIALOGUE;
+        if (inventoryPanel != null) return Focus.INVENTORY;
         return starterRack != null ? Focus.MENU : Focus.GAMEPLAY;
     }
 
@@ -1465,12 +1519,19 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void loadRoom(RoomMap.Spawn spawn) {
-        if (starterRack != null) {
+        if (starterRack != null || inventoryPanel != null) {
+            inventoryPanel = null;
             starterRack = null;
             if (!pauseMenu.open()) input.focus(Focus.GAMEPLAY);
         }
         cancelMapScene();
-        if (RoomTravel.COURTYARD.equals(travel.currentRoom())) runProgress.visitStoryRoom(travel.currentRoom());
+        if (RoomTravel.COURTYARD.equals(travel.currentRoom())) {
+            runProgress.visitStoryRoom(travel.currentRoom());
+            if (!runProgress.flag(WorldLoot.COURTYARD_STOCK)
+                && runProgress.inventory().place(WorldLoot.practiceItem(runSeed))) {
+                runProgress.setFlag(WorldLoot.COURTYARD_STOCK);
+            }
+        }
         var room = travel.room();
         exploration = new MapExploration(travel.currentRoom(), room, runProgress);
         observeExploration(spawn.x(), spawn.y());
