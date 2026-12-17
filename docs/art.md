@@ -58,6 +58,10 @@ Put a same-basename UTF-8 JSON file beside each animation PNG (e.g. `rowan-slash
 
 **Review an export:** Check that the PNG dimensions fit three whole rows and that every JSON column is in range. Preview all four facings at native scale. Feet should stay registered across frames, and the second west weapon anchor at `[6, 21]` should land at `[26, 21]` when viewed facing east.
 
+## Texture atlas packing (T011)
+
+Use the `:lwjgl3:packAtlas` Gradle task to pack authored PNGs. Atlases use four pixels of spacing per axis with duplicated edge pixels and padding at the page boundary. Both minification and magnification use nearest filtering, without mipmaps. Rotation and whitespace trimming are disabled to preserve authored frame grids. Keep atlas output separate from the source directory. Use `:lwjgl3:verifyAtlas` to check two adjacent colors in an actual render at integer zoom.
+
 ## Clip names and frame budgets (T005)
 
 For ordinary foes, the counts below are **per facing**. Use the same clip names and frame order in all three authored rows. Keep east mirrored from west as specified above. Export filenames as `<actor-id>-<clip>.png` with a matching `.json`.

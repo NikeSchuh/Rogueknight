@@ -12,3 +12,43 @@ application {
         applicationDefaultJvmArgs = ['-XstartOnFirstThread']
     }
 }
+
+sourceSets {
+    assetTools
+}
+
+configurations {
+    assetToolsImplementation.extendsFrom implementation
+    assetToolsRuntimeOnly.extendsFrom runtimeOnly
+}
+
+dependencies {
+    assetToolsImplementation "com.badlogicgames.gdx:gdx-tools:${gdxVersion}"
+}
+
+tasks.register('packAtlas', JavaExec) {
+    group = 'assets'
+    description = 'Pack authored PNGs into a padded, nearest-filtered atlas.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.tools.AtlasPacker'
+    def input = rootProject.file(providers.gradleProperty('atlasInput')
+        .getOrElse('core/src/main/resources/textures/dev'))
+    def output = rootProject.file(providers.gradleProperty('atlasOutput')
+        .getOrElse('lwjgl3/build/generated/atlases/dev'))
+    def name = providers.gradleProperty('atlasName').getOrElse('dev')
+    args input.absolutePath, output.absolutePath, name
+    inputs.dir(input).withPropertyName('sprites')
+    inputs.property('atlasName', name)
+    outputs.dir(output)
+}
+
+tasks.register('verifyAtlas', JavaExec) {
+    group = 'verification'
+    description = 'Render adjacent packed sprites at integer zoom and check for bleed.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.tools.AtlasRenderCheck'
+    args layout.buildDirectory.dir('atlas-verification').get().asFile.absolutePath
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

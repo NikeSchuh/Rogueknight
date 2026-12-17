@@ -21,4 +21,10 @@ The smoke test needs a graphical session with OpenGL. Boot loads packaged assets
 - `lwjgl3`: LWJGL3 launcher and desktop packaging.
 - `docs`: design notes and scope.
 
+## Texture atlases
+
+From the repository root, run `gradlew.bat :lwjgl3:packAtlas` on Windows or `./gradlew :lwjgl3:packAtlas` on macOS/Linux. It packs the development textures into `lwjgl3/build/generated/atlases/dev`. Override the input folder, output folder, or atlas name with `-PatlasInput=...`, `-PatlasOutput=...`, or `-PatlasName=...`.
+
+Run `:lwjgl3:verifyAtlas` through the same wrapper to test for color bleed at 1×, 2×, and 4×. This check uses a desktop OpenGL context; `:core:test` does not.
+
 Uses [libGDX 1.14.2](https://libgdx.com/news/2026/05/gdx-1-14-1).
