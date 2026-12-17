@@ -1,0 +1,12 @@
+[
+  {
+    "id": "rogueknight:ability/short-sword",
+    "name": "Short Sword",
+    "cost": {"focus": 0, "stamina": 18},
+    "targeting": {"mode": "aim_arc", "range": 36, "halfAngleDegrees": 55},
+    "damage": {"channel": "physical", "base": 10, "coefficients": {"vitality": 0.6, "agility": 0.8}},
+    "actionClip": "rogueknight:clip/rowan-slash",
+    "timing": {"startupTicks": 11, "activeTicks": 6, "recoveryTicks": 11},
+    "cooldownTicks": 28
+  }
+]

@@ -15,10 +15,22 @@ public final class CampaignManifestCheck {
             default -> throw new IllegalArgumentException("Unknown campaign mode: " + args[1]);
         };
         var file = Path.of(args[0]);
-        var errors = CampaignManifestValidator.validate(file.toString(), Files.readString(file), mode);
+        var manifest = Files.readString(file);
+        var errors = CampaignManifestValidator.validate(file.toString(), manifest, mode);
         if (!errors.isEmpty()) {
             for (var error : errors) System.err.println(error);
             System.exit(1);
+        }
+        var routeFile = file.resolveSibling("campaign-route.json");
+        if (Files.exists(routeFile)) {
+            try {
+                var route = CampaignRoute.load(routeFile.toString(), Files.readString(routeFile));
+                route.verifyPlayablePredecessor(file.toString(), manifest);
+                System.out.println("Validated " + route.regions().size() + " ordered campaign regions and their reserved IDs.");
+            } catch (IllegalArgumentException badRoute) {
+                System.err.println(badRoute.getMessage());
+                System.exit(1);
+            }
         }
         System.out.println("Validated campaign manifest in " + args[1] + " mode: " + file.getFileName());
     }

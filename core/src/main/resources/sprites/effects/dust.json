@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "rogueknight:effect/dust",
+  "cellSize": 16,
+  "pivot": [
+    8,
+    12
+  ],
+  "loop": true,
+  "frames": [
+    {
+      "column": 0,
+      "durationMs": 92
+    },
+    {
+      "column": 1,
+      "durationMs": 98
+    },
+    {
+      "column": 2,
+      "durationMs": 105
+    },
+    {
+      "column": 3,
+      "durationMs": 115
+    },
+    {
+      "column": 4,
+      "durationMs": 130
+    },
+    {
+      "column": 5,
+      "durationMs": 130
+    }
+  ]
+}

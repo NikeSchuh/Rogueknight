@@ -53,6 +53,11 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 
 | `art.prop.ashwick-keeper-slate` | `EvidenceView` pixel rectangles | Original procedural slate for T085 | In-repo art. | Native world-pixel shapes, nearest-sampled solid pixel. |
 
+| `rogueknight:effect/torch-flame` | [Sprite strip](../core/src/main/resources/sprites/effects/torch-flame.png), [timing](../core/src/main/resources/sprites/effects/torch-flame.json) | Original T105 Cortex pixel art for Rogueknight; no external source material | In-repo art; no separate public reuse license declared. | 96 × 16 RGBA PNG, six 16 px cells in one row, nearest, no mipmaps. |
+| `rogueknight:effect/drifting-embers` | [Sprite strip](../core/src/main/resources/sprites/effects/drifting-embers.png), [timing](../core/src/main/resources/sprites/effects/drifting-embers.json) | Original T105 Cortex pixel art for Rogueknight; no external source material | In-repo art; no separate public reuse license declared. | 96 × 16 RGBA PNG, six 16 px cells in one row, nearest, no mipmaps. |
+| `rogueknight:effect/cold-sparks` | [Sprite strip](../core/src/main/resources/sprites/effects/cold-sparks.png), [timing](../core/src/main/resources/sprites/effects/cold-sparks.json) | Original T105 Cortex pixel art for Rogueknight; no external source material | In-repo art; no separate public reuse license declared. | 96 × 16 RGBA PNG, six 16 px cells in one row, nearest, no mipmaps. |
+| `rogueknight:effect/dust` | [Sprite strip](../core/src/main/resources/sprites/effects/dust.png), [timing](../core/src/main/resources/sprites/effects/dust.json) | Original T105 Cortex pixel art for Rogueknight; no external source material | In-repo art; no separate public reuse license declared. | 96 × 16 RGBA PNG, six 16 px cells in one row, nearest, no mipmaps. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist

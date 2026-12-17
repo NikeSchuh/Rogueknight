@@ -12,6 +12,7 @@ import io.github.nikeschuh.rogueknight.combat.HitDetection.Hit;
 import io.github.nikeschuh.rogueknight.combat.HitDetection.Target;
 import io.github.nikeschuh.rogueknight.combat.SwordArc;
 import io.github.nikeschuh.rogueknight.combat.SwordArc.Direction;
+import io.github.nikeschuh.rogueknight.combat.ShortSword;
 import io.github.nikeschuh.rogueknight.simulation.WalkDirection;
 import io.github.nikeschuh.rogueknight.simulation.PlaySimulation.Motion;
 
@@ -32,7 +33,7 @@ public final class RowanAnimator {
         private static final TickEvents NONE = new TickEvents(null, null, null);
     }
 
-    private static final Cost SLASH_COST = new Cost(0, 18);
+    private static final Cost SLASH_COST = ShortSword.cost();
     private static final Cost DODGE_COST = new Cost(0, 25);
     private static final double DODGE_PIXELS_PER_TICK = 3.5;
     private static final Motion DODGE_HOLD = new Motion(0, 0);

@@ -2,6 +2,7 @@
 <map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="28" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="39">
  <properties>
   <property name="title" value="Ashwick Entry"/>
+  <property name="lightingPreset" value="rogueknight:lighting/indoor-amber"/>
   <property name="fogTint" value="637787"/>
   <property name="fogDensity" type="float" value="0.32"/>
  </properties>

@@ -142,3 +142,12 @@ not open a window or touch saves. It uses the game's bitmap font metadata,
 maximum accessibility scale and minimum desktop viewport to report overflow by
 node and field, including wrapped line height and truncated reply width. Text
 overflow returns exit code 1; invalid arguments or content return 2.
+
+## Reserved campaign route
+
+`content/campaign-route.json` declares the ten-stop progression after the playable Ashwick chapter.
+`CampaignRoute` resolves successors from Ashwick to Black Reliquary and validates the explicit forward
+links and one unique dungeon, shrine and boss ID per stop. Those IDs are reservations, not playable
+maps or manifest placeholders. They do not relax any existing release checks.
+`:core:validateCampaign` checks the route when it sits beside the manifest, and rejects an unknown or
+placeholder starting chapter.

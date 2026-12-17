@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 import io.github.nikeschuh.rogueknight.world.FogProfile;
 import io.github.nikeschuh.rogueknight.world.LightOcclusion.Prepared;
+import io.github.nikeschuh.rogueknight.world.LightingPresets;
 import io.github.nikeschuh.rogueknight.world.PointLight;
 
 import java.util.function.Function;
@@ -31,6 +32,7 @@ final class WorldLighting implements Disposable {
     private final ShaderProgram shader;
     private final Color previous = new Color();
     private Texture sampled;
+    private LightingPresets.Ambient ambient = LightingPresets.DEFAULT;
 
     WorldLighting() { this(WorldEffects::source); }
 
@@ -149,6 +151,8 @@ final class WorldLighting implements Disposable {
         fog.render(batch, white, profile, enabled, left, bottom, roomWidth, roomHeight, playerX, playerY);
     }
 
+    void ambient(LightingPresets.Ambient ambient) { this.ambient = ambient; }
+
     ShaderProgram shader() { return shader; }
 
     /** Called with the composite shader active and unit zero reserved for the world. */
@@ -164,7 +168,7 @@ final class WorldLighting implements Disposable {
         emissive.bindForComposite(shader);
         fog.bindForComposite(shader);
         // Keep player silhouettes, collision boundaries, and attack cues readable away from lights.
-        shader.setUniformf("u_ambient", .52f, .52f, .60f);
+        shader.setUniformf("u_ambient", ambient.red(), ambient.green(), ambient.blue());
     }
 
     private static Texture createFalloff() {

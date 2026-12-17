@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "rogueknight:effect/torch-flame",
+  "cellSize": 16,
+  "pivot": [
+    8,
+    14
+  ],
+  "loop": true,
+  "frames": [
+    {
+      "column": 0,
+      "durationMs": 95
+    },
+    {
+      "column": 1,
+      "durationMs": 95
+    },
+    {
+      "column": 2,
+      "durationMs": 85
+    },
+    {
+      "column": 3,
+      "durationMs": 110
+    },
+    {
+      "column": 4,
+      "durationMs": 105
+    },
+    {
+      "column": 5,
+      "durationMs": 90
+    }
+  ]
+}

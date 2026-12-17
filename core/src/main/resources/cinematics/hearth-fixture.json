@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "rogueknight:cinematic/hearth-fixture",
+  "durationTicks": 300,
+  "backdrops": [
+    {"startTick": 0, "endTick": 300, "asset": "title/hearth.png", "x": 0, "y": 0}
+  ],
+  "sprites": [
+    {
+      "startTick": 0, "endTick": 300, "asset": "sprites/actors/rowan-idle.png",
+      "x": 244, "y": 74, "width": 32, "height": 32, "row": 0, "pivotX": 16, "pivotY": 28,
+      "loop": true, "frames": [
+        {"column": 0, "durationTicks": 39},
+        {"column": 1, "durationTicks": 13}
+      ]
+    }
+  ],
+  "camera": [
+    {"startTick": 0, "endTick": 120, "centerX": 232, "centerY": 135},
+    {"startTick": 120, "endTick": 300, "centerX": 264, "centerY": 135}
+  ],
+  "captions": [
+    {"startTick": 16, "endTick": 116, "text": "The hearth is still warm."},
+    {"startTick": 150, "endTick": 290, "text": "Yet the red thread leads out into the dusk."}
+  ],
+  "audio": [
+    {"tick": 0, "asset": "audio/bus-check/ambience.wav", "gain": 0.20},
+    {"tick": 118, "asset": "audio/footsteps/wood.wav", "gain": 0.48},
+    {"tick": 222, "asset": "audio/bus-check/music.wav", "gain": 0.20}
+  ]
+}

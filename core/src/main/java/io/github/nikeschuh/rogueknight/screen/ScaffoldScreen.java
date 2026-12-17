@@ -121,6 +121,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private final Map<Long, ContentId> encounterTypes = new HashMap<>();
     private final Map<Long, ContentId> encounterFlags = new HashMap<>();
     private boolean wasWalking;
+    private final WorldDecorations worldDecorations = new WorldDecorations();
     private int auditioned;
     private boolean debugVisible;
     private long completedRoomTicks;
@@ -128,6 +129,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RoomTravel travel;
     private RoomTravel.Arrival pendingArrival;
     private final WorldViewport worldView = new WorldViewport();
+    // Impulses are presentation-only: input and persistent discoveries use the settled view.
+    private final WorldViewport steadyWorldView = new WorldViewport();
     private WorldFramebuffer worldFramebuffer;
     private WorldEffects worldEffects;
     private final ActionInput input;
@@ -277,11 +280,14 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void resizeWorld(int width, int height) {
-        worldView.resize(width, height, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+        int backWidth = Gdx.graphics.getBackBufferWidth(), backHeight = Gdx.graphics.getBackBufferHeight();
+        worldView.resize(width, height, backWidth, backHeight);
+        steadyWorldView.resize(width, height, backWidth, backHeight);
     }
 
     @Override
     public void pause() {
+        shake.clear();
         // Release optional GL state while the context is still live. The first
         // frame after resume rebuilds it or falls back again on the current GPU.
         if (worldEffects != null) worldEffects.dispose();
@@ -290,6 +296,11 @@ public final class ScaffoldScreen extends ScreenAdapter {
     @Override
     public void resume() {
         lastFrameNanos = System.nanoTime();
+    }
+
+    @Override
+    public void hide() {
+        shake.clear();
     }
 
     @Override
@@ -560,7 +571,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private Direction cursorBearing() {
-        var world = input.aim().flatMap(aim -> worldView.unproject(aim.screenX(), aim.screenY())).orElse(null);
+        var world = input.aim().flatMap(aim -> steadyWorldView.unproject(aim.screenX(), aim.screenY())).orElse(null);
         if (world == null) return null;
         double dx = world.x() - play.x();
         double dy = world.y() - play.y();
@@ -597,6 +608,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (walking) {
             wasWalking = true;
             if (rowan.footfall()) {
+                if (access.fullWorldEffects()) worldDecorations.footfall(play.x(), play.y(), play.ticks());
                 var surface = travel.room().surfaceAt(play.x(), play.y());
                 if (surface != null && audioProbe.footstep(surface, 1, playerPoint()) && halfSpeed) {
                     Gdx.app.log("Footsteps", surface + " frame=" + rowan.pose().index()
@@ -824,6 +836,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
             var b = target.hurtbox();
             var struck = new Point(b.left() + b.width() / 2, b.bottom() + b.height() / 2);
             hitFeedback.add(target.id(), struck, hit.healthLost(), play.ticks());
+            boolean bossKnockout = hit.defeated() && enemyPreview != null && enemyPreview.id() == target.id();
+            shake.kickHeavy(play.ticks(), hit.healthLost(), bossKnockout, struck.x() - source.x(), struck.y() - source.y());
             CombatSound.hit(hit, false).ifPresent(sound -> playCombatSound(sound, target.id(), struck));
             if (enemyPreview != null && enemyPreview.id() == target.id()) enemyPreview.pushFrom(source);
             for (var enemy : encounterEnemies) if (enemy.id() == target.id()) enemy.pushFrom(source);
@@ -834,7 +848,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private void receiveEnemyHit(long attackerId, HitDetection.Hit hit, String label, Point source) {
         if (hit.healthLost() > 0) {
             hitFeedback.add(1, playerPoint(), hit.healthLost(), play.ticks());
-            shake.kick(play.ticks());
+            shake.kickHeavy(play.ticks(), hit.healthLost(), hit.defeated(), play.x() - source.x(), play.y() - source.y());
             CombatSound.hit(hit, true).ifPresent(sound -> playCombatSound(sound, 1L, playerPoint()));
             if (!hit.defeated()) rowanPush.start(source, playerPoint());
         }
@@ -855,11 +869,14 @@ public final class ScaffoldScreen extends ScreenAdapter {
         double actorX = play.drawX();
         double actorY = play.drawY();
         var actorSprite = assets.rowan().sprite(rowan.pose());
-        var offset = shake.offset(play.ticks(), pauseMenu.open() ? 0 : access.cameraShake());
+        steadyWorldView.follow(actorX, actorY);
+        if (input.focus() != Focus.GAMEPLAY) shake.clear();
+        var offset = shake.offset(play.ticks(), access.cameraShake());
         worldView.follow(actorX + offset.x(), actorY + offset.y());
         if (input.active() && input.focus() == Focus.GAMEPLAY && !rowan.fallenOrFalling()) {
             observeVisibleEnemies();
         }
+        var lighting = worldEffects.forFrame(access.fullWorldEffects());
         worldFramebuffer.begin();
         try {
             ScreenUtils.clear(0.12f, 0.105f, 0.085f, 1f);
@@ -870,6 +887,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
             drawSpellWisps(room);
+            if (lighting != null) {
+                worldDecorations.draw(batch, assets.pixelEffects(), room, play.ticks(), actorX, actorY, access.reducedFlashes());
+            }
             OutcomeDoorView.draw(batch, combatPixel, travel);
             room.interactables().stream().filter(prop -> room.witnessRecovery(prop.id()) != null && travel.propAvailable(prop.id()))
                 .forEach(prop -> EvidenceView.drawWitnessLantern(batch, combatPixel, prop,
@@ -899,13 +919,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
         } finally {
             worldFramebuffer.end();
         }
-        var lighting = worldEffects.forFrame(access.fullWorldEffects());
         if (lighting != null) drawWorldEffects(lighting, room, actorSprite, actorX, actorY);
         worldFramebuffer.present(batch, bounds, lighting);
     }
 
     private void drawWorldEffects(WorldLighting lighting, RoomMap room, Sprite actorSprite,
                                   double actorX, double actorY) {
+        lighting.ambient(room.ambientLight());
         lighting.render(batch, room.occludedLights(), worldView.left(), worldView.bottom());
         boolean fogEnabled = access.atmosphericFog() && room.fog().density() > 0;
         lighting.renderFog(batch, combatPixel, room.fog(), fogEnabled, worldView.left(), worldView.bottom(),
@@ -991,7 +1011,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (aim != null && !aim.equals(lastAim)) mouseFacing = true;
         else if (walkX != 0 || walkY != 0) mouseFacing = false;
         lastAim = aim;
-        var point = aim == null || !mouseFacing ? null : worldView.unproject(aim.screenX(), aim.screenY()).orElse(null);
+        var point = aim == null || !mouseFacing ? null : steadyWorldView.unproject(aim.screenX(), aim.screenY()).orElse(null);
         if (point != null && (point.x() != x || point.y() != y)) {
             facingX = point.x() - x;
             facingY = point.y() - y;
@@ -1061,7 +1081,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         for (var enemy : encounterEnemies) {
             if (defeats.defeated(enemy.id())) continue;
             var point = enemy.position();
-            if (FieldJournal.canObserve(playerPoint(), point, worldView.left(), worldView.bottom(),
+            if (FieldJournal.canObserve(playerPoint(), point, steadyWorldView.left(), steadyWorldView.bottom(),
                 WorldViewport.WIDTH, WorldViewport.HEIGHT, meleeWalls)) {
                 runProgress.observeEnemy(encounterTypes.get(enemy.id()), travel.currentRoom());
             }
@@ -1198,6 +1218,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         scoutSample = null;
         navPreview = null;
         hitFeedback.clear();
+        worldDecorations.clear();
         shake.clear();
         captions.clear();
         wasWalking = false;
@@ -1247,6 +1268,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 var push = rowanPush.step();
                 return push == null ? rowan.actionMotion() : push;
             });
+        worldView.follow(spawn.x(), spawn.y());
+        steadyWorldView.follow(spawn.x(), spawn.y());
         selectedTarget = null;
         lastAction = "";
         lastFrameNanos = System.nanoTime();

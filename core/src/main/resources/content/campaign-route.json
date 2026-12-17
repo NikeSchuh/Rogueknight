@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "startsAfter": "rogueknight:region/ashwick",
+  "regions": [
+    {
+      "id": "rogueknight:region/briarwatch",
+      "name": "Briarwatch",
+      "dungeon": "rogueknight:dungeon/briarwatch",
+      "shrine": "rogueknight:shrine/briarwatch",
+      "boss": "rogueknight:boss/briarwatch",
+      "next": "rogueknight:region/drowned-fen"
+    },
+    {
+      "id": "rogueknight:region/drowned-fen",
+      "name": "Drowned Fen",
+      "dungeon": "rogueknight:dungeon/drowned-fen",
+      "shrine": "rogueknight:shrine/drowned-fen",
+      "boss": "rogueknight:boss/drowned-fen",
+      "next": "rogueknight:region/emberworks"
+    },
+    {
+      "id": "rogueknight:region/emberworks",
+      "name": "Emberworks",
+      "dungeon": "rogueknight:dungeon/emberworks",
+      "shrine": "rogueknight:shrine/emberworks",
+      "boss": "rogueknight:boss/emberworks",
+      "next": "rogueknight:region/hollowwood"
+    },
+    {
+      "id": "rogueknight:region/hollowwood",
+      "name": "Hollowwood",
+      "dungeon": "rogueknight:dungeon/hollowwood",
+      "shrine": "rogueknight:shrine/hollowwood",
+      "boss": "rogueknight:boss/hollowwood",
+      "next": "rogueknight:region/rimecauseway"
+    },
+    {
+      "id": "rogueknight:region/rimecauseway",
+      "name": "Rimecauseway",
+      "dungeon": "rogueknight:dungeon/rimecauseway",
+      "shrine": "rogueknight:shrine/rimecauseway",
+      "boss": "rogueknight:boss/rimecauseway",
+      "next": "rogueknight:region/sunken-choir"
+    },
+    {
+      "id": "rogueknight:region/sunken-choir",
+      "name": "Sunken Choir",
+      "dungeon": "rogueknight:dungeon/sunken-choir",
+      "shrine": "rogueknight:shrine/sunken-choir",
+      "boss": "rogueknight:boss/sunken-choir",
+      "next": "rogueknight:region/brass-meridian"
+    },
+    {
+      "id": "rogueknight:region/brass-meridian",
+      "name": "Brass Meridian",
+      "dungeon": "rogueknight:dungeon/brass-meridian",
+      "shrine": "rogueknight:shrine/brass-meridian",
+      "boss": "rogueknight:boss/brass-meridian",
+      "next": "rogueknight:region/carrion-heights"
+    },
+    {
+      "id": "rogueknight:region/carrion-heights",
+      "name": "Carrion Heights",
+      "dungeon": "rogueknight:dungeon/carrion-heights",
+      "shrine": "rogueknight:shrine/carrion-heights",
+      "boss": "rogueknight:boss/carrion-heights",
+      "next": "rogueknight:region/glassmere"
+    },
+    {
+      "id": "rogueknight:region/glassmere",
+      "name": "Glassmere",
+      "dungeon": "rogueknight:dungeon/glassmere",
+      "shrine": "rogueknight:shrine/glassmere",
+      "boss": "rogueknight:boss/glassmere",
+      "next": "rogueknight:region/black-reliquary"
+    },
+    {
+      "id": "rogueknight:region/black-reliquary",
+      "name": "Black Reliquary",
+      "dungeon": "rogueknight:dungeon/black-reliquary",
+      "shrine": "rogueknight:shrine/black-reliquary",
+      "boss": "rogueknight:boss/black-reliquary",
+      "next": null
+    }
+  ]
+}

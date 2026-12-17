@@ -50,6 +50,7 @@ public final class GameAssets implements Disposable {
     private Skin uiSkin;
     private float textScale = 1f;
     private ActorSpriteSet rowan;
+    private PixelEffects pixelEffects;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
@@ -81,6 +82,7 @@ public final class GameAssets implements Disposable {
         titleData.flame().frames().stream().map(TitleBackdropData.Frame::file).distinct()
             .forEach(file -> manager.load(TITLE_DIR + file, Texture.class, options));
         manager.load(previewPath, Texture.class, options);
+        PixelEffects.queue(manager, options);
         manager.load(ROWAN_IDLE + ".png", Texture.class, options);
         manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
         manager.load(ROWAN_SLASH + ".png", Texture.class, options);
@@ -94,6 +96,7 @@ public final class GameAssets implements Disposable {
         if (failureReport != null) placeholder = createPlaceholder();
         titleBackdrop = new TitleBackdrop(titleData, manager.get(TITLE_DIR + titleData.image(), Texture.class),
             titleData.flame().frames().stream().map(frame -> manager.get(TITLE_DIR + frame.file(), Texture.class)).toList());
+        pixelEffects = new PixelEffects(manager);
         var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
         var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
         var slash = manager.get(ROWAN_SLASH + ".png", Texture.class);
@@ -166,6 +169,8 @@ public final class GameAssets implements Disposable {
     }
 
     public TitleBackdrop titleBackdrop() { return titleBackdrop; }
+
+    public PixelEffects pixelEffects() { return pixelEffects; }
 
     public ActorSpriteSet rowan() { return rowan; }
     public Skin uiSkin() {
