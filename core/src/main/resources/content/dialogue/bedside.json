@@ -1,0 +1,124 @@
+[
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/wake",
+    "name": "Steady at the bedside",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Easy. Sit a moment. The boards will hold thee.",
+    "fallback": "rogueknight:dialogue/bedside/waking"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/waking",
+    "name": "Rowan reaches for Elin",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "I reached for thee and caught only the sheet.",
+    "fallback": "rogueknight:dialogue/bedside/hand"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/hand",
+    "name": "Elin offers her hand",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Here is my hand. Thou hast hold of me now.",
+    "fallback": "rogueknight:dialogue/bedside/ember"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/ember",
+    "name": "Rowan remembers the ash",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "There was no fire. I remember the ash on my knees.",
+    "fallback": "rogueknight:dialogue/bedside/hearth"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/hearth",
+    "name": "The waking hearth",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "There is a fresh log on it. Hear the sap crack.",
+    "fallback": "rogueknight:dialogue/bedside/morning"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/morning",
+    "name": "Rowan sees the morning",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "It must be morning, then.",
+    "fallback": "rogueknight:dialogue/bedside/latch"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/latch",
+    "name": "Light at the door",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Aye. The light is already under the door.",
+    "fallback": "rogueknight:dialogue/bedside/pause"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/pause",
+    "name": "The dream lingers",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "And still I cannot shake it.",
+    "fallback": "rogueknight:dialogue/bedside/ask"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/ask",
+    "name": "Elin asks what stayed",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "What part of it stayed with thee?",
+    "fallback": "rogueknight:dialogue/bedside/choose"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/choose",
+    "name": "Rowan answers Elin",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "The room looked just like this.",
+    "fallback": "end",
+    "choiceId": "rogueknight:choice/bedside-dream",
+    "replies": [
+      {
+        "id": "confide",
+        "text": "In the dream, a dead hand took thee.",
+        "target": "rogueknight:dialogue/bedside/confide-elin"
+      },
+      {
+        "id": "dismiss",
+        "text": "It was naught. Let it pass.",
+        "target": "rogueknight:dialogue/bedside/dismiss-elin"
+      },
+      {
+        "id": "ask-bell",
+        "text": "I heard two strokes. Didst thou hear a bell?",
+        "target": "rogueknight:dialogue/bedside/bell-elin"
+      }
+    ]
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/confide-elin",
+    "name": "Elin answers the fear",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "A hand can hold mine, but it cannot speak for me. I am here by my own choosing.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/dismiss-elin",
+    "name": "Elin lets the dream pass",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "Then let it pass. Warm thy hands. We need not name every shadow.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/bedside/bell-elin",
+    "name": "Elin listens for the bell",
+    "speaker": "rogueknight:speaker/elin",
+    "text": "I heard none. Two strokes, thou sayest? Remember the one that did not come.",
+    "fallback": "end"
+  }
+]

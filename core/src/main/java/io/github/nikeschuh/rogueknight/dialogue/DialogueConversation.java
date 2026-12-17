@@ -46,7 +46,7 @@ public final class DialogueConversation {
         var labels = replies.isEmpty()
             ? List.of(node.fallback().next().isPresent() ? "Continue" : "End conversation")
             : replies.stream().map(reply -> replay ? "Replay: " + reply.text() : reply.text()).toList();
-        return new DialoguePanelState.Page(speaker.id(), speaker.name(), node.text(), labels);
+        return new DialoguePanelState.Page(speaker.id(), speaker.name(), node.text(), labels, node.id());
     }
 
     public boolean confirm(int selection) {

@@ -1,11 +1,11 @@
 # Rogueknight save snapshot
 
 The UTF-8 JSON codec is independent of disk storage and the current game scene.
-The current snapshot version is 3. v0–v2 saves load through migrations.
+The current snapshot version is 4. v0–v3 saves load through migrations.
 
 | Field | Persistent contents |
 | --- | --- |
-| `version` | Schema version, an integer; the writer uses version 3. |
+| `version` | Schema version, an integer; the writer uses version 4. |
 | `seed` | Signed 64-bit run seed in decimal-string form to avoid JSON number precision loss. |
 | `shrine` | Last activated shrine's stable room and shrine IDs. |
 | `player` | Room-local foot coordinates, facing, base attributes, HP, focus, stamina, and flask charges. |
@@ -216,7 +216,7 @@ queues an autosave; ordinary steps accumulate without writing on every tile.
 Landmark receipts are per-map world flags. Returning to a room or reloading
 restores the recorded tiles and receipts without replaying the discovery.
 
-Version 2 introduced grouping adjacent visited tiles along each row; v3 retains it.
+Version 2 introduced grouping adjacent visited tiles along each row; newer saves retain it.
 v1 tile pairs load without losing visits. As with other migrations, opening
 an older slot is read-only, and its next save uses the existing last-good
 backup path. Older builds see v2 as unsupported rather than treating it as
@@ -233,4 +233,18 @@ Ashwick courtyard holds one test Forge Blade per save.
 Version 3 stores the slot placement and ground location of each item.
 An instance keeps its UUID and resolved attributes when moved, dropped,
 reloaded or picked up again. Older saves migrate with an empty inventory;
-equip and merchant screens are not part of this feature.
+equipment uses the separate tab below; merchants are not part of this feature.
+
+## Equipment positions (T164)
+
+From **I**, open **Equipment** with Tab or the on-screen toggle. Select a
+bag item first, then confirm a compatible slot to equip or swap. Confirm an
+equipped slot with no bag item selected to take it off; a full bag leaves it
+equipped. The seven positions are Helmet, Chest, Boots, Leggings, Weapon,
+Ring 1 and Ring 2. Two distinct rings of the same kind can be equipped,
+but the same instance cannot be present twice. Stats are checked at equip
+time; applying gear modifiers to combat is not part of this step.
+
+Version 4 adds equipped instances to the inventory payload; versions 0–3
+upgrade without changing stored items. Legacy equipment references remain
+available to existing dialogue checks.

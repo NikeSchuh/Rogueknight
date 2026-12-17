@@ -19,7 +19,7 @@ public record SaveSnapshot(int version, long seed, Shrine shrine, Player player,
                            Map<ContentId, ContentId> equipment, Map<ContentId, Boolean> worldFlags,
                            Set<ContentId> discoveredFacts, Map<ContentId, Set<Tile>> exploration, long playTicks, Instant savedAt,
                            JournalNotes journal, AbilityLoadout loadout, Inventory.Snapshot inventory) {
-    public static final int CURRENT_VERSION = 3;
+    public static final int CURRENT_VERSION = 4;
 
     public record Shrine(ContentId roomId, ContentId shrineId) {
         public Shrine {

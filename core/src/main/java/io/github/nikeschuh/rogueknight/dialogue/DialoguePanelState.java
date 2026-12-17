@@ -8,7 +8,10 @@ import java.util.List;
 /** A single page's reveal and reply selection. No gameplay or rendering dependencies. */
 public final class DialoguePanelState {
     public static final int REVEAL_ONLY = -1;
-    public record Page(ContentId portrait, String speaker, String line, List<String> replies) {
+    public record Page(ContentId portrait, String speaker, String line, List<String> replies, ContentId nodeId) {
+        public Page(ContentId portrait, String speaker, String line, List<String> replies) {
+            this(portrait, speaker, line, replies, null);
+        }
         public Page { replies = List.copyOf(replies); }
         int options() { return Math.max(1, replies.size()); }
     }

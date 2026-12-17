@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import io.github.nikeschuh.rogueknight.assets.DialoguePortraits;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 
@@ -80,7 +82,10 @@ public final class DialoguePanel {
         skin.getDrawable("menu-scrim").draw(batch, box.left, box.bottom, box.width, box.height);
         int px = box.left + PAD, py = box.top() - 104;
         skin.getDrawable("panel").draw(batch, px, py, 82, 82);
-        if (ROWAN.equals(page.portrait())) skin.getDrawable("portrait").draw(batch, px + 9, py + 9, 64, 64);
+        String portrait = DialoguePortraits.key(page.portrait(), page.nodeId());
+        if (portrait != null && skin.has(portrait, Drawable.class)) {
+            skin.getDrawable(portrait).draw(batch, px + 9, py + 9, 64, 64);
+        } else if (ROWAN.equals(page.portrait())) skin.getDrawable("portrait").draw(batch, px + 9, py + 9, 64, 64);
         else if (ELIN.equals(page.portrait())) ElinPortrait.draw(batch, pixel, px + 9, py + 9);
         skin.getDrawable("portrait-bezel").draw(batch, px, py, 82, 82);
         var text = skin.getFont("small");

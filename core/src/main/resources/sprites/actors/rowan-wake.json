@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "cellSize": 64,
+  "pivot": [
+    32,
+    58
+  ],
+  "loop": false,
+  "rows": {
+    "south": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            27,
+            55
+          ],
+          "head": [
+            10,
+            48
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 67,
+        "anchors": {
+          "hand": [
+            31,
+            49
+          ],
+          "head": [
+            19,
+            38
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 83,
+        "anchors": {
+          "hand": [
+            15,
+            54
+          ],
+          "head": [
+            25,
+            33
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            40,
+            49
+          ],
+          "head": [
+            29,
+            30
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 4,
+        "durationMs": 133,
+        "anchors": {
+          "hand": [
+            15,
+            47
+          ],
+          "head": [
+            31,
+            35
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 5,
+        "durationMs": 250,
+        "anchors": {
+          "hand": [
+            26,
+            49
+          ],
+          "head": [
+            33,
+            40
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      }
+    ],
+    "west": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            27,
+            55
+          ],
+          "head": [
+            10,
+            48
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 67,
+        "anchors": {
+          "hand": [
+            31,
+            49
+          ],
+          "head": [
+            19,
+            38
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 83,
+        "anchors": {
+          "hand": [
+            15,
+            54
+          ],
+          "head": [
+            25,
+            33
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            40,
+            49
+          ],
+          "head": [
+            29,
+            30
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 4,
+        "durationMs": 133,
+        "anchors": {
+          "hand": [
+            15,
+            47
+          ],
+          "head": [
+            31,
+            35
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 5,
+        "durationMs": 250,
+        "anchors": {
+          "hand": [
+            26,
+            49
+          ],
+          "head": [
+            33,
+            40
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      }
+    ],
+    "north": [
+      {
+        "column": 0,
+        "durationMs": 180,
+        "anchors": {
+          "hand": [
+            27,
+            55
+          ],
+          "head": [
+            10,
+            48
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 1,
+        "durationMs": 67,
+        "anchors": {
+          "hand": [
+            31,
+            49
+          ],
+          "head": [
+            19,
+            38
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 2,
+        "durationMs": 83,
+        "anchors": {
+          "hand": [
+            15,
+            54
+          ],
+          "head": [
+            25,
+            33
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 3,
+        "durationMs": 200,
+        "anchors": {
+          "hand": [
+            40,
+            49
+          ],
+          "head": [
+            29,
+            30
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 4,
+        "durationMs": 133,
+        "anchors": {
+          "hand": [
+            15,
+            47
+          ],
+          "head": [
+            31,
+            35
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      },
+      {
+        "column": 5,
+        "durationMs": 250,
+        "anchors": {
+          "hand": [
+            37,
+            48
+          ],
+          "head": [
+            33,
+            40
+          ],
+          "bedside": [
+            32,
+            58
+          ]
+        }
+      }
+    ]
+  }
+}

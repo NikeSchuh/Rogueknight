@@ -53,7 +53,11 @@ public final class RunProgress {
         return true;
     }
 
-    public Map<ContentId, ContentId> equipment() { return base.equipment(); }
+    public Map<ContentId, ContentId> equipment() {
+        var combined = new java.util.LinkedHashMap<>(base.equipment());
+        combined.putAll(inventory.equippedTemplates());
+        return Map.copyOf(combined);
+    }
 
     public Inventory inventory() { return inventory; }
 

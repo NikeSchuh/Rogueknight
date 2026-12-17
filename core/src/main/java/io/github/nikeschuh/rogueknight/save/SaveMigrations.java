@@ -11,7 +11,7 @@ import java.util.function.UnaryOperator;
 /** Explicit one-version migrations. Work on an in-memory parse tree, never the source file. */
 final class SaveMigrations {
     private static final SaveMigrations BUILT_IN = new SaveMigrations(Map.of(0, SaveMigrations::fromPrototype, 1, SaveMigrations::fromTiles,
-        2, SaveMigrations::fromBeforeInventory));
+        2, SaveMigrations::fromBeforeInventory, 3, SaveMigrations::fromBeforeEquipment));
     private final Map<Integer, UnaryOperator<JsonValue>> steps;
 
     SaveMigrations(Map<Integer, UnaryOperator<JsonValue>> steps) {
@@ -32,6 +32,12 @@ final class SaveMigrations {
             }
             version = next;
         }
+        return root;
+    }
+
+    /** v4 keeps legacy template IDs and optionally records equipment as resolved instances. */
+    private static JsonValue fromBeforeEquipment(JsonValue root) {
+        root.get("version").set(4L, null);
         return root;
     }
 

@@ -198,3 +198,12 @@ tasks.register('verifyStarterStyles', JavaExec) {
     mainClass = 'io.github.nikeschuh.rogueknight.screen.StarterStyleCheck'
     if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
 }
+
+tasks.register('previewCottage', JavaExec) {
+    group = 'application'
+    description = 'Open the cottage and bedside dialogue in a disposable save (choose Continue).'
+    classpath = sourceSets.development.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.desktop.DevelopmentLauncher'
+    args '--preview-cottage'
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+}

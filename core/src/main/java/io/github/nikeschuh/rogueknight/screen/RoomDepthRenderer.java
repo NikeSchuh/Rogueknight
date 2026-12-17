@@ -32,7 +32,9 @@ final class RoomDepthRenderer {
         }
     }
 
-    private record Draw(Anchor anchor, Prop prop) {}
+    record Companion(String id, Sprite sprite, double x, double y) {}
+    private record Actor(Sprite sprite, Bounds pixels, boolean flash) {}
+    private record Draw(Anchor anchor, Prop prop, Actor actor) {}
     private final List<Prop> props = new ArrayList<>();
     private final List<Draw> order = new ArrayList<>();
 
@@ -72,22 +74,30 @@ final class RoomDepthRenderer {
         }
     }
 
-    void draw(SpriteBatch batch, Sprite actorSprite, double actorX, double actorY, float delta, boolean flash) {
+    void draw(SpriteBatch batch, Sprite actorSprite, double actorX, double actorY, float delta, boolean flash,
+              Companion companion) {
         var actor = actorAnchor(actorY);
         var pixels = actorPixels(actorSprite, actorX, actorY);
         order.clear();
         for (var prop : props) {
             prop.alpha = SceneDepth.fade(prop.alpha, SceneDepth.targetAlpha(prop.anchor, prop.bounds, prop.fades, actor, pixels), delta);
-            order.add(new Draw(prop.anchor, prop));
+            order.add(new Draw(prop.anchor, prop, null));
         }
-        order.add(new Draw(actor, null));
+        order.add(new Draw(actor, null, new Actor(actorSprite, pixels, flash)));
+        if (companion != null) {
+            var bounds = actorPixels(companion.sprite(), companion.x(), companion.y());
+            order.add(new Draw(new Anchor(companion.id(), (float) companion.y(), true), null,
+                new Actor(companion.sprite(), bounds, false)));
+        }
         order.sort(Comparator.comparing(Draw::anchor, SceneDepth.BACK_TO_FRONT));
         batch.begin();
         for (var draw : order) {
             var prop = draw.prop();
             if (prop == null) {
-                batch.setColor(1f, flash ? .56f : 1f, flash ? .38f : 1f, 1f);
-                batch.draw(actorSprite.region(), pixels.x(), pixels.y(), pixels.width(), pixels.height());
+                var pose = draw.actor();
+                var bounds = pose.pixels();
+                batch.setColor(1f, pose.flash() ? .56f : 1f, pose.flash() ? .38f : 1f, 1f);
+                batch.draw(pose.sprite().region(), bounds.x(), bounds.y(), bounds.width(), bounds.height());
             } else {
                 batch.setColor(1f, 1f, 1f, prop.alpha);
                 for (var tile : prop.tiles) batch.draw(tile.region(), tile.x(), tile.y());

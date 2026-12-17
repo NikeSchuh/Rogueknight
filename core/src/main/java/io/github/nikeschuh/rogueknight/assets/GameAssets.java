@@ -57,6 +57,7 @@ public final class GameAssets implements Disposable {
     private CombatArtSprites combatArt;
     private AbilityIcons abilityIcons;
     private VillagerSprites villagers;
+    private ElinSprites elin;
     private RoomMap room;
     private Map<ContentId, RoomMap> rooms = Map.of();
     private String roomReport;
@@ -89,6 +90,8 @@ public final class GameAssets implements Disposable {
         CombatArtSprites.queue(manager, options);
         AbilityIcons.queue(manager, options);
         VillagerSprites.queue(manager, options);
+        DialoguePortraits.queue(manager, options);
+        ElinSprites.queue(manager, options);
         manager.load(ROWAN_IDLE + ".png", Texture.class, options);
         manager.load(ROWAN_TRAVEL + ".png", Texture.class, options);
         manager.load(ROWAN_SLASH + ".png", Texture.class, options);
@@ -106,6 +109,7 @@ public final class GameAssets implements Disposable {
         combatArt = new CombatArtSprites(manager);
         abilityIcons = new AbilityIcons(manager);
         villagers = new VillagerSprites(manager);
+        elin = new ElinSprites(manager);
         var idle = manager.get(ROWAN_IDLE + ".png", Texture.class);
         var travel = manager.get(ROWAN_TRAVEL + ".png", Texture.class);
         var slash = manager.get(ROWAN_SLASH + ".png", Texture.class);
@@ -151,6 +155,8 @@ public final class GameAssets implements Disposable {
 
     public TitleBackdrop titleBackdrop() { return titleBackdrop; }
 
+    public ElinSprites elin() { return elin; }
+
     public VillagerSprites villagers() { return villagers; }
 
     public AbilityIcons abilityIcons() { return abilityIcons; }
@@ -161,7 +167,10 @@ public final class GameAssets implements Disposable {
 
     public ActorSpriteSet rowan() { return rowan; }
     public Skin uiSkin() {
-        if (uiSkin == null) uiSkin = RogueSkin.create();
+        if (uiSkin == null) {
+            uiSkin = RogueSkin.create();
+            DialoguePortraits.register(manager, uiSkin);
+        }
         return uiSkin;
     }
 

@@ -106,6 +106,14 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 | `audio.cinematic.nightmare.first-toll` | `cinematics/nightmare/dream-bell-first.wav` | Original T129 synthesis via `core/tools/bake-nightmare-audio.py`. | In-repo audio; no external samples. | 22,050 Hz mono 16-bit PCM, 1.62 s, one-shot. |
 | `audio.cinematic.nightmare.cut-toll` | `cinematics/nightmare/dream-bell-cut.wav` | Original T129 synthesis via `core/tools/bake-nightmare-audio.py`. | In-repo audio; no external samples. | 22,050 Hz mono 16-bit PCM, 1.15 s, one-shot. |
 
+| `art.cinematic.nightmare.thread-tear` | `cinematics/nightmare/thread-tear.png` and matching JSON | Original T128 Cortex animation from in-repo Elin and Veyr sheets. | In-repo art; no separate public reuse license declared. | 1248 × 80 RGBA, twelve 104 × 80 cells, [32,64] pivot, nearest. |
+| `art.tileset.cottage.warm` | `maps/cottage-tiles.png`; `docs/art-data/cottage-tiles.layout.json` | Original T131 Cortex native pixel art for Rogueknight. | In-repo art; no external source material. | 160 × 176 RGBA, 109 valid 16 px tiles, nearest. |
+| `art.actor.rowan.wake` | `sprites/actors/rowan-wake.png` and matching JSON | Original T132 Cortex animation using in-repo Rowan palette and idle helmet. | In-repo art; no separate public reuse license declared. | 384 × 192 RGBA, six 64 px cells per direction, [32,58] pivot, nearest. |
+| `art.portrait.rowan.calm` | `ui/portraits/rowan-calm.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
+| `art.portrait.rowan.worried` | `ui/portraits/rowan-worried.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
+| `art.portrait.elin.warm` | `ui/portraits/elin-warm.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
+| `art.portrait.elin.alert` | `ui/portraits/elin-alert.png` | Original T134 Cortex native raster matching the established character. | In-repo art; no external source material. | 64 × 64 transparent RGBA PNG, nearest, no baked bezel. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist

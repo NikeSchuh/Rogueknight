@@ -16,6 +16,11 @@
           "id": "rogueknight:room/ashwick-courtyard",
           "asset": "maps/ashwick-courtyard.tmx",
           "spawns": ["rogueknight:encounter/ashwick-watch"]
+        },
+        {
+          "id": "rogueknight:room/cottage",
+          "asset": "maps/cottage.tmx",
+          "spawns": []
         }
       ]
     }

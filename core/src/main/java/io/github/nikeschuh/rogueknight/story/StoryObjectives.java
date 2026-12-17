@@ -10,6 +10,8 @@ import java.util.List;
 /** A read-only view of the current playable story chapter. No duplicated quest state is saved. */
 public final class StoryObjectives {
     public enum Main {
+        COTTAGE_ELIN("Speak to Elin", "Elin is waiting beside the bed."),
+        COTTAGE_MORNING("The cottage at dawn", "You have spoken to Elin. This preview ends at the cottage."),
         REACH_COURTYARD("Reach Ashwick Courtyard", "Take the main door at the south end of Ashwick Entry."),
         CLEAR_WATCH("Clear the Ashwick watch", "Defeat the watch in Ashwick Courtyard to secure Elin's trail."),
         ASHWICK_CLEAR("Ashwick route clear", "You cleared the watch. The next chapter is not open in this build.");
@@ -26,14 +28,24 @@ public final class StoryObjectives {
         public View { optional = List.copyOf(optional); }
     }
 
+    private static final ContentId BEDSIDE = new ContentId("rogueknight:choice/bedside-dream");
     private static final ContentId WATCH_SEAL = new ContentId("rogueknight:fact/ashwick-defaced-watch-seal");
     private static final ContentId ELIN_MEMORY = new ContentId("rogueknight:flag/elin-explained-thread");
 
     private StoryObjectives() {}
 
+    public static Main main(RunProgress run, ContentId room) {
+        if (RoomTravel.COTTAGE.equals(room)) return run.flag(BEDSIDE) ? Main.COTTAGE_MORNING : Main.COTTAGE_ELIN;
+        return main(run);
+    }
+
     public static Main main(RunProgress run) {
         if (run.flag(RunProgress.roomClearFlag(RoomTravel.COURTYARD))) return Main.ASHWICK_CLEAR;
         return run.visited(RoomTravel.COURTYARD) ? Main.CLEAR_WATCH : Main.REACH_COURTYARD;
+    }
+
+    public static View view(RunProgress run, ContentId room) {
+        return RoomTravel.COTTAGE.equals(room) ? new View(main(run, room), List.of()) : view(run);
     }
 
     public static View view(RunProgress run) {

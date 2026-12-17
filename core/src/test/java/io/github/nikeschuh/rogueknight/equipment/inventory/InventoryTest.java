@@ -1,6 +1,7 @@
 package io.github.nikeschuh.rogueknight.equipment.inventory;
 
 import com.badlogic.gdx.Input;
+import io.github.nikeschuh.rogueknight.combat.CombatAttributes;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.equipment.ItemCatalog;
 import io.github.nikeschuh.rogueknight.equipment.ItemInstance;
@@ -80,9 +81,9 @@ final class InventoryTest {
         assertEquals(Inventory.MAX_GROUND_ITEMS, bag.groundIn(ROOM).size());
     }
 
-    @Test void v3RoundTripKeepsItemStatsAndPositionsAndV2LoadsWithNoBag() {
+    @Test void roundTripKeepsItemStatsAndPositionsAndV2LoadsWithNoBag() {
         var initial = SaveSlots.newRun(77, RoomTravel.ENTRY, 224, 64);
-        var older = SaveCodec.encode(initial).replace("\"version\":3", "\"version\":2");
+        var older = SaveCodec.encode(initial).replace("\"version\":" + SaveSnapshot.CURRENT_VERSION, "\"version\":2");
         var migrated = SaveCodec.decodeWithVersion(older);
         assertEquals(2, migrated.originalVersion());
         assertEquals(Inventory.Snapshot.EMPTY, migrated.snapshot().inventory());
@@ -110,21 +111,21 @@ final class InventoryTest {
         input.keyDown(Input.Keys.I);
         assertTrue(input.takePress(Action.INVENTORY));
         input.focus(ActionInput.Focus.INVENTORY);
-        assertEquals(InventoryPanel.Result.OPEN, panel.update(input, 1280, 720, bag, GROUND));
+        assertEquals(InventoryPanel.Result.OPEN, panel.update(input, 1280, 720, bag, GROUND, CombatAttributes.ROWAN_BASE));
         input.keyUp(Input.Keys.I);
         tap(input, Input.Keys.SPACE);
         assertFalse(input.takePress(Action.DODGE));
         tap(input, Input.Keys.ENTER);
-        assertEquals(InventoryPanel.Result.OPEN, panel.update(input, 1280, 720, bag, GROUND));
+        assertEquals(InventoryPanel.Result.OPEN, panel.update(input, 1280, 720, bag, GROUND, CombatAttributes.ROWAN_BASE));
         tap(input, Input.Keys.RIGHT);
         tap(input, Input.Keys.ENTER);
-        assertEquals(InventoryPanel.Result.CHANGED, panel.update(input, 1280, 720, bag, GROUND));
+        assertEquals(InventoryPanel.Result.CHANGED, panel.update(input, 1280, 720, bag, GROUND, CombatAttributes.ROWAN_BASE));
         assertEquals(item(1), bag.at(1).orElseThrow());
         tap(input, Input.Keys.FORWARD_DEL);
-        assertEquals(InventoryPanel.Result.CHANGED, panel.update(input, 1280, 720, bag, GROUND));
+        assertEquals(InventoryPanel.Result.CHANGED, panel.update(input, 1280, 720, bag, GROUND, CombatAttributes.ROWAN_BASE));
         assertEquals(java.util.List.of(drop(1)), bag.groundIn(ROOM));
         tap(input, Input.Keys.I);
-        assertEquals(InventoryPanel.Result.CLOSE, panel.update(input, 1280, 720, bag, GROUND));
+        assertEquals(InventoryPanel.Result.CLOSE, panel.update(input, 1280, 720, bag, GROUND, CombatAttributes.ROWAN_BASE));
     }
 
     private static void tap(ActionInput input, int key) { input.keyDown(key); input.keyUp(key); }

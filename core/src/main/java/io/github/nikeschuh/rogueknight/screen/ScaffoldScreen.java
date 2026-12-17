@@ -435,7 +435,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                     .map(EnemyCombatant::name).toList()), 28, height - 348);
             }
             if (input.active() && input.focus() == Focus.GAMEPLAY) {
-                ObjectiveTrackerView.ribbon(batch, assets.uiSkin(), width, height, StoryObjectives.main(runProgress));
+                ObjectiveTrackerView.ribbon(batch, assets.uiSkin(), width, height, StoryObjectives.main(runProgress, travel.currentRoom()));
             }
             if (debugVisible) debug.hud(batch, font, height, travel.currentRoom().toString(), runSeed,
                 completedRoomTicks + play.ticks(), lastTickNanos);
@@ -459,7 +459,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
-                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, StoryObjectives.view(runProgress),
+                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, StoryObjectives.view(runProgress, travel.currentRoom()),
                     WitnessSeals.CAMPAIGN.endingEvidence(runProgress).size(), WitnessSeals.CAMPAIGN.regionCount(), input.bindings().label(Control.JOURNAL));
                 batch.end();
             } else if (dialoguePanel != null && !pauseMenu.open()) {
@@ -552,7 +552,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (inventoryPanel != null) {
             var point = new Inventory.Placement(travel.currentRoom(), play.x(), play.y());
             var result = inventoryPanel.update(input, Gdx.graphics.getWidth(), Gdx.graphics.getHeight(),
-                runProgress.inventory(), point);
+                runProgress.inventory(), point, attributes.effective());
             if (result == InventoryPanel.Result.CLOSE) {
                 inventoryPanel = null;
                 input.focus(Focus.GAMEPLAY);
@@ -1082,7 +1082,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
             if (rowan.dodgeInvulnerable()) CombatPreview.dodgeRing(batch, combatPixel, actorX, actorY);
             else if (rowan.stunned()) CombatPreview.stunMarks(batch, combatPixel, actorX, actorY);
             rowan.activeSwordArc(actorX, actorY).ifPresent(arc -> CombatPreview.sweep(batch, combatRegion, arc, meleeWalls));
-            depthRenderer.draw(batch, actorSprite, actorX, actorY, delta, flash(1));
+            RoomDepthRenderer.Companion companion = null;
+            var elin = room.spawns().get("elin-bedside");
+            if (RoomTravel.COTTAGE.equals(travel.currentRoom()) && elin != null) {
+                var face = actorX < elin.x() ? ActorFacing.WEST : ActorFacing.EAST;
+                companion = new RoomDepthRenderer.Companion("elin", assets.elin().idle(face, play.ticks()), elin.x(), elin.y());
+            }
+            depthRenderer.draw(batch, actorSprite, actorX, actorY, delta, flash(1), companion);
             if (debugVisible) combatArtPreview.drawAnchors(batch, combatPixel, assets.combatArt(), actorX, actorY);
             updateInteraction(play.x(), play.y());
             if (selectedTarget != null) drawHighlight(selectedTarget.bounds());

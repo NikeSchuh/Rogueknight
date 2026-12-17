@@ -12,7 +12,7 @@ import java.util.Optional;
 public record ItemProperties(String name, Rarity rarity, int level, Slot slot,
                              Map<Attribute, Integer> requirements, Optional<Profile> damage) {
     public enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
-    public enum Slot { MAIN_HAND, OFF_HAND, HEAD, CHEST, HANDS, LEGS, FEET, ACCESSORY }
+    public enum Slot { MAIN_HAND, OFF_HAND, HEAD, CHEST, HANDS, LEGS, FEET, ACCESSORY, RING }
 
     public ItemProperties {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("item name must not be blank");

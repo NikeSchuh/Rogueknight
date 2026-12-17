@@ -5,9 +5,11 @@ import com.badlogic.gdx.utils.JsonWriter;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.equipment.ItemCodec;
 import io.github.nikeschuh.rogueknight.equipment.ItemInstance;
+import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentSlot;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Set;
@@ -27,13 +29,25 @@ public final class InventoryCodec {
             json.object().set("room", pos.room().value()).set("x", pos.x()).set("y", pos.y())
                 .json("item", ItemCodec.encode(drop.item()).strip()).pop();
         }
-        json.pop().pop();
+        json.pop();
+        if (!inventory.equipped().isEmpty()) {
+            json.array("equipped");
+            for (var slot : EquipmentSlot.values()) {
+                var item = inventory.equipped().get(slot);
+                if (item != null) {
+                    json.object().set("slot", slot.id().value()).json("item", ItemCodec.encode(item).strip()).pop();
+                }
+            }
+            json.pop();
+        }
+        json.pop();
     }
 
     public static Inventory.Snapshot read(JsonValue root) {
         if (root == null) return Inventory.Snapshot.EMPTY;
         try {
-            fields(root, "slots", "ground");
+            if (root.has("equipped")) fields(root, "slots", "ground", "equipped");
+            else fields(root, "slots", "ground");
             var slots = new LinkedHashMap<Integer, ItemInstance>();
             var drops = new ArrayList<Inventory.GroundItem>();
             var bag = root.require("slots");
@@ -61,7 +75,23 @@ public final class InventoryCodec {
                 drops.add(new Inventory.GroundItem(item(entry),
                     new Inventory.Placement(new ContentId(room.asString()), x.asDouble(), y.asDouble())));
             }
-            return new Inventory.Snapshot(slots, drops);
+            var equipped = new EnumMap<EquipmentSlot, ItemInstance>(EquipmentSlot.class);
+            var equipment = root.get("equipped");
+            if (equipment != null) {
+                if (!equipment.isArray() || equipment.size > EquipmentSlot.values().length) {
+                    throw new IllegalArgumentException("Invalid number of equipped items");
+                }
+                for (var entry : equipment) {
+                    fields(entry, "slot", "item");
+                    var key = entry.get("slot");
+                    if (!key.isString()) throw new IllegalArgumentException("Invalid equipment slot ID");
+                    var slot = EquipmentSlot.fromId(new ContentId(key.asString()));
+                    if (equipped.putIfAbsent(slot, item(entry)) != null) {
+                        throw new IllegalArgumentException("Repeated equipment slot " + slot.id());
+                    }
+                }
+            }
+            return new Inventory.Snapshot(slots, drops, equipped);
         } catch (IllegalArgumentException error) {
             throw new IllegalArgumentException("inventory: " + error.getMessage(), error);
         }

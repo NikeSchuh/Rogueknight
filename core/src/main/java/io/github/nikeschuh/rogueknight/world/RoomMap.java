@@ -264,7 +264,10 @@ public final class RoomMap {
         return FootstepSurface.at((TiledMapTileLayer) map.getLayers().get(ground), x, y);
     }
 
-    public int[] underActors() { return new int[]{ground, walls}; }
+    public int[] underActors() {
+        int details = map.getLayers().getIndex("floor-details");
+        return details < 0 ? new int[]{ground, walls} : new int[]{ground, walls, details};
+    }
     public int[] overActors() { return new int[]{overheads}; }
     public List<Box> collision() { return collision; }
     public Map<String, Spawn> spawns() { return spawns; }

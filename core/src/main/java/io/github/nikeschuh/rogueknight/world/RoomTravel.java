@@ -11,6 +11,7 @@ import java.util.function.Predicate;
 public final class RoomTravel {
     public static final ContentId ENTRY = new ContentId("rogueknight:room/ashwick-entry");
     public static final ContentId COURTYARD = new ContentId("rogueknight:room/ashwick-courtyard");
+    public static final ContentId COTTAGE = new ContentId("rogueknight:room/cottage");
     private static final double ARRIVAL_LOCK_RADIUS = 24.0;
 
     public record Arrival(ContentId room, RoomMap.Spawn spawn) {}

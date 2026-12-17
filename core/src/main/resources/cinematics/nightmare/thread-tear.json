@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "kind": "cinematic-multi-actor",
+  "sheet": "thread-tear.png",
+  "frameWidth": 104,
+  "frameHeight": 80,
+  "pivot": [
+    32,
+    64
+  ],
+  "frameRow": 0,
+  "ticksPerSecond": 60,
+  "loop": false,
+  "drawX": 132,
+  "drawY": 57,
+  "startTick": 372,
+  "endTick": 474,
+  "frames": [
+    {
+      "column": 0,
+      "durationTicks": 7,
+      "pose": "Inherited pose",
+      "anchors": {
+        "elinFoot": [
+          32,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          37,
+          45
+        ]
+      }
+    },
+    {
+      "column": 1,
+      "durationTicks": 8,
+      "pose": "Open hand",
+      "anchors": {
+        "elinFoot": [
+          32,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          36,
+          47
+        ]
+      }
+    },
+    {
+      "column": 2,
+      "durationTicks": 8,
+      "pose": "Touch cuff",
+      "anchors": {
+        "elinFoot": [
+          32,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          35,
+          49
+        ],
+        "pullingHand": [
+          30,
+          56
+        ]
+      }
+    },
+    {
+      "column": 3,
+      "durationTicks": 9,
+      "pose": "Fingers close",
+      "anchors": {
+        "elinFoot": [
+          32,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          35,
+          50
+        ],
+        "pullingHand": [
+          25,
+          55
+        ]
+      }
+    },
+    {
+      "column": 4,
+      "durationTicks": 10,
+      "pose": "Thread taut",
+      "anchors": {
+        "elinFoot": [
+          31,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          34,
+          50
+        ],
+        "pullingHand": [
+          20,
+          54
+        ]
+      }
+    },
+    {
+      "column": 5,
+      "durationTicks": 5,
+      "pose": "Thread snaps",
+      "anchors": {
+        "elinFoot": [
+          29,
+          64
+        ],
+        "veyrFoot": [
+          64,
+          73
+        ],
+        "grasp": [
+          33,
+          50
+        ],
+        "pullingHand": [
+          17,
+          53
+        ]
+      },
+      "event": "thread-break"
+    },
+    {
+      "column": 6,
+      "durationTicks": 6,
+      "pose": "Recoil",
+      "anchors": {
+        "elinFoot": [
+          27,
+          64
+        ],
+        "veyrFoot": [
+          63,
+          73
+        ],
+        "grasp": [
+          34,
+          51
+        ],
+        "pullingHand": [
+          17,
+          50
+        ]
+      }
+    },
+    {
+      "column": 7,
+      "durationTicks": 8,
+      "pose": "Loose end falls",
+      "anchors": {
+        "elinFoot": [
+          25,
+          64
+        ],
+        "veyrFoot": [
+          63,
+          73
+        ],
+        "grasp": [
+          34,
+          52
+        ],
+        "pullingHand": [
+          16,
+          49
+        ]
+      }
+    },
+    {
+      "column": 8,
+      "durationTicks": 8,
+      "pose": "Step away I",
+      "anchors": {
+        "elinFoot": [
+          22,
+          64
+        ],
+        "veyrFoot": [
+          63,
+          73
+        ],
+        "grasp": [
+          36,
+          52
+        ]
+      }
+    },
+    {
+      "column": 9,
+      "durationTicks": 9,
+      "pose": "Step away II",
+      "anchors": {
+        "elinFoot": [
+          19,
+          64
+        ],
+        "veyrFoot": [
+          62,
+          73
+        ],
+        "grasp": [
+          39,
+          52
+        ]
+      }
+    },
+    {
+      "column": 10,
+      "durationTicks": 11,
+      "pose": "Thread lands",
+      "anchors": {
+        "elinFoot": [
+          16,
+          64
+        ],
+        "veyrFoot": [
+          62,
+          73
+        ],
+        "grasp": [
+          48,
+          60
+        ]
+      }
+    },
+    {
+      "column": 11,
+      "durationTicks": 13,
+      "pose": "Exit pose",
+      "anchors": {
+        "elinFoot": [
+          13,
+          64
+        ],
+        "veyrFoot": [
+          62,
+          73
+        ],
+        "grasp": [
+          48,
+          60
+        ]
+      }
+    }
+  ]
+}

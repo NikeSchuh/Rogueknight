@@ -78,7 +78,7 @@
       ]
     },
     {
-      "startTick": 120,
+      "startTick": 139,
       "endTick": 183,
       "asset": "sprites/actors/elin-idle.png",
       "x": 132,
@@ -97,6 +97,37 @@
         {
           "column": 1,
           "durationTicks": 16
+        }
+      ]
+    },
+    {
+      "startTick": 120,
+      "endTick": 139,
+      "asset": "sprites/actors/elin-walk.png",
+      "x": 137,
+      "y": 57,
+      "width": 32,
+      "height": 32,
+      "row": 1,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 7
+        },
+        {
+          "column": 1,
+          "durationTicks": 6
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        },
+        {
+          "column": 3,
+          "durationTicks": 6
         }
       ]
     },
@@ -205,133 +236,21 @@
       ]
     },
     {
-      "startTick": 387,
+      "startTick": 372,
       "endTick": 474,
-      "asset": "cinematics/nightmare/hearth-thread.png",
-      "x": 131,
-      "y": 55,
-      "width": 12,
-      "height": 8,
+      "asset": "cinematics/nightmare/thread-tear.png",
+      "x": 132,
+      "y": 57,
+      "width": 104,
+      "height": 80,
       "row": 0,
-      "pivotX": 6,
-      "pivotY": 6,
-      "loop": false,
-      "frames": [
-        {
-          "column": 0,
-          "durationTicks": 1
-        }
-      ]
-    },
-    {
-      "startTick": 372,
-      "endTick": 402,
-      "asset": "sprites/actors/elin-walk.png",
-      "x": 129,
-      "y": 57,
-      "width": 32,
-      "height": 32,
-      "row": 1,
-      "pivotX": 16,
-      "pivotY": 28,
-      "loop": true,
-      "frames": [
-        {
-          "column": 0,
-          "durationTicks": 7
-        },
-        {
-          "column": 1,
-          "durationTicks": 6
-        },
-        {
-          "column": 2,
-          "durationTicks": 7
-        },
-        {
-          "column": 3,
-          "durationTicks": 6
-        }
-      ]
-    },
-    {
-      "startTick": 402,
-      "endTick": 426,
-      "asset": "sprites/actors/elin-walk.png",
-      "x": 121,
-      "y": 57,
-      "width": 32,
-      "height": 32,
-      "row": 1,
-      "pivotX": 16,
-      "pivotY": 28,
-      "loop": true,
-      "frames": [
-        {
-          "column": 0,
-          "durationTicks": 7
-        },
-        {
-          "column": 1,
-          "durationTicks": 6
-        },
-        {
-          "column": 2,
-          "durationTicks": 7
-        },
-        {
-          "column": 3,
-          "durationTicks": 6
-        }
-      ]
-    },
-    {
-      "startTick": 426,
-      "endTick": 474,
-      "asset": "sprites/actors/elin-walk.png",
-      "x": 113,
-      "y": 57,
-      "width": 32,
-      "height": 32,
-      "row": 1,
-      "pivotX": 16,
-      "pivotY": 28,
-      "loop": true,
-      "frames": [
-        {
-          "column": 0,
-          "durationTicks": 7
-        },
-        {
-          "column": 1,
-          "durationTicks": 6
-        },
-        {
-          "column": 2,
-          "durationTicks": 7
-        },
-        {
-          "column": 3,
-          "durationTicks": 6
-        }
-      ]
-    },
-    {
-      "startTick": 372,
-      "endTick": 474,
-      "asset": "sprites/actors/veyr-reach.png",
-      "x": 162,
-      "y": 48,
-      "width": 64,
-      "height": 64,
-      "row": 1,
       "pivotX": 32,
-      "pivotY": 58,
+      "pivotY": 64,
       "loop": false,
       "frames": [
         {
           "column": 0,
-          "durationTicks": 8
+          "durationTicks": 7
         },
         {
           "column": 1,
@@ -339,30 +258,82 @@
         },
         {
           "column": 2,
-          "durationTicks": 16
+          "durationTicks": 8
+        },
+        {
+          "column": 3,
+          "durationTicks": 9
+        },
+        {
+          "column": 4,
+          "durationTicks": 10
+        },
+        {
+          "column": 5,
+          "durationTicks": 5
+        },
+        {
+          "column": 6,
+          "durationTicks": 6
+        },
+        {
+          "column": 7,
+          "durationTicks": 8
+        },
+        {
+          "column": 8,
+          "durationTicks": 8
+        },
+        {
+          "column": 9,
+          "durationTicks": 9
+        },
+        {
+          "column": 10,
+          "durationTicks": 11
+        },
+        {
+          "column": 11,
+          "durationTicks": 13
         }
       ]
     },
     {
       "startTick": 546,
       "endTick": 660,
-      "asset": "sprites/actors/rowan-idle.png",
-      "x": 114,
+      "asset": "sprites/actors/rowan-wake.png",
+      "x": 120,
       "y": 48,
-      "width": 32,
-      "height": 32,
+      "width": 64,
+      "height": 64,
       "row": 0,
-      "pivotX": 16,
-      "pivotY": 28,
-      "loop": true,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
       "frames": [
         {
           "column": 0,
-          "durationTicks": 39
+          "durationTicks": 11
         },
         {
           "column": 1,
-          "durationTicks": 13
+          "durationTicks": 4
+        },
+        {
+          "column": 2,
+          "durationTicks": 5
+        },
+        {
+          "column": 3,
+          "durationTicks": 12
+        },
+        {
+          "column": 4,
+          "durationTicks": 8
+        },
+        {
+          "column": 5,
+          "durationTicks": 15
         }
       ]
     }
