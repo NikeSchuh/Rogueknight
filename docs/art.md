@@ -117,3 +117,12 @@ On macOS/Linux use `./gradlew`. Use a unique region name with the `-attack-` nam
 ## First art check
 
 Mock up one Ashwick Crypt room with Rowan, a Bellguard windup, a mossy doorway, amber braziers, and one cool spell. At gameplay zoom and in grayscale, check that the characters, next safe step, attack direction, and exit read in a single glance. If they don't, simplify the floor and effects before adding detail.
+
+### Runtime clip playback
+
+Authored frame durations stay in milliseconds. Use `ClipPlayer.advanceTicks` in the
+60 Hz simulation; it advances using integer subdivisions so tick durations do not drift.
+Draw only reads `frameIndex()`. Entry events are returned in order even if the renderer
+never draws their frames. A first-frame event fires on the first positive advance and
+again on each wrap of a looping clip. One-shot clips complete after the final frame's
+full duration and keep that frame visible.

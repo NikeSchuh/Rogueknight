@@ -1,7 +1,6 @@
 package io.github.nikeschuh.rogueknight.simulation.replay;
 
 import io.github.nikeschuh.rogueknight.combat.AttackTimeline;
-import io.github.nikeschuh.rogueknight.simulation.FixedStepClock;
 import io.github.nikeschuh.rogueknight.simulation.LootTable;
 import io.github.nikeschuh.rogueknight.simulation.PlaySimulation;
 import io.github.nikeschuh.rogueknight.simulation.RunRandom;
@@ -27,7 +26,6 @@ public final class ReplaySession {
     private final List<ReplayTape.Input> captured = new ArrayList<>();
     private final List<String> outcomes = new ArrayList<>();
     private AttackTimeline attack;
-    private int millisecondsRemainder;
     private int attackStarts;
     private int strikes;
 
@@ -62,12 +60,8 @@ public final class ReplaySession {
             attackStarts++;
         }
 
-        // Convert 1/60 s ticks to the attack timeline's integer milliseconds without drift.
-        millisecondsRemainder += 1000;
-        int elapsedMs = millisecondsRemainder / FixedStepClock.TICKS_PER_SECOND;
-        millisecondsRemainder %= FixedStepClock.TICKS_PER_SECOND;
         if (attack != null) {
-            if (attack.advance(elapsedMs)) {
+            if (attack.advanceTick()) {
                 strikes++;
                 outcomes.add(TEST_DROPS.roll(random));
             }
