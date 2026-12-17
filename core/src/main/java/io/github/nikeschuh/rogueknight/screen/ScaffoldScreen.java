@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.ScreenUtils;
 import io.github.nikeschuh.rogueknight.assets.GameAssets;
 import io.github.nikeschuh.rogueknight.screen.ScreenRouter.Route;
@@ -30,6 +31,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private long lastFrameNanos;
     private String lastAction = "";
     private OrthogonalTiledMapRenderer mapRenderer;
+    private RoomDepthRenderer depthRenderer;
+    private TextureRegion rowan;
     private boolean loggedPreview;
     private SpriteBatch batch;
     private BitmapFont font;
@@ -49,9 +52,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
         font = new BitmapFont();
         if (play != null) {
             mapRenderer = new OrthogonalTiledMapRenderer(assets.room().map(), 1f, batch);
+            depthRenderer = new RoomDepthRenderer(assets.room().map());
+            rowan = new TextureRegion(assets.preview());
             if (logLifecycle) {
                 verifyDoorway(assets.room());
                 verifyCollisions(assets.room());
+                depthRenderer.verifyArch();
+                Gdx.app.log("Room", "Verified Ashwick arch order and fade on the north and south sides.");
             }
         }
         lastFrameNanos = System.nanoTime();
@@ -76,7 +83,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (play != null) {
             advancePlay();
             ScreenUtils.clear(0, 0, 0, 1);
-            drawWorld();
+            drawWorld(delta);
         } else {
             ScreenUtils.clear(0.10f, 0.075f, 0.065f, 1f);
         }
@@ -127,7 +134,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (input.takePress(Action.DODGE)) lastAction = "Dodge";
     }
 
-    private void drawWorld() {
+    private void drawWorld(float delta) {
         var bounds = worldView.bounds();
         if (bounds.width() == 0) return;
 
@@ -145,11 +152,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.setView(batch.getProjectionMatrix(), (float) worldView.left(), (float) worldView.bottom(),
                 WorldViewport.WIDTH, WorldViewport.HEIGHT);
             mapRenderer.render(room.underActors());
-            batch.begin();
-            int size = RoomMap.PLAYER_SIZE;
-            batch.draw(assets.preview(), Math.round(actorX) - size / 2, Math.round(actorY) - FootCollision.HEIGHT / 2, size, size);
-            batch.end();
-            mapRenderer.render(room.overActors());
+            depthRenderer.draw(batch, rowan, actorX, actorY, delta);
         } finally {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             HdpiUtils.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
