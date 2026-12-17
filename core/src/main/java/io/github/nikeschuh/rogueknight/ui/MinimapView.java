@@ -111,22 +111,26 @@ public final class MinimapView {
     }
 
     private static void arrow(SpriteBatch batch, Texture pixel, int x, int y, ActorFacing facing) {
+        arrow(batch, pixel, x, y, facing, 1);
+    }
+
+    static void arrow(SpriteBatch batch, Texture pixel, int x, int y, ActorFacing facing, int size) {
         for (int row = 0; row < ARROW_ROWS.length; row++) for (int column = 0; column < 5; column++) {
             if ((ARROW_ROWS[row] & 1 << column) == 0) continue;
             int dx = column - 2, dy = 3 - row;
-            int px = x + switch (facing) {
+            int px = x + size * switch (facing) {
                 case NORTH -> dx;
                 case SOUTH -> -dx;
                 case EAST -> dy;
                 case WEST -> -dy;
             };
-            int py = y + switch (facing) {
+            int py = y + size * switch (facing) {
                 case NORTH -> dy;
                 case SOUTH -> -dy;
                 case EAST -> -dx;
                 case WEST -> dx;
             };
-            batch.draw(pixel, px, py, 1, 1);
+            batch.draw(pixel, px, py, size, size);
         }
     }
 }

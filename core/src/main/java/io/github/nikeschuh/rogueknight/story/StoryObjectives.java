@@ -29,8 +29,6 @@ public final class StoryObjectives {
         public View { optional = List.copyOf(optional); }
     }
 
-    private static final ContentId KIT = new ContentId("rogueknight:choice/elin-investigation-kit");
-    private static final ContentId BEDSIDE = new ContentId("rogueknight:choice/bedside-dream");
     private static final ContentId WATCH_SEAL = new ContentId("rogueknight:fact/ashwick-defaced-watch-seal");
     private static final ContentId ELIN_MEMORY = new ContentId("rogueknight:flag/elin-explained-thread");
 
@@ -38,8 +36,9 @@ public final class StoryObjectives {
 
     public static Main main(RunProgress run, ContentId room) {
         if (RoomTravel.COTTAGE.equals(room)) {
-            if (!run.flag(BEDSIDE)) return Main.COTTAGE_ELIN;
-            return run.flag(KIT) ? Main.COTTAGE_MORNING : Main.COTTAGE_KIT;
+            var door = MorningRoutine.entry(MorningRoutine.DOOR, run);
+            if (MorningRoutine.WAIT_ELIN.equals(door)) return Main.COTTAGE_ELIN;
+            return MorningRoutine.WAIT_KIT.equals(door) ? Main.COTTAGE_KIT : Main.COTTAGE_MORNING;
         }
         return main(run);
     }

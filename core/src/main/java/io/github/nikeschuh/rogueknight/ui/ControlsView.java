@@ -13,7 +13,7 @@ public final class ControlsView {
     private static final int START = 72;
     private static final int ROW = 31;
     private static final int BUTTON = 28;
-    private static final int FOOTER = 332;
+    private static final int FOOTER = 352;
     public static final int DEFAULTS = Control.values().length;
     public static final int BACK = DEFAULTS + 1;
     public static final int ROWS = BACK + 1;
@@ -26,7 +26,7 @@ public final class ControlsView {
         if (col < 0) return -1;
         if (y >= FOOTER && y < FOOTER + BUTTON) return col == 0 ? DEFAULTS : BACK;
         int dy = y - START;
-        if (dy < 0 || dy % ROW >= BUTTON || dy / ROW >= LEFT_COUNT) return -1;
+        if (dy < 0 || dy % ROW >= BUTTON || dy / ROW >= (col == 0 ? LEFT_COUNT : DEFAULTS - LEFT_COUNT)) return -1;
         int row = dy / ROW + col * LEFT_COUNT;
         return row < DEFAULTS ? row : -1;
     }

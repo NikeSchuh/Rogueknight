@@ -260,3 +260,11 @@ bonus. A refused operation changes neither the bag nor equipped items.
 
 Version 5 recognizes optional resolved attribute bonuses on items. Earlier
 items have no bonuses and are migrated without rerolling anything.
+
+## Derived stats and health (T166)
+
+Gear changes rebuild derived stats from the equipped loadout. Health stays at
+its current value unless it exceeds a reduced maximum, in which case it is
+clamped. Increasing the maximum does not refill the difference. Autosaves
+carry any gear-imposed reduction into the checkpoint so removing, re-equipping
+and reloading cannot restore the lost health. Shrine rest still heals normally.

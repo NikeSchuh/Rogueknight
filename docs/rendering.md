@@ -108,3 +108,5 @@ Orange crosses mark known shrines; aqua squares mark usable exits whose
 interaction prompt has been seen. The ivory arrow follows Rowan's facing.
 Large rooms pan around Rowan and the drawing is clipped to the inner frame.
 The panel hides while a menu, conversation or cinematic owns input.
+
+See [World map](world-map.md) for the fullscreen view and controls.

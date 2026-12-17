@@ -7,8 +7,10 @@
 Face Elin and press the interact key to discuss the dream. She then explains
 why a handbell or chalk would help her investigate. The save records what
 Rowan said and which item she takes. The hearth, wedding ribbon and sunlit
-door have their own observations. Confirm **Leave for Ashwick** when ready;
-you can close the door dialogue without leaving.
+door have their own observations. The door offers **Leave for Ashwick**
+only after both conversations are finished. If you quit after either
+choice, speak to Elin again to pick up the exchange where it left off.
+You can close the door dialogue without leaving.
 
 The cottage is a 20 × 12 map of 16 px timber tiles. Its top-left coordinate
 system aligns with the nightmare: hearth and bed on the left, arched door

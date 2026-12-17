@@ -174,3 +174,13 @@ mirrors west. Use `GameAssets.villagers().performer(outfit)` to keep independent
 animation state per villager. See the [palette guide](villager-palette.md) for
 silhouettes and outfit colors. Run `:lwjgl3:verifyVillagerKit` to see the loaded
 clips at native pixel scale.
+
+## Armor icons
+
+Iron and stitched leather each have four native 16 px icons: helmet,
+chest, leggings and boots. Their silhouette identifies the part; plate
+seams and stitches differentiate the materials without relying on hue.
+`ui/armor/icons.json` records each part, category and center anchor.
+Inventory uses the matching `rogueknight:item/<material>-<part>` ID;
+these art references do not grant, equip or balance any items. Run
+`:lwjgl3:verifyArmorIcons` to see all eight in the same HUD sockets.

@@ -1,0 +1,121 @@
+{
+  "nativeSizePx": [
+    16,
+    16
+  ],
+  "centerAnchorPx": [
+    8,
+    8
+  ],
+  "origin": "top-left",
+  "colorMode": "RGBA8",
+  "filter": "nearest",
+  "mipmaps": false,
+  "authoring": "Original pixel art created for Rogueknight; no third-party art used.",
+  "icons": [
+    {
+      "id": "art.ui.armor.iron.helmet",
+      "path": "ui/armor/iron-helmet.png",
+      "material": "iron",
+      "part": "helmet",
+      "slot": "HEAD",
+      "opaqueBoundsPx": [
+        2,
+        2,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "art.ui.armor.iron.chest",
+      "path": "ui/armor/iron-chest.png",
+      "material": "iron",
+      "part": "chest",
+      "slot": "CHEST",
+      "opaqueBoundsPx": [
+        1,
+        2,
+        15,
+        14
+      ]
+    },
+    {
+      "id": "art.ui.armor.iron.leggings",
+      "path": "ui/armor/iron-leggings.png",
+      "material": "iron",
+      "part": "leggings",
+      "slot": "LEGS",
+      "opaqueBoundsPx": [
+        2,
+        2,
+        14,
+        13
+      ]
+    },
+    {
+      "id": "art.ui.armor.iron.boots",
+      "path": "ui/armor/iron-boots.png",
+      "material": "iron",
+      "part": "boots",
+      "slot": "FEET",
+      "opaqueBoundsPx": [
+        1,
+        3,
+        14,
+        14
+      ]
+    },
+    {
+      "id": "art.ui.armor.leather.helmet",
+      "path": "ui/armor/leather-helmet.png",
+      "material": "leather",
+      "part": "helmet",
+      "slot": "HEAD",
+      "opaqueBoundsPx": [
+        2,
+        2,
+        14,
+        14
+      ]
+    },
+    {
+      "id": "art.ui.armor.leather.chest",
+      "path": "ui/armor/leather-chest.png",
+      "material": "leather",
+      "part": "chest",
+      "slot": "CHEST",
+      "opaqueBoundsPx": [
+        2,
+        2,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "art.ui.armor.leather.leggings",
+      "path": "ui/armor/leather-leggings.png",
+      "material": "leather",
+      "part": "leggings",
+      "slot": "LEGS",
+      "opaqueBoundsPx": [
+        2,
+        2,
+        13,
+        13
+      ]
+    },
+    {
+      "id": "art.ui.armor.leather.boots",
+      "path": "ui/armor/leather-boots.png",
+      "material": "leather",
+      "part": "boots",
+      "slot": "FEET",
+      "opaqueBoundsPx": [
+        1,
+        3,
+        14,
+        14
+      ]
+    }
+  ]
+}

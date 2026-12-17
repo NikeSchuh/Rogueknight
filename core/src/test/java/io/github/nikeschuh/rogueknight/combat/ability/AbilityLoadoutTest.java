@@ -70,7 +70,9 @@ final class AbilityLoadoutTest {
         var menu = new PauseMenu();
         menu.enter(PauseMenu.Page.MAIN);
         menu.move(-1);
-        assertEquals(4, menu.selected());
+        assertEquals(5, menu.selected(), "World Map is the last pause row");
+        menu.move(-1);
+        assertEquals(4, menu.selected(), "Loadout remains just above World Map");
         menu.enter(PauseMenu.Page.LOADOUT);
         assertEquals(0, AbilityLoadoutView.rowAt(960, 540, 300, 200));
         assertEquals(3, AbilityLoadoutView.rowAt(960, 540, 300, 335));

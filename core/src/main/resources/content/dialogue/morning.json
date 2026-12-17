@@ -34,7 +34,20 @@
     "name": "Elin takes the handbell",
     "speaker": "rogueknight:speaker/elin",
     "text": "The bell, then. If the mist parts us, listen for me.",
-    "fallback": "end"
+    "fallback": "end",
+    "replies": [
+      {
+        "id": "finish",
+        "text": "Finish the conversation",
+        "target": "end",
+        "effects": [
+          {
+            "kind": "set_flag",
+            "id": "rogueknight:flag/cottage-morning-finished"
+          }
+        ]
+      }
+    ]
   },
   {
     "type": "dialogue-node",
@@ -42,6 +55,19 @@
     "name": "Elin takes the chalk",
     "speaker": "rogueknight:speaker/elin",
     "text": "Chalk it is. One mark for the path out, two for the way home.",
-    "fallback": "end"
+    "fallback": "end",
+    "replies": [
+      {
+        "id": "finish",
+        "text": "Finish the conversation",
+        "target": "end",
+        "effects": [
+          {
+            "kind": "set_flag",
+            "id": "rogueknight:flag/cottage-morning-finished"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -215,3 +215,27 @@ tasks.register('verifyMinimapClipping', JavaExec) {
     mainClass = 'io.github.nikeschuh.rogueknight.ui.MinimapClippingCheck'
     if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
 }
+
+tasks.register('verifyArmorIcons', JavaExec) {
+    group = 'verification'
+    description = 'Render all iron and leather armor icons at native HUD density.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.assets.ArmorIconCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) jvmArgs '-XstartOnFirstThread'
+    if (providers.gradleProperty('armorScreenshot').isPresent()) {
+        args rootProject.file(providers.gradleProperty('armorScreenshot').get()).absolutePath
+    }
+}
+
+tasks.register('verifyAbduction', JavaExec) {
+    group = 'verification'
+    description = 'Render both versions of the five-shot prologue abduction and verify their audio and clue.'
+    classpath = sourceSets.assetTools.runtimeClasspath
+    mainClass = 'io.github.nikeschuh.rogueknight.cinematic.AbductionPlaybackCheck'
+    if (System.getProperty('os.name').startsWith('Mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+    if (providers.gradleProperty('abductionScreenshots').isPresent()) {
+        args rootProject.file(providers.gradleProperty('abductionScreenshots').get()).absolutePath
+    }
+}

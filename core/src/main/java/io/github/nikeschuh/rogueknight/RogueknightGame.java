@@ -150,6 +150,10 @@ public final class RogueknightGame extends ApplicationAdapter {
         boolean openedPause = !smokeTest && screens.route() == Route.PLAY && !pauseMenu.open()
             && input.focus() == Focus.GAMEPLAY && input.takePress(Action.PAUSE);
         if (openedPause) pausePlay(true);
+        if (!smokeTest && screens.route() == Route.PLAY && !openedPause
+            && (input.focus() == Focus.GAMEPLAY || (input.focus() == Focus.MENU && pauseMenu.page() == PauseMenu.Page.MAIN))
+            && input.takePress(Action.WORLD_MAP)) playScreen.openWorldMap();
+        boolean mapOwnedFrame = screens.route() == Route.PLAY && playScreen.worldMapOpen();
         screens.render(Gdx.graphics.getDeltaTime());
         if (screens.route() == Route.BOOT) {
             // Draw the completed progress/report before changing screens.
@@ -174,8 +178,10 @@ public final class RogueknightGame extends ApplicationAdapter {
             case PLAY -> {
                 var shrine = playScreen.takeShrineRequest();
                 if (shrine != null) saveActiveSlot(shrine);
-                else if (pauseMenu.open() && !openedPause) updatePauseMenu();
-                else if (input.takePress(Action.SAVE)) saveActiveSlot(null);
+                else if (!mapOwnedFrame) {
+                    if (pauseMenu.open() && !openedPause) updatePauseMenu();
+                    else if (input.takePress(Action.SAVE)) saveActiveSlot(null);
+                }
                 flushAutosave(false);
             }
         }
@@ -238,6 +244,10 @@ public final class RogueknightGame extends ApplicationAdapter {
 
         switch (pauseMenu.page()) {
             case MAIN -> {
+                if (pauseMenu.selected() == 5) {
+                    playScreen.openWorldMap();
+                    return;
+                }
                 var page = switch (pauseMenu.selected()) {
                     case 0 -> PauseMenu.Page.CLOSED;
                     case 1 -> PauseMenu.Page.OPTIONS;
@@ -878,7 +888,8 @@ public final class RogueknightGame extends ApplicationAdapter {
             if (input.active()) prologue.resume();
             else prologue.pause();
         }
-        if (!focused && !smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
+        if (!focused && !smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC
+            && !playScreen.worldMapOpen()) pausePlay(false);
     }
 
     @Override
@@ -886,7 +897,8 @@ public final class RogueknightGame extends ApplicationAdapter {
         if (!smokeTest) flushAutosave(true);
         input.lifecycleRunning(false);
         if (prologue != null) prologue.pause();
-        if (!smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC) pausePlay(false);
+        if (!smokeTest && screens.route() == Route.PLAY && input.focus() != Focus.CINEMATIC
+            && !playScreen.worldMapOpen()) pausePlay(false);
         screens.pause();
     }
 

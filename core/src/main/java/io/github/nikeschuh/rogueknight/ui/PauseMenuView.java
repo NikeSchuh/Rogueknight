@@ -10,11 +10,11 @@ public final class PauseMenuView {
     private static final int HEIGHT = 342;
     private static final int ROW_HEIGHT = 36;
     private static final int ROW_STEP = 46;
-    private static int step(PauseMenu menu) { return menu.page() == PauseMenu.Page.OPTIONS ? 30 : ROW_STEP; }
+    private static int step(PauseMenu menu) { return menu.page() == PauseMenu.Page.OPTIONS ? 30 : menu.page() == PauseMenu.Page.MAIN ? 43 : ROW_STEP; }
     private PauseMenuView() {}
 
     private static int x(int width) { return (width - WIDTH) / 2; }
-    private static int panelHeight(PauseMenu menu) { return menu.page() == PauseMenu.Page.MAIN ? 374 : HEIGHT; }
+    private static int panelHeight(PauseMenu menu) { return menu.page() == PauseMenu.Page.MAIN ? 414 : HEIGHT; }
     private static int y(int height, PauseMenu menu) { return (height - panelHeight(menu)) / 2; }
     private static int firstButtonTop(int height, PauseMenu menu) {
         return y(height, menu) + panelHeight(menu) - (menu.confirmation() ? 176 : menu.page() == PauseMenu.Page.OPTIONS ? 90 : 100);
@@ -64,7 +64,7 @@ public final class PauseMenuView {
             case MAIN -> {
                 title.draw(batch, "Paused", textX, top - 26);
                 font.draw(batch, "Last shrine: " + shrine, textX, top - 58);
-                labels = new String[]{"Resume", "Options", "Return to Shrine", "Save and Quit", "Ability Loadout"};
+                labels = new String[]{"Resume", "Options", "Return to Shrine", "Save and Quit", "Ability Loadout", "World Map"};
             }
             case OPTIONS -> {
                 title.draw(batch, "Options", textX, top - 26);

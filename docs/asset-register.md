@@ -116,6 +116,15 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 
 | `art.prop.cottage-wedding-ribbon` | `CottageInspections` pixel rectangles | Original T133 in-repo procedural art. | No external source art. | Native world pixels; nearest-sampled solid pixel. |
 
+| `art.ui.armor.iron.helmet` | `ui/armor/iron-helmet.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.iron.chest` | `ui/armor/iron-chest.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.iron.leggings` | `ui/armor/iron-leggings.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.iron.boots` | `ui/armor/iron-boots.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.leather.helmet` | `ui/armor/leather-helmet.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.leather.chest` | `ui/armor/leather-chest.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.leather.leggings` | `ui/armor/leather-leggings.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+| `art.ui.armor.leather.boots` | `ui/armor/leather-boots.png` | Original T170 Cortex native pixels for Rogueknight. | In-repo art; no external source material. | 16 × 16 transparent RGBA PNG, [8,8] center, nearest, no mipmaps. |
+
 **Audio inventory:** The original bus-check cues, boss warning combat sounds and footsteps above are the current audio inventory. No third-party recordings are used.
 
 ## Intake checklist
@@ -124,3 +133,14 @@ Canonical inventory for authored and returned art, fonts, sound effects, music, 
 2. **Record provenance and rights.** Store the creator, original URL or source file, exact license or permission, evidence location, attribution requirements, and restrictions on commercial use, edits, or redistribution. Mark unknown permissions `Pending rights`; do not import those assets into a distributable build. Keep references separate from game art.
 3. **Record exports.** For art, note source and output paths, pixel size, alpha, palette/filtering, atlas settings and any sprite sheet metadata. For audio, note source and runtime paths, format, sample rate, bit depth or quality setting, channels, gain changes, and loop start/end if used. Do not guess missing settings.
 4. **Review and commit together.** On import or replacement, update the register in the same commit, verify the exported file, and record any credit needed in a shipped notice. Use `In repo`, `Pending rights`, `Reference only`, `Test only`, or `Retired` as appropriate.
+
+### Abduction scene art (T138)
+
+| Stable ID | Asset and location | Source / credit | Usage rights and status | Export settings |
+| --- | --- | --- | --- | --- |
+| `art.prologue.abduction.morning-hearth` | [`morning-hearth.png`](../core/src/main/resources/cinematics/abduction/morning-hearth.png) | Locally graded derivative of Rogueknight's original waking plate; no new third-party material | In-repo art, no separate public reuse license declared. | 320 × 180 px PNG, nearest, no mipmaps. |
+| `art.prologue.abduction.threshold` | [`threshold.png`](../core/src/main/resources/cinematics/abduction/threshold.png) | Original local three-frame doorway effect; no new third-party material | In-repo art, no separate public reuse license declared. | 120 × 72 px PNG, nearest, no mipmaps. |
+| `art.prologue.abduction.handbell-tool` | [`handbell-tool.png`](../core/src/main/resources/cinematics/abduction/handbell-tool.png) | Original local hand-pixelled handbell prop; no new third-party material | In-repo art, no separate public reuse license declared. | 9 × 10 px PNG, nearest, no mipmaps. |
+| `art.prologue.abduction.handbell-mark` | [`handbell-mark.png`](../core/src/main/resources/cinematics/abduction/handbell-mark.png) | Original local hand-pixelled bell impression; no new third-party material | In-repo art, no separate public reuse license declared. | 16 × 16 px PNG, nearest, no mipmaps. |
+| `art.prologue.abduction.chalk-tool` | [`chalk-tool.png`](../core/src/main/resources/cinematics/abduction/chalk-tool.png) | Original local hand-pixelled chalk prop; no new third-party material | In-repo art, no separate public reuse license declared. | 9 × 10 px PNG, nearest, no mipmaps. |
+| `art.prologue.abduction.chalk-mark` | [`chalk-mark.png`](../core/src/main/resources/cinematics/abduction/chalk-mark.png) | Original local hand-pixelled chalk arrow; no new third-party material | In-repo art, no separate public reuse license declared. | 16 × 16 px PNG, nearest, no mipmaps. |

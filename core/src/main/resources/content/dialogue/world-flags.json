@@ -2,5 +2,9 @@
   {"type":"world-flag","id":"rogueknight:flag/asked-about-ashwick","name":"Asked Elin about Ashwick"},
   {"type":"world-flag","id":"rogueknight:flag/elin-explained-thread","name":"Elin explained the thread"},
   {"type":"choice-outcome","id":"rogueknight:choice/ashwick-brazier/tend","name":"Kept Ashwick's flame lit"},
-  {"type":"choice-outcome","id":"rogueknight:choice/ashwick-brazier/bank","name":"Banked Ashwick's embers"}
+  {"type":"choice-outcome","id":"rogueknight:choice/ashwick-brazier/bank","name":"Banked Ashwick's embers"},
+  {"type":"world-flag","id":"rogueknight:flag/cottage-morning-finished","name":"Finished the cottage morning conversation"},
+  {"type":"world-flag","id":"rogueknight:flag/elin-abducted","name":"Veyr took Elin on the third toll"},
+  {"type":"world-flag","id":"rogueknight:flag/elin-left-bell-mark","name":"Elin left a bell mark in the ash"},
+  {"type":"world-flag","id":"rogueknight:flag/elin-left-chalk-arrow","name":"Elin left a chalk arrow"}
 ]

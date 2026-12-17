@@ -21,7 +21,7 @@ import io.github.nikeschuh.rogueknight.world.RoomTravel;
 import io.github.nikeschuh.rogueknight.world.ThreatTiers;
 import io.github.nikeschuh.rogueknight.content.ContentId;
 import io.github.nikeschuh.rogueknight.content.ContentCatalog;
-import io.github.nikeschuh.rogueknight.world.EncounterSpawns;
+import io.github.nikeschuh.rogueknight.world.EncounterBudgetValidator;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -76,8 +76,9 @@ public final class GameAssets implements Disposable {
         });
 
         manager.setLoader(TiledMap.class, new TmxMapLoader(Gdx.files::classpath));
-        regionLoader = new RegionLoader<>(RegionCatalog.loadBundled(content),
-            new RegionAssetGroup(manager, this::validateRegionRooms));
+        var regionCatalog = RegionCatalog.loadBundled(content);
+        regionLoader = new RegionLoader<>(regionCatalog,
+            new RegionAssetGroup(manager, loaded -> validateRegionRooms(loaded, regionCatalog)));
 
         var options = new TextureLoader.TextureParameter();
         options.minFilter = Texture.TextureFilter.Nearest;
@@ -90,6 +91,7 @@ public final class GameAssets implements Disposable {
         PixelEffects.queue(manager, options);
         CombatArtSprites.queue(manager, options);
         AbilityIcons.queue(manager, options);
+        ArmorIcons.queue(manager, options);
         VillagerSprites.queue(manager, options);
         DialoguePortraits.queue(manager, options);
         ElinSprites.queue(manager, options);
@@ -171,6 +173,7 @@ public final class GameAssets implements Disposable {
         if (uiSkin == null) {
             uiSkin = RogueSkin.create();
             DialoguePortraits.register(manager, uiSkin);
+            ArmorIcons.register(manager, uiSkin);
         }
         return uiSkin;
     }
@@ -190,7 +193,7 @@ public final class GameAssets implements Disposable {
         return selected;
     }
 
-    private void validateRegionRooms(Map<ContentId, RoomMap> loaded) {
+    private void validateRegionRooms(Map<ContentId, RoomMap> loaded, RegionCatalog regionCatalog) {
         RoomTravel.verifyLinks(loaded);
         for (var entryMap : loaded.entrySet()) {
             var candidate = entryMap.getValue();
@@ -201,7 +204,9 @@ public final class GameAssets implements Disposable {
                     throw new IllegalArgumentException(candidate.source() + ": invalid witness recovery '" + target + "'");
                 }
             });
-            EncounterSpawns.validate(candidate, content);
+            var profile = regionCatalog.forMap(entryMap.getKey()).orElseThrow();
+            EncounterBudgetValidator.validate(entryMap.getKey(), candidate, content,
+                ThreatTiers.authored().require(profile.difficultyTier()));
             candidate.dialogueNodes().forEach((target, id) -> {
                 if (content.dialogueNode(id).isEmpty()) {
                     throw new IllegalArgumentException(candidate.source() + ": interactable '" + target

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="8" height="6" tilewidth="16" tileheight="16" infinite="0">
+ <properties>
+  <property name="enemyCap" type="int" value="4"/>
+  <property name="maxSimultaneousAttackers" type="int" value="1"/>
+ </properties>
+ <layer name="ground" width="8" height="6"><data encoding="csv">0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0</data></layer>
+ <layer name="walls" width="8" height="6"><data encoding="csv">0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0</data></layer>
+ <layer name="overheads" width="8" height="6"><data encoding="csv">0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0</data></layer>
+ <objectgroup name="collision"/>
+ <objectgroup name="spawns">
+  <object id="1" name="player" x="14" y="46" width="4" height="4"/>
+  <object id="2" name="west-watch" x="86" y="30" width="4" height="4"><properties>
+   <property name="encounter" value="rogueknight:encounter/ashwick-watch"/>
+   <property name="spawnCost" type="int" value="230"/>
+  </properties></object>
+  <object id="3" name="east-watch" x="106" y="60" width="4" height="4"><properties>
+   <property name="encounter" value="rogueknight:encounter/ashwick-watch"/>
+   <property name="spawnCost" type="int" value="210"/>
+  </properties></object>
+ </objectgroup>
+</map>

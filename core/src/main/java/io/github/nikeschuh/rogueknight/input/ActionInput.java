@@ -11,11 +11,11 @@ import java.util.Set;
 
 public final class ActionInput extends InputAdapter {
     public enum Action {
-        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, LONG_BOW, SACRED_BOLT, SPRING_SNARE, SAVE, JOURNAL, INVENTORY, INVENTORY_TAB, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK
+        WALK_LEFT, WALK_RIGHT, WALK_UP, WALK_DOWN, AIM, INTERACT, ATTACK, DODGE, HEAL, QUICK_ONE, QUICK_TWO, QUICK_THREE, LONG_BOW, SACRED_BOLT, SPRING_SNARE, SAVE, JOURNAL, INVENTORY, INVENTORY_TAB, JOURNAL_TAB, TOGGLE_DAMAGE_NUMBERS, PAUSE, CONFIRM, MENU_CLICK, DELETE_SLOT, MENU_BACK, WORLD_MAP, MAP_ZOOM_IN, MAP_ZOOM_OUT
     }
 
     /** The topmost surface owns every physical press. A press never enters two action queues. */
-    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL, INVENTORY, CINEMATIC }
+    public enum Focus { GAMEPLAY, MENU, DIALOGUE, JOURNAL, INVENTORY, CINEMATIC, WORLD_MAP }
 
     /** Logical window mouse coordinates. Project them through the current world viewport. */
     public record Aim(int screenX, int screenY) {}
@@ -33,6 +33,7 @@ public final class ActionInput extends InputAdapter {
     private Aim aim;
     private Aim menuClick;
     private float dialogueScroll;
+    private float mapScroll;
     private boolean focused = true;
     private boolean running = true;
 
@@ -120,14 +121,23 @@ public final class ActionInput extends InputAdapter {
         aim = null;
         menuClick = null;
         dialogueScroll = 0;
+        mapScroll = 0;
     }
 
-    public void clearPresses() { pressed.clear(); dialogueScroll = 0; }
+    public void clearPresses() { pressed.clear(); dialogueScroll = 0; mapScroll = 0; }
 
     @Override public boolean scrolled(float amountX, float amountY) {
-        if (!active() || focus != Focus.DIALOGUE) return false;
-        dialogueScroll += amountY;
+        if (!active()) return false;
+        if (focus == Focus.DIALOGUE) dialogueScroll += amountY;
+        else if (focus == Focus.WORLD_MAP) mapScroll += amountY;
+        else return false;
         return true;
+    }
+
+    public int takeMapScroll() {
+        int steps = (int) Math.copySign(Math.ceil(Math.abs(mapScroll)), mapScroll);
+        mapScroll = 0;
+        return steps;
     }
 
     public int takeDialogueScroll() {
@@ -218,6 +228,11 @@ public final class ActionInput extends InputAdapter {
         if (focus == Focus.JOURNAL && code == Input.Keys.TAB) return Action.JOURNAL_TAB;
         if (focus == Focus.INVENTORY && code == Input.Keys.TAB && mapped != Action.INVENTORY) return Action.INVENTORY_TAB;
         if (code == Input.Keys.ENTER) return Action.CONFIRM;
+        if (focus == Focus.WORLD_MAP) {
+            if (mapped == Action.WORLD_MAP) return mapped;
+            if (code == Input.Keys.EQUALS || code == Input.Keys.PLUS) return Action.MAP_ZOOM_IN;
+            if (code == Input.Keys.MINUS) return Action.MAP_ZOOM_OUT;
+        }
         if (code == Input.Keys.FORWARD_DEL && (focus == Focus.MENU || focus == Focus.INVENTORY)) return Action.DELETE_SLOT;
         if (mapped == null) return null;
         return switch (mapped) {
@@ -225,6 +240,7 @@ public final class ActionInput extends InputAdapter {
             case SAVE -> focus == Focus.MENU ? Action.SAVE : null;
             case JOURNAL -> focus == Focus.JOURNAL ? Action.JOURNAL : null;
             case INVENTORY -> focus == Focus.INVENTORY ? Action.INVENTORY : null;
+            case WORLD_MAP -> focus == Focus.MENU ? Action.WORLD_MAP : null;
             default -> null;
         };
     }

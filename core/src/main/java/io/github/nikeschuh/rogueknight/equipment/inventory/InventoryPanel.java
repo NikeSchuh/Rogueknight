@@ -4,6 +4,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import io.github.nikeschuh.rogueknight.assets.ArmorIcons;
 import com.badlogic.gdx.utils.Align;
 import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout.Baseline;
 import io.github.nikeschuh.rogueknight.combat.CombatAttributes.Values;
@@ -190,12 +192,22 @@ public final class InventoryPanel {
                 .draw(batch, x, y - cellHeight, layout.cellWidth() - GAP, cellHeight);
             var item = (gear ? bag.equippedAt(GEAR[i]) : bag.at(i)).orElse(null);
             var itemName = item == null ? "Empty" : item.properties().name();
+            String icon = item == null && gear ? ArmorIcons.emptySlot(GEAR[i].category()) : ArmorIcons.forItem(item);
+            int labelWidth = layout.cellWidth() - 16;
+            if (icon != null && skin.has(icon, Drawable.class)) {
+                float previous = batch.getPackedColor();
+                if (item == null) batch.setColor(1f, 1f, 1f, .32f);
+                skin.getDrawable(icon).draw(batch, x + layout.cellWidth() - 27,
+                    y - (cellHeight + ArmorIcons.SIZE) / 2, ArmorIcons.SIZE, ArmorIcons.SIZE);
+                batch.setPackedColor(previous);
+                labelWidth -= 22;
+            }
             if (gear) {
-                name(batch, font, GEAR[i].label(), x + 7, y - 5, layout.cellWidth() - 16);
-                if (cellHeight >= 35) name(batch, font, itemName, x + 7, y - 22, layout.cellWidth() - 16);
+                name(batch, font, GEAR[i].label(), x + 7, y - 5, labelWidth);
+                if (cellHeight >= 35) name(batch, font, itemName, x + 7, y - 22, labelWidth);
             } else {
                 var label = (i == source ? "> " : "") + (i + 1) + ". " + itemName;
-                name(batch, font, label, x + 7, y - 5, layout.cellWidth() - 16);
+                name(batch, font, label, x + 7, y - 5, labelWidth);
             }
         }
         int bottom = layout.top() - layout.height();

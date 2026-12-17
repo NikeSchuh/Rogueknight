@@ -41,7 +41,10 @@ final class CottageInspectionsTest {
         assertFalse(run.autosave().pending(), "Reading household details cannot write progress");
         assertTrue(run.worldFlags().isEmpty());
 
-        var door = new DialogueConversation(catalog, node("door"), run);
+        var conversation = new DialogueConversation(catalog, MorningRoutine.WAKE, run);
+        for (int line = 0; line < 13; line++) assertTrue(conversation.confirm(0));
+        assertFalse(conversation.confirm(0), "Finish both conversations before approaching the door");
+        var door = new DialogueConversation(catalog, MorningRoutine.entry(node("door"), run), run);
         assertEquals(List.of("Leave for Ashwick"), door.page().replies());
         assertFalse(CottageInspections.departureConfirmed(RoomTravel.COTTAGE, run), "Opening or canceling isn't departure");
         assertFalse(door.confirm(0));
@@ -89,7 +92,7 @@ final class CottageInspectionsTest {
             verifyReachable(collision, targets, "cottage-wedding-ribbon", 194, 44);
             verifyReachable(collision, targets, "cottage-door-inspection", 280, 26);
         }
-        for (String id : List.of("hearth", "wedding-ribbon", "door")) {
+        for (String id : List.of("hearth", "wedding-ribbon", "door", "door-before-bedside", "door-before-kit")) {
             var report = new ByteArrayOutputStream();
             try (var out = new PrintStream(report, true, StandardCharsets.UTF_8)) {
                 assertEquals(0, DialoguePreview.run(new String[] { "--start=" + node(id).value() }, out));

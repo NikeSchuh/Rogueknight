@@ -1,0 +1,554 @@
+{
+  "version": 1,
+  "id": "rogueknight:cinematic/real-abduction-chalk",
+  "durationTicks": 585,
+  "advanceTicks": [
+    105,
+    228,
+    360,
+    453
+  ],
+  "storyCue": {
+    "tick": 360,
+    "endFlags": [
+      "rogueknight:flag/elin-abducted",
+      "rogueknight:flag/elin-left-chalk-arrow"
+    ]
+  },
+  "backdrops": [
+    {
+      "startTick": 0,
+      "endTick": 105,
+      "asset": "cinematics/abduction/morning-hearth.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 105,
+      "endTick": 228,
+      "asset": "cinematics/nightmare/06-waking.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 228,
+      "endTick": 360,
+      "asset": "cinematics/nightmare/hearth-plate.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 360,
+      "endTick": 453,
+      "asset": "cinematics/nightmare/hearth-plate.png",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "startTick": 453,
+      "endTick": 585,
+      "asset": "cinematics/abduction/morning-hearth.png",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "sprites": [
+    {
+      "startTick": 105,
+      "endTick": 453,
+      "asset": "cinematics/nightmare/hearth-shadow.png",
+      "x": 0,
+      "y": 0,
+      "width": 320,
+      "height": 180,
+      "row": 0,
+      "pivotX": 0,
+      "pivotY": 180,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 128,
+      "endTick": 391,
+      "asset": "cinematics/abduction/threshold.png",
+      "x": 279,
+      "y": 43,
+      "width": 40,
+      "height": 72,
+      "row": 0,
+      "pivotX": 20,
+      "pivotY": 69,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 232
+        },
+        {
+          "column": 1,
+          "durationTicks": 18
+        },
+        {
+          "column": 2,
+          "durationTicks": 13
+        }
+      ]
+    },
+    {
+      "startTick": 0,
+      "endTick": 453,
+      "asset": "sprites/actors/rowan-idle.png",
+      "x": 189,
+      "y": 49,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 33
+        },
+        {
+          "column": 1,
+          "durationTicks": 22
+        }
+      ]
+    },
+    {
+      "startTick": 0,
+      "endTick": 105,
+      "asset": "sprites/actors/elin-idle.png",
+      "x": 241,
+      "y": 51,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 27
+        },
+        {
+          "column": 1,
+          "durationTicks": 29
+        }
+      ]
+    },
+    {
+      "startTick": 105,
+      "endTick": 228,
+      "asset": "sprites/actors/elin-turn.png",
+      "x": 241,
+      "y": 51,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 12
+        },
+        {
+          "column": 1,
+          "durationTicks": 12
+        },
+        {
+          "column": 2,
+          "durationTicks": 30
+        }
+      ]
+    },
+    {
+      "startTick": 128,
+      "endTick": 228,
+      "asset": "sprites/actors/veyr-arrival.png",
+      "x": 279,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 18
+        },
+        {
+          "column": 1,
+          "durationTicks": 19
+        },
+        {
+          "column": 2,
+          "durationTicks": 46
+        }
+      ]
+    },
+    {
+      "startTick": 228,
+      "endTick": 360,
+      "asset": "sprites/actors/elin-idle.png",
+      "x": 241,
+      "y": 51,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 25
+        },
+        {
+          "column": 1,
+          "durationTicks": 28
+        }
+      ]
+    },
+    {
+      "startTick": 228,
+      "endTick": 360,
+      "asset": "sprites/actors/veyr-reach.png",
+      "x": 278,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 102
+        },
+        {
+          "column": 1,
+          "durationTicks": 30
+        }
+      ]
+    },
+    {
+      "startTick": 230,
+      "endTick": 260,
+      "asset": "cinematics/abduction/chalk-tool.png",
+      "x": 233,
+      "y": 68,
+      "width": 9,
+      "height": 10,
+      "row": 0,
+      "pivotX": 4,
+      "pivotY": 8,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 260,
+      "endTick": 281,
+      "asset": "cinematics/abduction/chalk-tool.png",
+      "x": 232,
+      "y": 62,
+      "width": 9,
+      "height": 10,
+      "row": 0,
+      "pivotX": 4,
+      "pivotY": 8,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 281,
+      "endTick": 305,
+      "asset": "cinematics/abduction/chalk-tool.png",
+      "x": 231,
+      "y": 56,
+      "width": 9,
+      "height": 10,
+      "row": 0,
+      "pivotX": 4,
+      "pivotY": 8,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 298,
+      "endTick": 585,
+      "asset": "cinematics/abduction/chalk-mark.png",
+      "x": 231,
+      "y": 51,
+      "width": 16,
+      "height": 16,
+      "row": 0,
+      "pivotX": 8,
+      "pivotY": 12,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 1
+        }
+      ]
+    },
+    {
+      "startTick": 360,
+      "endTick": 367,
+      "asset": "sprites/actors/elin-turn.png",
+      "x": 250,
+      "y": 51,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": false,
+      "frames": [
+        {
+          "column": 2,
+          "durationTicks": 7
+        }
+      ]
+    },
+    {
+      "startTick": 360,
+      "endTick": 367,
+      "asset": "sprites/actors/veyr-reach.png",
+      "x": 277,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 2,
+          "durationTicks": 7
+        }
+      ]
+    },
+    {
+      "startTick": 367,
+      "endTick": 375,
+      "asset": "sprites/actors/elin-turn.png",
+      "x": 258,
+      "y": 54,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": false,
+      "frames": [
+        {
+          "column": 2,
+          "durationTicks": 8
+        }
+      ]
+    },
+    {
+      "startTick": 367,
+      "endTick": 375,
+      "asset": "sprites/actors/veyr-reach.png",
+      "x": 285,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 2,
+          "durationTicks": 8
+        }
+      ]
+    },
+    {
+      "startTick": 375,
+      "endTick": 386,
+      "asset": "sprites/actors/veyr-arrival.png",
+      "x": 292,
+      "y": 48,
+      "width": 64,
+      "height": 64,
+      "row": 1,
+      "pivotX": 32,
+      "pivotY": 58,
+      "loop": false,
+      "frames": [
+        {
+          "column": 1,
+          "durationTicks": 5
+        },
+        {
+          "column": 0,
+          "durationTicks": 6
+        }
+      ]
+    },
+    {
+      "startTick": 453,
+      "endTick": 480,
+      "asset": "sprites/actors/rowan-travel.png",
+      "x": 212,
+      "y": 50,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": false,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 6
+        },
+        {
+          "column": 1,
+          "durationTicks": 7
+        },
+        {
+          "column": 2,
+          "durationTicks": 7
+        },
+        {
+          "column": 3,
+          "durationTicks": 7
+        }
+      ]
+    },
+    {
+      "startTick": 480,
+      "endTick": 585,
+      "asset": "sprites/actors/rowan-idle.png",
+      "x": 218,
+      "y": 49,
+      "width": 32,
+      "height": 32,
+      "row": 0,
+      "pivotX": 16,
+      "pivotY": 28,
+      "loop": true,
+      "frames": [
+        {
+          "column": 0,
+          "durationTicks": 32
+        },
+        {
+          "column": 1,
+          "durationTicks": 22
+        }
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "startTick": 0,
+      "endTick": 105,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 105,
+      "endTick": 228,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 228,
+      "endTick": 360,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 360,
+      "endTick": 453,
+      "centerX": 160,
+      "centerY": 90
+    },
+    {
+      "startTick": 453,
+      "endTick": 585,
+      "centerX": 160,
+      "centerY": 90
+    }
+  ],
+  "captions": [
+    {
+      "startTick": 12,
+      "endTick": 98,
+      "text": "Elin: I shall be back ere the kettle boils."
+    },
+    {
+      "startTick": 116,
+      "endTick": 215,
+      "text": "Veyr: Give me thy word, and I shall make it burn."
+    },
+    {
+      "startTick": 240,
+      "endTick": 346,
+      "text": "Elin: I mark the way, Rowan. Follow the arrow."
+    },
+    {
+      "startTick": 374,
+      "endTick": 448,
+      "text": "Elin: Thou hast my arm. Thou hast not my word."
+    },
+    {
+      "startTick": 468,
+      "endTick": 576,
+      "text": "Rowan: Thy arrow leads east. I see it."
+    }
+  ],
+  "audio": [
+    {
+      "tick": 59,
+      "asset": "cinematics/nightmare/dream-bell-first.wav",
+      "gain": 0.57
+    },
+    {
+      "tick": 174,
+      "asset": "cinematics/nightmare/dream-bell-cut.wav",
+      "gain": 0.73
+    },
+    {
+      "tick": 360,
+      "asset": "cinematics/nightmare/iron-bell.wav",
+      "gain": 0.89
+    }
+  ]
+}

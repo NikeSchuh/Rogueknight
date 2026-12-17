@@ -1,6 +1,6 @@
 # T124: The hearth nightmare
 
-A six-shot, eleven-second prologue storyboard at 60 ticks/second. This is Rowan's fear, not a memory: Elin left for Ashwick willingly. Veyr can seize her arm in the dream but cannot extract the freely sworn vow. Rowan awakens in the couple's house, at the bed by their cold hearth.
+A six-shot, eleven-second prologue storyboard at 60 ticks/second. This is Rowan's fear, not a memory: Elin plans to leave for Ashwick of her own accord. Veyr can seize her arm in the dream but cannot extract the freely sworn vow. Rowan awakens in the couple's house, at the bed by their cold hearth.
 
 | Shot | Inclusive start / exclusive end | Picture and sound | Caption |
 | --- | --- | --- | --- |

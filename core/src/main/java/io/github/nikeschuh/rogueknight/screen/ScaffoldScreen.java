@@ -7,9 +7,11 @@ import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.ui.ObjectiveTrackerView;
 import io.github.nikeschuh.rogueknight.ui.MinimapView;
+import io.github.nikeschuh.rogueknight.ui.WorldMapView;
 import io.github.nikeschuh.rogueknight.world.MinimapModel;
 import io.github.nikeschuh.rogueknight.story.StoryObjectives;
 import io.github.nikeschuh.rogueknight.story.CottageInspections;
+import io.github.nikeschuh.rogueknight.story.MorningRoutine;
 import io.github.nikeschuh.rogueknight.story.WitnessSeals;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
@@ -49,6 +51,7 @@ import io.github.nikeschuh.rogueknight.equipment.inventory.Inventory;
 import io.github.nikeschuh.rogueknight.equipment.inventory.InventoryPanel;
 import io.github.nikeschuh.rogueknight.equipment.inventory.WorldLoot;
 import io.github.nikeschuh.rogueknight.equipment.slots.EquipmentLoadout;
+import io.github.nikeschuh.rogueknight.equipment.slots.GearStats;
 import io.github.nikeschuh.rogueknight.ui.VolumeOptionsView;
 import io.github.nikeschuh.rogueknight.ui.DisplayOptionsView;
 import io.github.nikeschuh.rogueknight.ui.ControlsView;
@@ -125,6 +128,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private PlaySimulation play;
     private MapExploration exploration;
     private MinimapModel minimap;
+    private WorldMapView worldMap;
     private final long runSeed;
     private final PlayDebugView debug;
     private final AudioProbe audioProbe;
@@ -185,6 +189,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private RowanAnimator rowan;
     private CombatAttributes attributes;
     private CombatResources resources;
+    private final GearStats gearStats = new GearStats();
     private HealingFlask flask;
     private boolean flaskQueued;
     private static final Source HUD_TEST_STATS = new Source(SourceKind.EQUIPMENT, new ContentId("rogueknight:dev/hud-stats"));
@@ -272,11 +277,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             var savedPlayer = initial.player();
             travel = new RoomTravel(assets.rooms(), savedPlayer.roomId(), option -> runProgress.outcomes().test(option));
             attributes = new CombatAttributes(savedPlayer.baseAttributes());
-            runProgress.inventory().syncEquipmentBonuses(attributes);
-            resources = new CombatResources(DerivedCombatStats.from(attributes.effective()));
-            resources.health().drain(Math.max(0, resources.health().capacity() - savedPlayer.health()));
-            resources.focus().drain(Math.max(0, resources.focus().capacity() - savedPlayer.focus()));
-            resources.stamina().drain(Math.max(0, resources.stamina().capacity() - savedPlayer.stamina()));
+            resources = gearStats.restore(runProgress.inventory(), attributes, savedPlayer);
             flask = HealingFlask.starter();
             flask.restoreCharges(savedPlayer.flaskCharges());
             rowan = assets.rowan().newAnimator(resources);
@@ -338,6 +339,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
         slottedCombat.interrupt();
         starterRack = null;
         inventoryPanel = null;
+        worldMap = null;
         cancelMapScene();
         shake.clear();
     }
@@ -350,10 +352,12 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (mapCutscene != null && renderMapCutscene(delta)) return;
         if (route != Route.BOOT) assets.setTextScale(access.textScale());
         HdpiUtils.glViewport(0, 0, width, height);
+        boolean mapOwnedFrame = worldMap != null;
+        if (mapOwnedFrame && renderWorldMap(width, height, delta)) return;
         if (play != null) {
             resizeWorld(width, height);
             debugVisible = debug != null && debug.frame(input.active() && input.focus() == Focus.GAMEPLAY);
-            advancePlay();
+            if (!mapOwnedFrame) advancePlay();
             if (mapCutscene != null) return; // Newly acquired. Ignore opening-frame raw cinematic keys.
             ScreenUtils.clear(0, 0, 0, 1);
             drawWorld(delta);
@@ -442,7 +446,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             }
             if (input.active() && input.focus() == Focus.GAMEPLAY) {
                 ObjectiveTrackerView.ribbon(batch, assets.uiSkin(), width, height, StoryObjectives.main(runProgress, travel.currentRoom()));
-                MinimapView.draw(batch, combatPixel, minimap, travel::propAvailable, width, height,
+                MinimapView.draw(batch, combatPixel, minimap, this::mapExitAvailable, width, height,
                     play.drawX(), play.drawY(), rowan.pose().facing());
             }
             if (debugVisible) debug.hud(batch, font, height, travel.currentRoom().toString(), runSeed,
@@ -527,6 +531,39 @@ public final class ScaffoldScreen extends ScreenAdapter {
             true, target.hurtbox(), worldView, aim);
     }
 
+    public boolean worldMapOpen() { return worldMap != null; }
+
+    public void openWorldMap() {
+        if (worldMap != null || minimap == null || play == null || !input.active()) return;
+        if (input.focus() == Focus.GAMEPLAY && rowan.fallenOrFalling()) return;
+        worldMap = new WorldMapView(minimap.width(), minimap.height(), (float) play.x(), (float) play.y());
+        stopFootsteps("world map");
+        if (rowan.interruptTransient()) lastAction = "";
+        slottedCombat.interrupt();
+        shake.clear();
+        input.focus(Focus.WORLD_MAP);
+        audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+    }
+
+    private boolean renderWorldMap(int width, int height, float delta) {
+        lastFrameNanos = System.nanoTime();
+        float px = (float) play.x(), py = (float) play.y();
+        if (worldMap.update(input, width, height, delta, px, py)) {
+            worldMap = null;
+            input.focus(pauseMenu.open() ? Focus.MENU : playFocus());
+            audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
+            // Render the restored surface without advancing gameplay on this frame.
+            return false;
+        }
+        ScreenUtils.clear(0, 0, 0, 1);
+        batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+        batch.begin();
+        worldMap.draw(batch, assets.uiSkin(), combatPixel, minimap, this::mapExitAvailable,
+            width, height, travel.room().title(), px, py, rowan.pose().facing(), input);
+        batch.end();
+        return true;
+    }
+
     private void advancePlay() {
         long now = System.nanoTime();
         long elapsed = (now - lastFrameNanos) / (halfSpeed ? 2 : 1);
@@ -572,8 +609,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 input.focus(Focus.GAMEPLAY);
                 audioProbe.interfaceCue(InterfaceCue.CANCEL, halfSpeed);
             } else if (result == InventoryPanel.Result.CHANGED) {
-                runProgress.inventory().syncEquipmentBonuses(attributes);
-                resources.syncCapacity(DerivedCombatStats.from(attributes.effective()));
+                gearStats.rebuild(runProgress.inventory(), attributes, resources);
                 audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
             } else if (result == InventoryPanel.Result.BLOCKED) failedAction();
             return;
@@ -1204,6 +1240,14 @@ public final class ScaffoldScreen extends ScreenAdapter {
         for (var enemy : encounterEnemies) enemy.drawCue(batch, combatPixel);
     }
 
+    private boolean mapExitAvailable(String id) {
+        if (!travel.propAvailable(id)) return false;
+        if (MorningRoutine.DOOR.equals(travel.room().dialogueNode(id))) {
+            return MorningRoutine.DOOR.equals(MorningRoutine.entry(MorningRoutine.DOOR, runProgress));
+        }
+        return true;
+    }
+
     private void updateInteraction(double x, double y) {
         selectedTarget = null;
         if (input.focus() != Focus.GAMEPLAY || !input.active() || rowan.fallenOrFalling()) return;
@@ -1239,7 +1283,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             }
         }
         selectedTarget = InteractionTargeting.select(candidates, x, y, facingX, facingY).orElse(null);
-        if (selectedTarget != null && travel.propAvailable(selectedTarget.id())) {
+        if (selectedTarget != null && mapExitAvailable(selectedTarget.id())) {
             minimap.observeExit(selectedTarget.id());
         }
         if (input.takePress(Action.INTERACT)) {
@@ -1345,7 +1389,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     private void openDialogue(ContentId node) {
-        dialogue = new DialogueConversation(assets.content(), node, runProgress);
+        dialogue = new DialogueConversation(assets.content(), MorningRoutine.entry(node, runProgress), runProgress);
         openPanel(dialogue.page());
     }
 
@@ -1721,12 +1765,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     public SaveSnapshot autosaveSnapshot(SaveSnapshot anchor) {
         long ticks = completedRoomTicks + play.ticks();
-        if (CottageInspections.departureConfirmed(anchor.player().roomId(), runProgress)) {
+        var player = gearStats.capCheckpoint(anchor.player());
+        if (CottageInspections.departureConfirmed(player.roomId(), runProgress)) {
             var checkpoint = CottageInspections.ASHWICK_CHECKPOINT;
             var arrival = travel.resolveShrine(checkpoint);
-            return runProgress.snapshotAtShrine(CottageInspections.entryPlayer(anchor.player(), arrival.spawn()), ticks, checkpoint);
+            return runProgress.snapshotAtShrine(CottageInspections.entryPlayer(player, arrival.spawn()), ticks, checkpoint);
         }
-        return runProgress.autosaveSnapshot(anchor, ticks);
+        return runProgress.snapshot(player, ticks);
     }
 
     public SaveSnapshot.Shrine takeShrineRequest() {
@@ -1768,6 +1813,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     }
 
     public void manualSaveComplete() {
+        gearStats.checkpointWritten();
         pendingDiscovery = null;
         pendingWitness = null;
     }

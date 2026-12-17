@@ -26,9 +26,31 @@
       {
         "id": "leave",
         "text": "Leave for Ashwick",
-        "target": "end"
+        "target": "end",
+        "conditions": [
+          {
+            "kind": "flag_set",
+            "id": "rogueknight:flag/cottage-morning-finished"
+          }
+        ]
       }
     ],
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/cottage/door-before-bedside",
+    "name": "The cottage door before the bedside talk",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "I should speak with Elin ere I set foot on the road.",
+    "fallback": "end"
+  },
+  {
+    "type": "dialogue-node",
+    "id": "rogueknight:dialogue/cottage/door-before-kit",
+    "name": "The cottage door before the morning plans",
+    "speaker": "rogueknight:speaker/rowan",
+    "text": "Elin and I have yet to settle what she shall carry.",
     "fallback": "end"
   }
 ]
