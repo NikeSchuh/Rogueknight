@@ -115,7 +115,15 @@ public final class GameAssets implements Disposable {
             var courtyard = new RoomMap(COURTYARD, manager.get(COURTYARD, TiledMap.class));
             var loaded = Map.of(RoomTravel.ENTRY, entry, RoomTravel.COURTYARD, courtyard);
             RoomTravel.verifyLinks(loaded);
-            for (var candidate : loaded.values()) {
+            for (var entryMap : loaded.entrySet()) {
+                var candidate = entryMap.getValue();
+                candidate.witnessRecoveries().forEach((target, region) -> {
+                    var rule = io.github.nikeschuh.rogueknight.story.WitnessSeals.CAMPAIGN.rule(region).orElseThrow(() ->
+                        new IllegalArgumentException(candidate.source() + ": unknown witness region '" + region + "'"));
+                    if (!rule.recoveryRoom().equals(entryMap.getKey()) || !rule.alternate().equals(candidate.propOutcome(target))) {
+                        throw new IllegalArgumentException(candidate.source() + ": invalid witness recovery '" + target + "'");
+                    }
+                });
                 EncounterSpawns.validate(candidate, content);
                 candidate.dialogueNodes().forEach((target, id) -> {
                     if (content.dialogueNode(id).isEmpty()) {

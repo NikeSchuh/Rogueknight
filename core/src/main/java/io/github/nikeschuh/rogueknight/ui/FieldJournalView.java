@@ -84,7 +84,7 @@ public final class FieldJournalView {
 
     private int first(Layout box) { return selected / box.rows * box.rows; }
 
-    public void draw(SpriteBatch batch, Skin skin, int width, int height, List<Entry> entries, StoryObjectives.View goals, String key) {
+    public void draw(SpriteBatch batch, Skin skin, int width, int height, List<Entry> entries, StoryObjectives.View goals, int seals, int regions, String key) {
         var box = new Layout(width, height);
         var scrim = skin.getDrawable("menu-scrim");
         scrim.draw(batch, 0, 0, width, height);
@@ -96,7 +96,8 @@ public final class FieldJournalView {
         headline.setColor(ivory);
         int left = box.left + 18;
         headline.draw(batch, "Field Journal", left, box.top - 20);
-        drawLine(batch, text, entries.size() + " entries  |  " + entries.stream().filter(Entry::unread).count() + " unread",
+        drawLine(batch, text, entries.size() + " entries  |  " + entries.stream().filter(Entry::unread).count() + " unread"
+            + "  |  Witness seals: " + seals + " / " + regions,
             left, box.top - 65, box.width - 36);
         skin.getDrawable("panel").draw(batch, box.left + box.width - 92, box.top - 55, 76, 38);
         text.draw(batch, "Close", box.left + box.width - 92, box.top - 28, 76, Align.center, false);

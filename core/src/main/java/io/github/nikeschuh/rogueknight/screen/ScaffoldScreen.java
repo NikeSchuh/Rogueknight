@@ -7,6 +7,7 @@ import io.github.nikeschuh.rogueknight.input.KeyBindings.Control;
 import io.github.nikeschuh.rogueknight.ui.FieldJournalView;
 import io.github.nikeschuh.rogueknight.ui.ObjectiveTrackerView;
 import io.github.nikeschuh.rogueknight.story.StoryObjectives;
+import io.github.nikeschuh.rogueknight.story.WitnessSeals;
 import io.github.nikeschuh.rogueknight.ui.DialoguePanel;
 import io.github.nikeschuh.rogueknight.dialogue.DialoguePanelState;
 import io.github.nikeschuh.rogueknight.dialogue.DialogueConversation;
@@ -143,6 +144,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
     private long lastFrameNanos;
     private String lastAction = "";
     private String pendingDiscovery;
+    private String pendingWitness;
     private DialoguePanelState dialoguePanel;
     private DialogueConversation dialogue;
     private OrthogonalTiledMapRenderer mapRenderer;
@@ -248,6 +250,7 @@ public final class ScaffoldScreen extends ScreenAdapter {
             combatPixel = makePixel(0xffffffff);
             combatRegion = new TextureRegion(combatPixel);
             hud = new CombatHud(assets.uiSkin(), batch, combatRegion, input.bindings());
+            WitnessSeals.CAMPAIGN.awardForCommitments(runProgress).forEach(rule -> witnessEarned(rule.name()));
             impactFont = new BitmapFont();
             impactFont.getData().setScale(.72f);
             showDamageNumbers = Gdx.app.getPreferences("rogueknight-ui").getBoolean("damage-numbers", true);
@@ -387,7 +390,8 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 HdpiUtils.glViewport(0, 0, width, height);
                 batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
                 batch.begin();
-                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, StoryObjectives.view(runProgress), input.bindings().label(Control.JOURNAL));
+                journalView.draw(batch, assets.uiSkin(), width, height, journalEntries, StoryObjectives.view(runProgress),
+                    WitnessSeals.CAMPAIGN.endingEvidence(runProgress).size(), WitnessSeals.CAMPAIGN.regionCount(), input.bindings().label(Control.JOURNAL));
                 batch.end();
             } else if (dialoguePanel != null && !pauseMenu.open()) {
                 HdpiUtils.glViewport(0, 0, width, height);
@@ -851,6 +855,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
             mapRenderer.render(room.underActors());
             ShrineView.draw(batch, combatPixel, room.shrines());
             OutcomeDoorView.draw(batch, combatPixel, travel);
+            room.interactables().stream().filter(prop -> room.witnessRecovery(prop.id()) != null && travel.propAvailable(prop.id()))
+                .forEach(prop -> EvidenceView.drawWitnessLantern(batch, combatPixel, prop,
+                    WitnessSeals.CAMPAIGN.earned(runProgress, room.witnessRecovery(prop.id()))));
             EvidenceView.draw(batch, combatPixel, room.evidenceMarkers().stream()
                 .filter(marker -> travel.propAvailable(marker.id())).toList());
             EvidenceView.drawThreads(batch, combatPixel, room.dialogueMarkers().stream()
@@ -917,7 +924,9 @@ public final class ScaffoldScreen extends ScreenAdapter {
         selectedTarget = InteractionTargeting.select(travel.room().interactables().stream()
             .filter(target -> !travel.locked(target.id()))
             .filter(target -> travel.propAvailable(target.id()) || travel.room().doors().containsKey(target.id()))
-            .filter(target -> (travel.room().factSource(target.id()) == null && travel.room().dialogueNode(target.id()) == null)
+            .filter(target -> !(WitnessSeals.CAMPAIGN.earned(runProgress, travel.room().witnessRecovery(target.id()))))
+            .filter(target -> (travel.room().factSource(target.id()) == null && travel.room().dialogueNode(target.id()) == null
+                && travel.room().witnessRecovery(target.id()) == null)
                 || SolidOcclusion.clear(x, y, target.centerX(), target.centerY(), meleeWalls))
             .toList(), x, y, facingX, facingY).orElse(null);
         if (input.takePress(Action.INTERACT)) {
@@ -940,6 +949,13 @@ public final class ScaffoldScreen extends ScreenAdapter {
                 inspectEvidence(source);
                 // The brazier is also a separate campaign choice. Pure clues never change focus or combat state.
                 if (travel.currentRoom().equals(RoomTravel.ENTRY) && selectedTarget.id().equals("brazier")) inspectBrazier();
+                return;
+            }
+            var recovery = travel.room().witnessRecovery(selectedTarget.id());
+            if (recovery != null) {
+                if (WitnessSeals.CAMPAIGN.recover(runProgress, recovery, travel.currentRoom())) {
+                    witnessEarned(WitnessSeals.CAMPAIGN.rule(recovery).orElseThrow().name());
+                }
                 return;
             }
             var node = travel.room().dialogueNode(selectedTarget.id());
@@ -1037,13 +1053,17 @@ public final class ScaffoldScreen extends ScreenAdapter {
         if (dialogue == null) {
             var choice = BrazierChoice.values()[selected];
             runProgress.commitChoice(BrazierChoice.DECISION, choice.flag);
+            WitnessSeals.CAMPAIGN.awardForCommitments(runProgress).forEach(rule -> witnessEarned(rule.name()));
             Gdx.app.log("Choice", "Committed: " + choice.flag);
             closeDialogue(true);
-        } else if (!dialogue.confirm(selected)) {
-            closeDialogue(true);
         } else {
-            dialoguePanel.open(dialogue.page());
-            audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            boolean continuing = dialogue.confirm(selected);
+            WitnessSeals.CAMPAIGN.awardForCommitments(runProgress).forEach(rule -> witnessEarned(rule.name()));
+            if (!continuing) closeDialogue(true);
+            else {
+                dialoguePanel.open(dialogue.page());
+                audioProbe.interfaceCue(InterfaceCue.SELECT, halfSpeed);
+            }
         }
     }
 
@@ -1259,12 +1279,23 @@ public final class ScaffoldScreen extends ScreenAdapter {
 
     public void saveMessage(String text, boolean success) { hud.showNotice(text, success); }
 
-    public void autosaveComplete() {
-        saveMessage(pendingDiscovery == null ? "Progress autosaved" : "Discovered: " + pendingDiscovery + " (saved)", true);
-        pendingDiscovery = null;
+    private void witnessEarned(String region) {
+        pendingWitness = "Witness seal: " + region;
+        hud.showNotice(pendingWitness, true);
     }
 
-    public void manualSaveComplete() { pendingDiscovery = null; }
+    public void autosaveComplete() {
+        String notice = pendingWitness != null ? pendingWitness + " (saved)"
+            : pendingDiscovery == null ? "Progress autosaved" : "Discovered: " + pendingDiscovery + " (saved)";
+        saveMessage(notice, true);
+        pendingDiscovery = null;
+        pendingWitness = null;
+    }
+
+    public void manualSaveComplete() {
+        pendingDiscovery = null;
+        pendingWitness = null;
+    }
 
     @Override
     public void dispose() {

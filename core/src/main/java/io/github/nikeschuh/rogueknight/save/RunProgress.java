@@ -130,6 +130,13 @@ public final class RunProgress {
         return true;
     }
 
+    public boolean awardWitnessSeal(ContentId seal) {
+        if (!seal.value().contains(":witness-seal/")) throw new IllegalArgumentException("Expected witness seal ID");
+        if (!claimFlag(seal)) return false;
+        autosave.request(AutosaveQueue.Reason.WITNESS_SEAL);
+        return true;
+    }
+
     public void clearDungeon(ContentId clearFlag) {
         if (claimFlag(clearFlag)) autosave.request(AutosaveQueue.Reason.DUNGEON_CLEAR);
     }

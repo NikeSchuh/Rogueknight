@@ -194,3 +194,15 @@ Open the field journal with **U** (rebindable in Controls). Select an entry and 
 The optional v1 journal payload stores observed source/room IDs, first enemy sightings and read IDs per slot. Older saves still open: already-discovered facts appear unread, without guessing where they were found. Journal edits autosave as durable progress, not combat state.
 
 The Bellguard bestiary entry learns its **sweep dodge** counter only after an active sweep overlaps Rowan during dodge invulnerability and the rest of that same swing deals no damage. Simply seeing the tell, dodging a swing that would miss, or reading any journal page does not grant it. Combat does not check journal state. The learned counter and the room where it was performed persist, and the enemy entry becomes unread again.
+
+### Witness seals
+
+The field journal shows earned witness seals out of the configured regions.
+Each region's first listed commitment grants its seal immediately. The
+alternate outcome makes a local recovery act available instead. In Ashwick,
+keep the brazier lit for the seal, or bank it and relight the roadside lantern
+in the courtyard. Recovery never changes the original choice or opens the
+postern. Both paths use the same durable region claim; they cannot stack or
+consume bag space. Existing saves with a qualifying commitment are credited
+when opened. The ending can read the set of witnessed region IDs; the ending
+scene itself is not part of this step.

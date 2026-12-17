@@ -32,6 +32,7 @@ public final class RoomMap {
     private final List<InteractionTargeting.Target> evidenceMarkers = new ArrayList<>();
     private final Map<ContentId, Spawn> shrineSpawns = new LinkedHashMap<>();
     private final Map<String, DoorLink> doors = new LinkedHashMap<>();
+    private final Map<String, ContentId> witnessRecoveries = new LinkedHashMap<>();
     private final Map<String, ContentId> propOutcomes = new LinkedHashMap<>();
     private final Map<String, String> barredPrompts = new LinkedHashMap<>();
     public record DoorLink(ContentId destinationRoom, String destinationSpawn, String arrivalDoor) {}
@@ -149,6 +150,13 @@ public final class RoomMap {
                 if (source == null) throw new IllegalArgumentException(file + ": evidence marker '" + id + "' has no factSource");
                 evidenceMarkers.add(targets.get(id));
             }
+            var recovery = object.getProperties().get("witnessRecovery", String.class);
+            if (recovery != null) {
+                try { witnessRecoveries.put(id, new ContentId(recovery)); }
+                catch (IllegalArgumentException error) {
+                    throw new IllegalArgumentException(file + ": recovery on '" + id + "': " + error.getMessage(), error);
+                }
+            }
             var dialogue = object.getProperties().get("dialogueNode", String.class);
             if (dialogue != null) {
                 try { dialogueNodes.put(id, new ContentId(dialogue)); }
@@ -183,6 +191,10 @@ public final class RoomMap {
         }
         return List.copyOf(targets.values());
     }
+
+    public Map<String, ContentId> witnessRecoveries() { return Map.copyOf(witnessRecoveries); }
+
+    public ContentId witnessRecovery(String prop) { return witnessRecoveries.get(prop); }
 
     public ContentId propOutcome(String prop) { return propOutcomes.get(prop); }
 

@@ -43,4 +43,19 @@ final class EvidenceView {
         batch.setColor(1, 1, 1, 1);
         batch.end();
     }
+    static void drawWitnessLantern(SpriteBatch batch, Texture pixel, Target marker, boolean lit) {
+        float x = Math.round(marker.centerX()), y = Math.round(marker.centerY());
+        batch.begin();
+        batch.setColor(.16f, .10f, .09f, 1);
+        batch.draw(pixel, x - 5, y - 3, 10, 4);
+        batch.draw(pixel, x - 4, y, 8, 11);
+        batch.setColor(.55f, .37f, .20f, 1);
+        batch.draw(pixel, x - 5, y + 9, 10, 2);
+        batch.draw(pixel, x - 2, y + 11, 4, 2);
+        if (lit) batch.setColor(1f, .72f, .29f, 1);
+        else batch.setColor(.25f, .29f, .30f, 1);
+        batch.draw(pixel, x - 2, y + 2, 4, 6);
+        batch.setColor(1, 1, 1, 1);
+        batch.end();
+    }
 }
